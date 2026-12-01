@@ -11,7 +11,7 @@ export const PARTS = [
   { key: 'RTG', label: 'Power', title: 'Nuclear batteries',
     text: 'Three generators turn the heat of decaying plutonium into electricity. They sit out on a boom so their radiation does not confuse the instruments.' },
   { key: 'ScanPlatform', label: 'Cameras', title: 'Scan platform',
-    text: 'A turning mount for two cameras and other light sensors. It took the close-ups of Jupiter and Saturn, and the Pale Blue Dot. Switched off since 1990.' },
+    text: 'A turning mount for two cameras and other light sensors. It took the close-ups of Jupiter and Saturn, and the Pale Blue Dot. Its cameras have been switched off since 1990; its ultraviolet spectrometer kept working until 2016.' },
   { key: 'MagnetometerBoom', label: 'Long boom', title: 'Magnetometer boom',
     text: 'Thirteen metres long, folded into a can for launch. It holds magnetic sensors far from the spacecraft, and is still measuring the magnetism between the stars.' },
   { key: 'PlasmaWaveAntennas', label: 'Whiskers', title: 'Plasma wave antennas',
@@ -50,7 +50,7 @@ const GREETINGS = [
 export const RECORDINGS = {
   jupiter: [
     { key: 'jupiter-lightning', label: 'Lightning', gain: 0.45, at: 0.3,
-      text: '<strong>Lightning on Jupiter.</strong> Each falling whistle is the radio crackle of a lightning bolt: the first sign of storms on another planet. March 1979.' },
+      text: '<strong>Lightning on Jupiter.</strong> Each falling whistle is the radio crackle of a lightning bolt, evidence of lightning on Jupiter. March 1979.' },
     { key: 'jupiter-chorus', label: 'Dawn chorus', gain: 0.4, at: 0.62,
       text: '<strong>Jupiter’s dawn chorus.</strong> Electrons trapped in the planet’s radiation belts make rising chirps, like birds at sunrise. 5 March 1979.' },
     { key: 'jupiter-bow-shock', label: 'Bow shock', gain: 0.35,

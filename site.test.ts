@@ -1193,6 +1193,7 @@ test('indexing signals use directly served canonical URLs', () => {
     'sky-tonight.html': 'https://tinyastronomer.com/sky-tonight',
     'missions.html': 'https://tinyastronomer.com/missions',
     'missions/voyager-1.html': 'https://tinyastronomer.com/missions/voyager-1',
+    'missions/voyager-2.html': 'https://tinyastronomer.com/missions/voyager-2',
     'missions/cassini.html': 'https://tinyastronomer.com/missions/cassini',
     'missions/webb.html': 'https://tinyastronomer.com/missions/webb',
   };

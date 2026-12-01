@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { SOUND_KEY, createMissionAudio, mountMissionSound } from "./public/mission-audio.js";
 import { RECORDINGS as CASSINI, createFlight as cassiniFlight } from "./public/missions/cassini-mission.js";
 import { RECORDINGS, createFlight } from "./public/missions/voyager-1-mission.js";
+import { RECORDINGS as VOYAGER_2 } from "./public/missions/voyager-2-mission.js";
 import { RECORDINGS as WEBB, createFlight as webbFlight } from "./public/missions/webb-mission.js";
 
 const root = fileURLToPath(new URL("./public/", import.meta.url));
@@ -435,6 +436,7 @@ test("by default the sound follows the page's own story, which keeps the chapter
 type SoundPage = { mission: string; recordings: Record<string, { key: string; text: string }[]>; kinds: Record<string, "measurements" | "recordings">; undated?: string[]; fileKB: number; shortKB?: number; totalKB: number };
 const SOUND_PAGES: SoundPage[] = [
   { mission: "voyager-1", recordings: RECORDINGS, kinds: { jupiter: "measurements", edge: "measurements", record: "recordings" }, undated: ["record"], fileKB: 160, shortKB: 60, totalKB: 760 },
+  { mission: "voyager-2", recordings: VOYAGER_2, kinds: { jupiter: "measurements" }, fileKB: 140, totalKB: 360 },
   { mission: "cassini", recordings: CASSINI, kinds: { arrival: "measurements", tour: "measurements", finale: "measurements", legacy: "recordings" }, fileKB: 140, totalKB: 720 },
   { mission: "webb", recordings: WEBB, kinds: { journey: "recordings", unfold: "recordings" }, fileKB: 140, totalKB: 720 },
 ];

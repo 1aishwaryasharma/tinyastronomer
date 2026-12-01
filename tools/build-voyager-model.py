@@ -1,4 +1,4 @@
-"""Build the Voyager 1 deep-dive spacecraft model and its hero stills.
+"""Build the Voyager deep-dive spacecraft model and both pages' hero stills.
 
 Imports NASA's own Voyager model (NASA Science / VTAD, see
 public/assets/missions/voyager-1/README.md for the download link), splits its
@@ -16,6 +16,10 @@ Options after the source path:
     --previews DIR      also write low-sample check renders from several angles
     --samples N         Cycles samples for the finals (default 160)
     --out DIR           write there instead of public/assets/missions/voyager-1
+    --voyager-2         render Voyager 2's stills into
+                        public/assets/missions/voyager-2 instead. The twins are
+                        the same hardware and share voyager.glb, so no GLB is
+                        written.
 
 Needs Blender 5.x; `bunx` (for the gltf-transform Meshopt pass) on PATH.
 Runs against the unmodified NASA file and is deterministic.
@@ -241,6 +245,21 @@ LAMPS = [
 # magnetometer booms), lens mm, shift x, shift y
 SHOT_COVER = ((12.1, 11.0, 5.5), (0.0, -0.6, 0.6), (0, 0, 1), 50, -0.12, 0.0)
 SHOT_POSTER = ((12.1, 11.0, 5.5), (0.0, -0.6, 0.6), (0, 0, 1), 50, -0.05, 0.03)
+# Voyager 2 is the same hardware, so its page loads the same voyager.glb and
+# only its stills differ: seen from the other flank, with the scan platform
+# that photographed four planets nearest the camera, and the fill and rim
+# turned to Neptune's blue.
+LAMPS_VOYAGER_2 = [
+    ('Sun', (0.35, -0.75, -0.55), 5.5, (1.0, 0.97, 0.92), 0.6),
+    ('Fill', (0.3, 0.3, 0.9), 0.3, (0.35, 0.55, 1.0), 20),
+    ('Rim', (-0.4, 0.8, 0.45), 1.4, (0.4, 0.6, 1.0), 4),
+]
+SHOT_COVER_VOYAGER_2 = ((-13.2, 10.9, 6.0), (0.0, -1.0, 0.9), (0, 0, 1), 50, -0.12, 0.0)
+SHOT_POSTER_VOYAGER_2 = ((-13.2, 10.9, 6.0), (0.0, -1.0, 0.9), (0, 0, 1), 50, -0.05, 0.03)
+STILLS = {
+    'voyager-1': (LAMPS, SHOT_COVER, SHOT_POSTER, 1977),
+    'voyager-2': (LAMPS_VOYAGER_2, SHOT_COVER_VOYAGER_2, SHOT_POSTER_VOYAGER_2, 1989),
+}
 PREVIEW_SHOTS = {
     'whole': ((17, 13, 12), (0, -3.5, 2.0), (0, 0, 1), 35, 0, 0),
     'dish': ((4, 3.5, 5.5), (0, 0, 0.8), (0, 0, 1), 50, 0, 0),
@@ -252,15 +271,17 @@ PREVIEW_SHOTS = {
 
 
 def main():
-    opts = kit.options(__doc__, 'voyager-1')
+    mission = 'voyager-2' if '--voyager-2' in sys.argv else 'voyager-1'
+    opts = kit.options(__doc__, mission)
+    lamp_set, cover, poster, seed = STILLS[mission]
     parts = build_model(opts.source)
-    if opts.glb:
+    if opts.glb and mission == 'voyager-1':
         kit.export_glb(opts.out / 'voyager.glb', export_image_format='WEBP',
                        export_image_quality=TEXTURE_QUALITY, export_animations=False)
 
     scene = bpy.context.scene
     if opts.previews or opts.renders:
-        lamps = [(name, from_nasa(toward), *rest) for name, toward, *rest in LAMPS]
+        lamps = [(name, from_nasa(toward), *rest) for name, toward, *rest in lamp_set]
         camera = kit.stage(scene, lamps, from_nasa((0, 0.3, 1)), sky_strength=0.25)
     if opts.previews:
         opts.previews.mkdir(parents=True, exist_ok=True)
@@ -268,7 +289,7 @@ def main():
             pixels = kit.render_still(scene, camera, view(shot), 1000, 700, 24, 1)
             kit.save_pixels(pixels, opts.previews / f'{name}.png', 'PNG')
     if opts.renders:
-        kit.render_finals(scene, camera, opts.out, view(SHOT_COVER), view(SHOT_POSTER), opts.samples, 1977)
+        kit.render_finals(scene, camera, opts.out, view(cover), view(poster), opts.samples, seed)
 
     for part in PARTS:
         print(f'PART {part}: {kit.triangles(parts[part])} triangles')

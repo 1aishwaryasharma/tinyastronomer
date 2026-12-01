@@ -121,7 +121,9 @@ the repository, then:
     /Applications/Blender.app/Contents/MacOS/Blender --background \
       --python tools/build-voyager-model.py -- /tmp/Voyager.glb
 
-That writes all four files. `--out DIR` writes them to another folder,
+That writes all four files. `--voyager-2` instead renders Voyager 2's three
+stills into `../voyager-2/` and writes no GLB: the twins share this one (see
+that folder's README). `--out DIR` writes them to another folder,
 `--no-renders` exports the GLB only, `--no-glb` renders only, and `--previews
 DIR` adds quick check renders from six angles. The script imports
 `tools/mission_model_kit.py`, which holds what the three mission model

@@ -2,7 +2,7 @@
 //
 //   bun tools/build-mission-audio.ts MISSION [DIR]
 //
-// MISSION is voyager-1, cassini or webb. Needs ffmpeg on PATH. A source is
+// MISSION is voyager-1, voyager-2, cassini or webb. Needs ffmpeg on PATH. A source is
 // either a { file } in DIR, downloaded anywhere outside the repository, or a
 // { url } ffmpeg reads directly, seeking to the excerpt so a two-hour
 // broadcast is not downloaded whole. DIR is needed only by a mission with
@@ -25,6 +25,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { RECORDINGS as CASSINI } from "../public/missions/cassini-mission.js";
 import { RECORDINGS as VOYAGER } from "../public/missions/voyager-1-mission.js";
+import { RECORDINGS as VOYAGER_2 } from "../public/missions/voyager-2-mission.js";
 import { RECORDINGS as WEBB } from "../public/missions/webb-mission.js";
 
 // `from` and `to` are seconds into the source. `pad` widens the cut on both
@@ -75,6 +76,22 @@ const MISSIONS: Record<string, Mission> = {
       "jupiter-bow-shock": { source: "bowShock", from: 21.5, to: 33 },
       "termination-shock": { source: "terminationShock", from: 0, to: 6.37 },
       "plasma-waves": { source: "interstellar", from: 12.12, to: 23.88, kbps: 96 },
+    },
+  }),
+  "voyager-2": defineMission({
+    recordings: VOYAGER_2,
+    sources: {
+      arrival: { file: "V2PWS_Jupiter_1979-07-02T1556-1645.mp3" },
+    },
+    // One recording, 27 minutes long: everything the plasma wave instrument
+    // sent back between 15:56 and 16:45 on 2 July 1979, the gaps closed up.
+    // The three excerpts are stretches of it where its spectrogram shows the
+    // most going on: scattered chirps, then a single tone that slides, then
+    // a dense run of them.
+    cuts: {
+      "jupiter-arrival": { source: "arrival", from: 160, to: 172 },
+      "jupiter-tone": { source: "arrival", from: 1016, to: 1029 },
+      "jupiter-crackle": { source: "arrival", from: 1144, to: 1156 },
     },
   }),
   cassini: defineMission({
