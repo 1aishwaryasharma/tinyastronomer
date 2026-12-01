@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Apollo 11 for Kids: Fly the First Moon Landing in 3D | tinyastronomer</title>
+<meta name="description" content="Apollo 11 landed the first people on the Moon in July 1969. Fly its path there and back and stand at the real landing site in a free 3D story for kids.">
+<script type="importmap">
+{
+  "imports": {
+    "three": "/vendor/three/three.module.min.js",
+    "three/addons/": "/vendor/three/addons/"
+  }
+}
+</script>
+<script type="module" src="/scene-load-failure.js"></script>
+<script type="module" async src="/chrome.js?v=20261008-1"></script>
+<meta name="theme-color" content="#050810">
+<link rel="canonical" href="https://tinyastronomer.com/missions/apollo-11">
+<link rel="icon" href="/favicon.svg?v=20260816-20" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=20260816-20">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="tinyastronomer">
+<meta property="og:title" content="Apollo 11 for Kids: Fly the First Moon Landing in 3D | tinyastronomer">
+<meta property="og:description" content="Apollo 11 landed the first people on the Moon in July 1969. Fly its path there and back and stand at the real landing site in a free 3D story for kids.">
+<meta property="og:url" content="https://tinyastronomer.com/missions/apollo-11">
+<meta property="og:image" content="https://tinyastronomer.com/assets/missions/apollo-11/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Apollo 11 for Kids: Fly the First Moon Landing in 3D | tinyastronomer">
+<meta name="twitter:description" content="Apollo 11 landed the first people on the Moon in July 1969. Fly its path there and back and stand at the real landing site in a free 3D story for kids.">
+<meta name="twitter:image" content="https://tinyastronomer.com/assets/missions/apollo-11/og-cover.png">
+<link rel="preload" href="/assets/fonts/newsreader-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/fragment-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/common.css?v=20261018-1">
+<link rel="stylesheet" href="/mission-page.css?v=20261121-8">
+<style>
+  #canvas-container { --mission-poster: url('/assets/missions/apollo-11/poster.webp'); }
+  @media (max-width: 860px) {
+    #canvas-container { --mission-poster: url('/assets/missions/apollo-11/poster-800.webp'); }
+  }
+  /* The clock and the labels sit over the bright ground of the Moon on this
+     page, not only over black sky. */
+  .mission-clock, .scene-label { text-shadow: 0 0 3px rgba(5, 8, 16, 0.95), 0 1px 8px rgba(5, 8, 16, 0.9); }
+  .on-ground .scene-label { background: rgba(5, 8, 16, 0.62); padding: 3px 7px; border-radius: 2px; }
+  .mission-clock .clock-note { font-size: 10px; opacity: 0.8; margin-top: 3px; }
+  .mission-clock .clock-note:empty { display: none; }
+  .on-ground .mission-clock { background: rgba(5, 8, 16, 0.55); padding: 8px 16px 10px; border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<div id="canvas-container"></div>
+<div class="scene-labels" id="scene-labels" aria-hidden="true"></div>
+<div class="loader mission-loader" id="loader" role="status" aria-live="polite">
+  <div class="loader-inner">
+    <div class="loader-text">Fuelling the spacecraft…</div>
+    <div class="loader-bar" role="progressbar" aria-label="Loading the 3D scene" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="loader-bar-fill"></span></div>
+  </div>
+</div>
+
+<header class="header" id="mission-header" aria-label="Apollo 11">
+  <div>
+    <a class="brand" href="/" aria-label="tinyastronomer — back to the first stop"><span class="brand-mark" aria-hidden="true"></span>tiny<span class="brand-name">astronomer</span></a>
+    <h1 class="title">Apollo 11: First Steps on the Moon</h1>
+    <a class="crumb" href="/missions">← All missions</a>
+    <button type="button" class="sound-toggle" id="sound-toggle" aria-pressed="false" hidden>Sound off</button>
+  </div>
+</header>
+
+<div class="mission-clock" id="clock" aria-hidden="true">
+  <div class="clock-date" id="clock-date">16 Jul 1969</div>
+  <div id="clock-a"></div>
+  <div id="clock-b"></div>
+  <div class="clock-note" id="clock-note"></div>
+</div>
+
+<nav class="chapter-rail" aria-label="Chapters">
+  <a href="#hero"><span>Start</span></a>
+  <a href="#craft"><span>The spacecraft</span></a>
+  <a href="#launch"><span>Lift-off</span></a>
+  <a href="#coast"><span>Three days out</span></a>
+  <a href="#arrival"><span>Behind the Moon</span></a>
+  <a href="#landing"><span>The way down</span></a>
+  <a href="#touchdown"><span>The Eagle has landed</span></a>
+  <a href="#surface"><span>First steps</span></a>
+  <a href="#alone"><span>Alone in orbit</span></a>
+  <a href="#home"><span>Leaving the Moon</span></a>
+  <a href="#return"><span>The fall home</span></a>
+  <a href="#splashdown"><span>Splashdown</span></a>
+  <a href="#today"><span>Still there</span></a>
+  <a href="#future"><span>What came next</span></a>
+</nav>
+
+<main class="story" id="story">
+
+  <section class="chapter hero short" id="hero" data-stage="craft">
+    <div class="card">
+      <div class="card-kicker">Mission deep dive · Launched 1969</div>
+      <h2>Apollo 11</h2>
+      <p class="lede">The first time people walked on another world. Scroll to fly the eight days of the flight: out to the Moon, down to the real ground of Tranquility Base, and home to the sea.</p>
+      <div class="stats">
+        <div><span class="stat-label" id="hero-asof">The Moon, on 1 Dec 2026</span><span class="stat-value live">about <span id="hero-moon-km">376,000</span> <small>km away</small></span></div>
+        <div><span class="stat-label">The flight took</span><span class="stat-value">8 days 3 h 18 min 35 s</span></div>
+      </div>
+      <button type="button" class="hello-btn" id="sound-start" hidden>▶ Play with sound</button>
+      <p class="hero-scroll">Scroll to begin</p>
+    </div>
+  </section>
+
+  <section class="chapter long" id="craft" data-stage="craft">
+    <div class="card">
+      <div class="card-kicker">The spacecraft</div>
+      <h2>Two ships, joined nose to roof</h2>
+      <p>Three astronauts flew to the Moon in the command ship, <strong>Columbia</strong>. Docked to its nose was the spidery lander, <strong>Eagle</strong>, which took two of them down to the surface while the third kept Columbia in orbit.</p>
+      <p id="parts-hint">Pick a part to look closer. Drag the spacecraft to turn it.</p>
+      <div class="parts" id="parts" role="group" aria-label="Parts of the spacecraft"></div>
+      <div class="part-detail" id="part-detail" aria-live="polite">
+        <h3 id="part-title">Built to be thrown away</h3>
+        <p id="part-text">Almost nothing that left Earth came back. The rocket fell away in pieces, the lander stayed at the Moon, and only the small cone at the front of Columbia, 3.9 metres across, splashed down with the crew.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="chapter long right" id="launch" data-stage="earth">
+    <div class="card">
+      <div class="card-kicker">16 July 1969</div>
+      <h2>Lift-off</h2>
+      <p>At 13:32 UTC a Saturn V rocket left Florida. It stood 111 metres tall and weighed 2.8 million kilograms. Twelve minutes later what was left of it was in orbit, about 185 kilometres up.</p>
+      <p>It went once and a half round the Earth while the crew checked everything. Then the last stage of the rocket fired for nearly six minutes and threw them at the Moon at <strong>10.8 kilometres a second</strong>.</p>
+      <div class="clip-box" hidden>
+        <p class="clip-note"><span class="science-kind">Real recordings</span> <span class="clip-credit">NASA</span></p>
+        <p class="hello-out" aria-live="polite">The launch commentary, as it went out on 16 July 1969.</p>
+        <div class="parts" role="group" aria-label="Recordings from the launch"></div>
+      </div>
+      <details class="science-note">
+        <summary><span class="science-kind">Rebuilt path</span><span>Accuracy &amp; sources</span></summary>
+        <p>Tracking stations followed Apollo 11 by radio all the way, but NASA's online archive of flight paths (JPL Horizons) does not hold this one: it has only the rocket's empty last stage. So the path on this page is <strong>rebuilt</strong> from the record NASA published after the flight: where the spacecraft was at each engine firing, from the tracking stations' best estimate. Between two of those places it was coasting, and the path drawn is the one that gravity allows: it leaves the first at the published time and arrives at the second at the published time, pulled by the Earth, the Moon and the Sun. The speeds that come out match the published ones to within a few metres a second. NASA's commentators read out the spacecraft's speed and distance 61 hours and 40 minutes into the flight; the rebuilt path is within 10 kilometres and 1 metre a second of what they said. Where the clock on this page shows a height, a distance or a speed, it is read from this rebuilt path, and says so. It is not a measurement.</p>
+        <p>The rebuilt path is not exact everywhere. It passes three of the published places 30 to 75 kilometres to one side, while matching the speeds published for them. Its first orbit of the Moon comes out at 107 by 322 kilometres where NASA's record has 111 by 314; this page quotes NASA's. Eagle's fall toward the landing ends 3 kilometres to one side of the published place where its engine lit.</p>
+        <p>While an engine was firing there is no coast to work out. The climb to orbit runs through six published points. The other firings, the landing, the lift-off from the Moon and the fall through the air to the sea are <strong>smooth curves drawn</strong> between their published ends. They are not the paths really flown, and while one plays the clock shows no figures. The Moon and the Sun are where JPL says they were, and the Earth and Moon are turned as they really were.</p>
+        <p>The ground at the landing site is the real ground: heights measured, and pictures taken, by NASA's Lunar Reconnaissance Orbiter on 22 January 2011, drawn at its true height. The picture's brightness has been stretched to show detail. The lander stands where the orbiter's picture shows it, 7 metres from the place in the 1969 record. The dots that mark the two craters and the instruments were placed by hand on the picture. In those pictures the Sun is in the west, about 27° up. When Eagle landed it was in the east and lower, about 11° up, so the shadows fell the other way.</p>
+        <p>The spacecraft is built from two NASA models. The lander is NASA's model of the lunar module: its body is close to real size, but its legs are too short, so it stands lower and narrower than the real Eagle, whose footpads were 9.4 metres apart. Its legs are shown let down; on the way to the Moon they were folded. The command ship is NASA's model of the one that flew in 1975, the same design as Columbia, fitted to Columbia's published length and width. Its cone is 3.3 metres tall where the real one was 3.65. It lacks the cluster of four small dish aerials that Columbia carried. No rocket is drawn.</p>
+        <p><strong>Sound.</strong> Space is silent, so this page makes no sound of its own. With Sound on, everything you hear is real: three recordings from NASA's Historical Sounds page, of the launch commentary and of the astronauts' radio, each played whole with only its loudness changed. It says so where it plays.</p>
+        <p class="science-sources"><span>Sources</span>
+          <a href="https://ntrs.nasa.gov/citations/19710015566">Apollo 11 Mission Report</a>
+          <a href="https://www.nasa.gov/wp-content/uploads/2023/04/sp-4029.pdf">Apollo by the Numbers</a>
+          <a href="https://www.nasa.gov/wp-content/uploads/static/history/alsj/a11/a11transcript_pao.html">NASA mission commentary</a>
+          <a href="https://ssd.jpl.nasa.gov/horizons/">JPL Horizons</a>
+          <a href="https://wms.lroc.asu.edu/lroc/view_rdr/NAC_DTM_APOLLO11">LRO terrain model</a>
+          <span>Reviewed Nov 30, 2026</span>
+        </p>
+      </details>
+    </div>
+  </section>
+
+  <section class="chapter long" id="coast" data-stage="earthmoon">
+    <div class="card">
+      <div class="card-kicker">16 – 19 July 1969</div>
+      <h2>Three days falling uphill</h2>
+      <p>With its engine off, the spacecraft coasted. The Earth pulled back on it the whole way, and it slowed and slowed: from 10.8 kilometres a second to less than one. At 61 hours and 40 minutes into the flight, 62,600 kilometres above the Moon, NASA's commentator read out its speed: 0.91 kilometres a second. Twice on the way the big engine fired, for about three seconds each time: once to move clear of the rocket's empty last stage, and once, on 17 July, to trim its aim.</p>
+      <canvas class="chart" id="chart-speed" role="img" aria-label="Chart, drawn from the rebuilt path: the spacecraft's speed relative to Earth from leaving Earth orbit to reaching the Moon. It starts at 10.8 kilometres per second, falls steeply at first and then more and more gently, to under one kilometre per second on the third day, and rises a little at the end as the spacecraft falls toward the Moon."></canvas>
+      <p class="chart-caption">Speed relative to Earth, drawn from the rebuilt path, not from NASA's tracking. Two points on it are published: 10.8 km/s on leaving Earth orbit, and 0.91 km/s at 61 hours 40 minutes.</p>
+      <p>This view turns with the Moon, so the Moon stays still and the path there and back makes a figure of eight. The Earth, the Moon and the distance between them are all to scale. The path is the rebuilt one.</p>
+    </div>
+  </section>
+
+  <section class="chapter long right" id="arrival" data-stage="moon">
+    <div class="card">
+      <div class="card-kicker">19 July 1969 · The Moon</div>
+      <h2>Behind the Moon</h2>
+      <p>The spacecraft swung round the far side of the Moon, where no radio signal from Earth can reach. There, out of contact, it had to fire its engine for <strong>six minutes</strong> to slow down, or it would have swung straight back toward Earth.</p>
+      <p>Mission control could only wait for it to come back round the edge. It did, in orbit, between 111 and 314 kilometres above the Moon.</p>
+      <div class="stats">
+        <div><span class="stat-label">Arriving</span><span class="stat-value">2.5 <small>km/s</small></span></div>
+        <div><span class="stat-label">After the burn</span><span class="stat-value">1.7 <small>km/s</small></span></div>
+        <p class="stat-note">Speed relative to the Moon. Each trip round the Moon took about two hours, and for about 45 minutes of it the spacecraft was behind the Moon, out of touch with Earth.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="chapter long right" id="landing" data-stage="moon">
+    <div class="card">
+      <div class="card-kicker">20 July 1969 · Lunar orbit</div>
+      <h2>Eagle goes down</h2>
+      <p>Two astronauts moved into Eagle and undocked. A short burn behind the Moon dropped the low point of their orbit to about 15 kilometres above the ground.</p>
+      <p>At 20:05 UTC, near that low point and 12 kilometres up, the landing engine lit. It would burn for <strong>twelve and a half minutes</strong>, all the way down.</p>
+      <p>Five minutes in, an alarm sounded: the lander's computer had more work than it could do. Mission control judged it safe to carry on. It sounded four more times.</p>
+    </div>
+  </section>
+
+  <section class="chapter long" id="touchdown" data-stage="tranquility">
+    <div class="card">
+      <div class="card-kicker">20 July 1969 · Sea of Tranquility</div>
+      <h2>The Eagle has landed</h2>
+      <p>The computer was steering Eagle into a big crater strewn with boulders, some of them three metres across or more. The commander took over and flew on past it, hunting for smooth ground, while the fuel ran down.</p>
+      <p>A warning light came on with 72 seconds to go. Eagle touched down at <strong>20:17 UTC</strong> with fuel for 45 more seconds, about 7 kilometres beyond where it had been aiming.</p>
+      <div class="clip-box" hidden>
+        <p class="clip-note"><span class="science-kind">Real recordings</span> <span class="clip-credit">NASA</span></p>
+        <p class="hello-out" aria-live="polite">The call from the Moon to say Eagle was down, and mission control's answer.</p>
+        <div class="parts" role="group" aria-label="Recordings from the landing"></div>
+      </div>
+      <p class="stat-note">The ground here is real: heights and a picture from NASA's Lunar Reconnaissance Orbiter, taken in 2011. The line Eagle comes in on is drawn: a smooth curve to the landing place, not the path it really flew.</p>
+    </div>
+  </section>
+
+  <section class="chapter long right" id="surface" data-stage="base">
+    <div class="card">
+      <div class="card-kicker">21 July 1969 · Tranquility Base</div>
+      <h2>One small step</h2>
+      <p>Just over six and a half hours after landing, at <strong>02:56 UTC</strong>, the commander stepped off Eagle's footpad onto the Moon. The lunar module pilot followed 19 minutes later, and a television camera on the lander sent it all to Earth, live.</p>
+      <p>They put up a flag, collected 21.5 kilograms of rock and soil, and set out instruments, among them a mirror for lasers on Earth to aim at and a sensor to feel moonquakes.</p>
+      <div class="clip-box" hidden>
+        <p class="clip-note"><span class="science-kind">Real recordings</span> <span class="clip-credit">NASA</span></p>
+        <p class="hello-out" aria-live="polite">The commander's words as he stepped onto the Moon.</p>
+        <div class="parts" role="group" aria-label="Recordings from the surface"></div>
+      </div>
+      <div class="stats">
+        <div><span class="stat-label">Time outside</span><span class="stat-value">2 h 31 min 40 s</span></div>
+        <div><span class="stat-label">To the small crater</span><span class="stat-value">60 <small>m</small></span></div>
+        <p class="stat-note">The ring is 60 metres from the lander, as far as the small crater the commander walked to near the end. <a href="https://www.nasa.gov/wp-content/uploads/2023/04/sp-4029.pdf">One NASA record</a> gives that as the farthest anyone went; <a href="https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1969-059C">another</a> says “up to about 100 meters”. The lander's body is drawn close to its real size, but this model's legs are shorter than the real ones. The ground is a picture from 2011, with the Sun in the west; on the day the Sun was in the east.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="chapter" id="alone" data-stage="moon">
+    <div class="card">
+      <div class="card-kicker">21 July 1969 · Lunar orbit</div>
+      <h2>The one who stayed</h2>
+      <p>While two astronauts were on the Moon, the command module pilot circled above it in Columbia, by himself, for more than a day. Every two hours he passed behind the Moon and for about 45 minutes could speak to nobody at all.</p>
+      <p>Each time he went behind it, everyone else there was, on the Earth and on the Moon, was on the other side of the rock below him.</p>
+    </div>
+  </section>
+
+  <section class="chapter long right" id="home" data-stage="moon">
+    <div class="card">
+      <div class="card-kicker">21 – 22 July 1969</div>
+      <h2>Leaving the Moon</h2>
+      <p>After 21 hours and 36 minutes on the surface, Eagle's top half lifted off, using its bottom half as a launch pad. It had one engine, and no spare.</p>
+      <p>Seven minutes later it was in orbit. It took three and a half hours and a string of small burns to catch Columbia and dock. The two craft had been apart for nearly 28 hours.</p>
+      <p>The crew let Eagle go. Then, behind the Moon once more, Columbia's engine burned for two and a half minutes and sent them home at 2.6 kilometres a second.</p>
+    </div>
+  </section>
+
+  <section class="chapter" id="return" data-stage="earthmoon">
+    <div class="card">
+      <div class="card-kicker">22 – 24 July 1969</div>
+      <h2>Falling home</h2>
+      <p>The coast back took two and a half days. This time the Earth's pull helped: slow at first, the spacecraft fell faster and faster.</p>
+      <p>Only one small nudge was needed on the way, a ten-second puff of the steering jets, to put it on the exact line for home.</p>
+    </div>
+  </section>
+
+  <section class="chapter long right" id="splashdown" data-stage="earth">
+    <div class="card">
+      <div class="card-kicker">24 July 1969 · The Pacific Ocean</div>
+      <h2>Splashdown</h2>
+      <p>Fourteen minutes from the air, the crew let the service module go. The command module hit the top of the atmosphere at <strong>11 kilometres a second</strong>.</p>
+      <p>The air did the braking, pressing the crew into their couches at more than six times their weight. Parachutes opened, and at 16:50:35 UTC Columbia dropped into the sea, 24 kilometres from the ship waiting for it.</p>
+      <div class="stats">
+        <div><span class="stat-label">Whole flight</span><span class="stat-value">8 days 3 h 18 min 35 s</span></div>
+        <div><span class="stat-label">Distance flown</span><span class="stat-value">1.5 <small>million km</small></span></div>
+        <p class="stat-note">The last quarter of an hour, through the air, is a drawn curve between the published place it met the air and the published place it landed.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="chapter long" id="today" data-stage="base">
+    <div class="card">
+      <div class="card-kicker">Right now</div>
+      <h2>Still there</h2>
+      <p>The picture on the ground is a real photograph, taken from orbit in 2011. The dark spike is the shadow of Eagle's bottom half, which is still standing where it landed. The two bright dots to the south are the instruments.</p>
+      <p>The orbiter's pictures also show the trails the astronauts' footprints left. And the mirror still works: observatories on Earth bounce laser light off it to measure the distance to the Moon.</p>
+      <div class="stats">
+        <div><span class="stat-label" id="now-asof">The Moon, on 1 Dec 2026</span><span class="stat-value live">about <span id="now-moon-km">376,000</span> <small>km</small></span></div>
+        <div><span class="stat-label">Laser there and back</span><span class="stat-value live">about <span id="now-laser">2.5</span> <small>s</small></span></div>
+        <div><span class="stat-label">Years since the landing</span><span class="stat-value"><span id="now-years">57.4</span></span></div>
+        <div><span class="stat-label">Moon moving away</span><span class="stat-value">3.8 <small>cm a year</small></span></div>
+        <p class="stat-note">The distance is worked out on your device, from the centre of the Earth to the centre of the Moon, and shown to the nearest thousand kilometres: checked at sixteen dates from 2026 to 2036, the sum agrees with JPL's to within 60 kilometres. The laser time is that distance, less the two bodies' radii, there and back at the speed of light. That drift is measured by timing those laser flashes, which has now been done for more than fifty years.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="chapter" id="future" data-stage="craft">
+    <div class="card">
+      <div class="card-kicker">What came next</div>
+      <h2>Five more landings, then a long wait</h2>
+      <p>Five more Apollo crews landed on the Moon, the last in December 1972. Nobody has stood on it since. In April 2026 the four astronauts of NASA's Artemis II flew round the Moon and home again, NASA's first flight round the Moon with a crew in more than fifty years.</p>
+    </div>
+  </section>
+
+</main>
+
+<div class="after-story">
+  <section aria-labelledby="timeline-title">
+    <div class="card-kicker">— The short version —</div>
+    <h2 id="timeline-title" class="info-title">Apollo 11 timeline</h2>
+    <ol class="timeline">
+      <li><time datetime="1969-07-16">16 July 1969</time>Lift-off from Kennedy Space Center, Florida, at 13:32 UTC. Leaves Earth orbit for the Moon at 16:22.</li>
+      <li><time datetime="1969-07-19">19 July 1969</time>Brakes into orbit round the Moon at 17:21 UTC.</li>
+      <li><time datetime="1969-07-20">20 July 1969</time>Eagle lands in the Sea of Tranquility at 20:17 UTC.</li>
+      <li><time datetime="1969-07-21">21 July 1969</time>First step onto the Moon at 02:56 UTC. Eagle lifts off again at 17:54 and docks with Columbia about three and a half hours later.</li>
+      <li><time datetime="1969-07-22">22 July 1969</time>Leaves lunar orbit for home just before 05:00 UTC, after 30 times round the Moon.</li>
+      <li><time datetime="1969-07-24">24 July 1969</time>Splashdown in the Pacific Ocean at 16:50 UTC.</li>
+    </ol>
+  </section>
+
+  <section class="guide guide-inline" id="guide" aria-labelledby="guide-title">
+    <div class="info-label">— Guide for kids, parents &amp; teachers —</div>
+    <h2 id="guide-title">Apollo 11 for kids: how people first reached the Moon</h2>
+    <p class="guide-lede">Apollo 11 was the NASA mission that landed the first people on the Moon. Three astronauts left Earth on 16 July 1969. Two of them landed on 20 July and walked on the surface for two and a half hours, and all three were home eight days after they left.</p>
+
+    <h3>How long did it take to get to the Moon?</h3>
+    <p>About three days. The rocket had done its work less than three hours after lift-off. After that the spacecraft coasted, with its engine off for all but a few seconds, slowing down the whole way as the Earth pulled back on it, until the Moon's pull took over near the end.</p>
+
+    <h3>Why were there two spacecraft?</h3>
+    <p>Landing on the Moon and getting home to Earth are very different jobs. The command ship, Columbia, had the heat shield for coming home through the air, and most of the oxygen, water and fuel. The lander, Eagle, was built only for space and for the Moon, with legs and no heat shield. So Columbia waited in orbit with one astronaut aboard while Eagle took the other two down and brought them back up.</p>
+
+    <h3>Why does the path look like a figure of eight?</h3>
+    <p>The spacecraft came up on one side of the Moon, went round behind it, and came back on the other side. If you watch while turning along with the Moon, so that the Moon seems to stand still, the path out and the path back, as rebuilt on this page, cross over and make an 8.</p>
+
+    <h3>What did the astronauts do on the Moon?</h3>
+    <p>They tested how to walk and work in the Moon's weak gravity, collected 21.5 kilograms of rock and soil, took photographs, put up a flag, and set out experiments. They stayed close to the lander: NASA's records put the farthest walk at 60 to 100 metres. After two and a half hours outside they climbed back in, rested, and lifted off nearly thirteen hours later.</p>
+
+    <h3>Is anything from Apollo 11 still on the Moon?</h3>
+    <p>Yes. The bottom half of the lander is still standing there, along with the experiments and the footprints. A spacecraft orbiting the Moon has photographed the landing site. One experiment, a panel of 100 small mirrors, is still used: scientists shine lasers at it from Earth and time the light's return.</p>
+
+    <h3>How do we know where the spacecraft went?</h3>
+    <p>Tracking stations round the world followed its radio signal, and after the flight NASA published where it was at each important moment. This page rebuilds the path from those published positions and the law of gravity. You can see the Moon phases the astronauts flew under in the <a href="/#light-study">Light Study</a>.</p>
+
+    <section class="guide-teach" aria-labelledby="guide-teach-title">
+      <h3 id="guide-teach-title">For teachers</h3>
+      <dl class="guide-meta">
+        <div><dt>Ages</dt><dd>7–14 (grades 2–8)</dd></div>
+        <div><dt>Time</dt><dd>30–45 minutes</dd></div>
+        <div><dt>Standards</dt><dd>NGSS MS-PS2-4</dd></div>
+      </dl>
+      <h4>Learning goals</h4>
+      <ul>
+        <li>Put the main events of the flight in order: launch, coast, lunar orbit, landing, lift-off, return, splashdown.</li>
+        <li>Explain why the spacecraft slowed down on the way to the Moon and sped up on the way home.</li>
+        <li>Explain why a mission to the Moon used two spacecraft with different jobs.</li>
+      </ul>
+      <h4>Try this in class</h4>
+      <ol>
+        <li>Scroll to the speed chart, which is drawn from the rebuilt path. Ask students where the spacecraft was moving slowest, and why that was nearer the Moon than the Earth.</li>
+        <li>Scale it: the Earth is 12,756 km across, the Moon 3,476 km, and they are 384,400 km apart on average. If the Earth were a ball 24 centimetres across, the Moon would be a ball 6.5 centimetres across, about 7 metres away. Pace it out. The Earth has 81 times the Moon's mass, so the two pull equally hard where a spacecraft is 9 times as far from the Earth as from the Moon (9 × 9 = 81): nine tenths of the way along. Find that spot.</li>
+        <li>Pace out 60 metres on the playground or field: that is how far the commander walked from the lander to look at a small crater. NASA's records put the farthest anyone went at 60 to 100 metres.</li>
+        <li>Light-time maths: light travels 299,792 km a second, so a laser flash takes about two and a half seconds to cross 384,400 km and come back. How long would a radio conversation's pauses be?</li>
+      </ol>
+      <h4>Discussion questions</h4>
+      <ul>
+        <li>The lander's engines for landing and for lifting off again each had no spare. How would you plan for a machine that must work first time?</li>
+        <li>What would it feel like to be the astronaut who stayed in orbit, out of contact behind the Moon?</li>
+        <li>Why is the Moon a good place to leave a mirror? What have scientists learned from it?</li>
+      </ul>
+    </section>
+
+    <p class="science-sources"><span>Sources</span>
+      <a href="https://www.nasa.gov/mission/apollo-11/">NASA Apollo 11</a>
+      <a href="https://ntrs.nasa.gov/citations/19710015566">Apollo 11 Mission Report</a>
+      <a href="https://www.nasa.gov/wp-content/uploads/2023/04/sp-4029.pdf">Apollo by the Numbers</a>
+      <a href="https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1969-059C">NASA lunar module record</a>
+      <a href="https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1969-059A">NASA command module record</a>
+      <a href="https://www.nasa.gov/learning-resources/for-kids-and-students/what-was-the-saturn-v-grades-5-8/">NASA: What was the Saturn V?</a>
+      <a href="https://www.nasa.gov/historical-sounds/">Apollo 11 audio: NASA Historical Sounds</a>
+      <a href="https://www.nasa.gov/wp-content/uploads/static/history/alsj/a11/a11transcript_tec.html">NASA air-to-ground transcript</a>
+      <a href="https://www.nasa.gov/wp-content/uploads/static/history/alsj/a11/a11transcript_pao.html">NASA mission commentary</a>
+      <a href="https://www.nasa.gov/wp-content/uploads/static/history/alsj/a11/a11.clsout.html">Apollo Lunar Surface Journal</a>
+      <a href="https://www.nasa.gov/wp-content/uploads/static/apollo50th/pdf/A11_PressKit.pdf">Apollo 11 press kit</a>
+      <a href="https://science.nasa.gov/resource/apollo-11-landing-site/">NASA: the landing site from orbit</a>
+      <a href="https://images.nasa.gov/details/as11-40-5927">NASA photograph AS11-40-5927: the lander on the Moon</a>
+      <a href="https://nssdc.gsfc.nasa.gov/planetary/factsheet/moonfact.html">NASA Moon fact sheet</a>
+      <a href="https://www.nasa.gov/mission/artemis-ii/">NASA Artemis II</a>
+      <a href="https://www.nextgenscience.org/pe/ms-ps2-4-motion-and-stability-forces-and-interactions">NGSS MS-PS2-4</a>
+      <a href="https://www.nasa.gov/missions/apollo/apollo-11/laser-beams-reflected-between-earth-and-moon-boost-science/">NASA: lasers and the Moon's mirrors</a>
+      <a href="https://wms.lroc.asu.edu/lroc/view_rdr/NAC_DTM_APOLLO11">Landing site terrain and pictures: NASA/GSFC/Arizona State University</a>
+      <a href="https://github.com/nasa/NASA-3D-Resources">NASA 3D Resources</a>
+      <a href="https://www.nasa.gov/humans-in-space/artemis/">NASA Artemis</a>
+      <a href="https://ssd.jpl.nasa.gov/horizons/">JPL Horizons</a>
+      <span>Reviewed Nov 30, 2026</span>
+    </p>
+  </section>
+  <div class="foot">The flight path on this page is rebuilt from NASA's published record of Apollo 11<br>
+    <a class="foot-next" href="/#light-study">Watch the Moon's phases in the Light Study →</a> · <a class="foot-next" href="/missions">More missions →</a> · <a class="foot-next" href="/sky-tonight">Find the Moon in tonight&rsquo;s sky →</a></div>
+</div>
+
+<script type="module" src="/missions/apollo-11.js?v=20261130-4"></script>
+</body>
+</html>

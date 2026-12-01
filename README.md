@@ -7,8 +7,8 @@ An accessible, responsive collection of interactive solar-system experiences:
 - **Seasons** — Earth's tilt, sunlight, solstices, and equinoxes
 - **Scale Walk** — proportional planetary distances and size analogies
 - **Sky Tonight** — a private local forecast for stars, the Moon, planets, and where to look
-- **Missions** — notable spacecraft and their discoveries
-  - **Voyager 1** (`/missions/voyager-1`), **Voyager 2** (`/missions/voyager-2`), **Cassini** (`/missions/cassini`) and **James Webb** (`/missions/webb`) — scroll-driven 3D stories along each mission's real path
+- **Missions** — nine real missions, in launch order, each a 3D story
+  - **Voyager 1** (`/missions/voyager-1`), **Voyager 2** (`/missions/voyager-2`), **Cassini** (`/missions/cassini`), **James Webb** (`/missions/webb`), **New Horizons** (`/missions/new-horizons`), **Parker Solar Probe** (`/missions/parker-solar-probe`), **Perseverance** (`/missions/perseverance`), **Apollo 11** (`/missions/apollo-11`) and **Hubble** (`/missions/hubble`) — scroll-driven 3D stories along each mission's real path
 
 ## Run locally
 
@@ -30,7 +30,7 @@ For full fidelity — Workers runtime included — use `bunx wrangler dev` inste
 Three.js (r185, ES modules) is vendored under `vendor/three/`, so the 3D
 scenes work fully offline once the site is served. WebGL pages load it
 through an import map (`three` → `vendor/three/three.module.min.js`).
-Missions imports only `chrome.js`. Sky Tonight adds small local forecast and
+Missions, now a page of nine links to the mission stories, imports only `chrome.js`. Sky Tonight adds small local forecast and
 location modules plus the vendored Astronomy Engine; neither page loads Three.js.
 Its town search uses `sky-places.js`, a GeoNames list of towns of 15,000+ people
 with their time zones. The list loads only when someone opens
@@ -83,8 +83,8 @@ bunx html-validate public/index.html public/solar-system.html \
 A mission page is a scrolling story over one fixed 3D canvas, kept in
 `public/missions/`. Scroll position is the timeline: `mission-story.js` turns
 it into the active chapter and its progress, and the page's own script
-(`missions/voyager-1.js`, `voyager-2.js`, `cassini.js`, `webb.js`) turns that into a mission
-date and a camera pose. `mission-scene.js` is the 3D kit they share: glow
+(`missions/voyager-1.js`, `voyager-2.js`, `cassini.js`, `webb.js`,
+`new-horizons.js`, `parker-solar-probe.js`, `perseverance.js`, `apollo-11.js`, `hubble.js`) turns that into a mission date and a camera pose. `mission-scene.js` is the 3D kit they share: glow
 markers, wide lines, labels, model loading, part markers and the frame loop.
 `mission-heliosphere.js` draws the Sun's bubble for the two Voyager pages.
 `mission-orbits.js` holds the orbital arithmetic and has no DOM, so
@@ -104,6 +104,14 @@ bun tools/build-voyager-trajectory.ts   # JPL Horizons -> trajectory.json
 bun tools/build-voyager-2-trajectory.ts
 bun tools/build-cassini-trajectory.ts
 bun tools/build-webb-trajectory.ts
+bun tools/build-new-horizons-trajectory.ts
+bun tools/build-parker-solar-probe-trajectory.ts
+bun tools/build-perseverance-trajectory.ts   # also NASA's map of the rover's drive
+bun tools/build-perseverance-terrain.ts DIR  # Jezero's ground, from USGS maps in DIR
+bun tools/build-apollo-11-trajectory.ts      # rebuilt from NASA's mission report; Moon and Sun from Horizons
+bun tools/build-apollo-11-terrain.ts FILE    # Tranquility Base, from the LRO terrain model in FILE
+bun tools/build-hubble-trajectory.ts         # the orbit and its height since 1990, from Horizons
+bun tools/build-hubble-pictures.ts DIR       # the pictures Hubble took, cut from NASA's releases in DIR
 # spacecraft models and stills: see public/assets/missions/<name>/README.md
 ```
 

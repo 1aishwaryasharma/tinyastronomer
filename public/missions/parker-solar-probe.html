@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Parker Solar Probe for Kids: Touching the Sun, in 3D | tinyastronomer</title>
+<meta name="description" content="Parker Solar Probe flies closer to the Sun than anything ever built. Follow its path through the corona, from NASA/JPL data, in a free 3D story for kids.">
+<script type="importmap">
+{
+  "imports": {
+    "three": "/vendor/three/three.module.min.js",
+    "three/addons/": "/vendor/three/addons/"
+  }
+}
+</script>
+<script type="module" src="/scene-load-failure.js"></script>
+<script type="module" async src="/chrome.js?v=20261008-1"></script>
+<meta name="theme-color" content="#050810">
+<link rel="canonical" href="https://tinyastronomer.com/missions/parker-solar-probe">
+<link rel="icon" href="/favicon.svg?v=20260816-20" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=20260816-20">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="tinyastronomer">
+<meta property="og:title" content="Parker Solar Probe for Kids: Touching the Sun, in 3D | tinyastronomer">
+<meta property="og:description" content="Parker Solar Probe flies closer to the Sun than anything ever built. Follow its path through the corona, from NASA/JPL data, in a free 3D story for kids.">
+<meta property="og:url" content="https://tinyastronomer.com/missions/parker-solar-probe">
+<meta property="og:image" content="https://tinyastronomer.com/assets/missions/parker-solar-probe/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Parker Solar Probe for Kids: Touching the Sun, in 3D | tinyastronomer">
+<meta name="twitter:description" content="Parker Solar Probe flies closer to the Sun than anything ever built. Follow its path through the corona, from NASA/JPL data, in a free 3D story for kids.">
+<meta name="twitter:image" content="https://tinyastronomer.com/assets/missions/parker-solar-probe/og-cover.png">
+<link rel="preload" href="/assets/fonts/newsreader-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/fragment-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/common.css?v=20261018-1">
+<link rel="stylesheet" href="/mission-page.css?v=20261121-8">
+<style>
+  #canvas-container { --mission-poster: url('/assets/missions/parker-solar-probe/poster.webp'); }
+  @media (max-width: 860px) {
+    #canvas-container { --mission-poster: url('/assets/missions/parker-solar-probe/poster-800.webp'); }
+  }
+</style>
+</head>
+<body>
+
+<div id="canvas-container"></div>
+<div class="scene-labels" id="scene-labels" aria-hidden="true"></div>
+<div class="loader mission-loader" id="loader" role="status" aria-live="polite">
+  <div class="loader-inner">
+    <div class="loader-text">Waking the spacecraft…</div>
+    <div class="loader-bar" role="progressbar" aria-label="Loading the 3D scene" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="loader-bar-fill"></span></div>
+  </div>
+</div>
+
+<header class="header" id="mission-header" aria-label="Parker Solar Probe">
+  <div>
+    <a class="brand" href="/" aria-label="tinyastronomer — back to the first stop"><span class="brand-mark" aria-hidden="true"></span>tiny<span class="brand-name">astronomer</span></a>
+    <h1 class="title">Parker Solar Probe: Touching the Sun</h1>
+    <a class="crumb" href="/missions">← All missions</a>
+  </div>
+</header>
+
+<div class="mission-clock" id="clock" aria-hidden="true">
+  <div class="clock-date" id="clock-date">12 Aug 2018</div>
+  <div id="clock-a"></div>
+  <div id="clock-b"></div>
+</div>
+
+<nav class="chapter-rail" aria-label="Chapters">
+  <a href="#hero"><span>Start</span></a>
+  <a href="#craft"><span>The spacecraft</span></a>
+  <a href="#shield"><span>The shadow</span></a>
+  <a href="#launch"><span>Launch</span></a>
+  <a href="#spiral"><span>Seven flybys</span></a>
+  <a href="#corona"><span>Into the corona</span></a>
+  <a href="#tighter"><span>Closer and faster</span></a>
+  <a href="#venus"><span>Venus, the last time</span></a>
+  <a href="#closest"><span>The closest pass</span></a>
+  <a href="#found"><span>What it found</span></a>
+  <a href="#today"><span>Right now</span></a>
+  <a href="#future"><span>What's next</span></a>
+</nav>
+
+<main class="story" id="story">
+
+  <section class="chapter hero short" id="hero" data-stage="craft">
+    <div class="card">
+      <div class="card-kicker">Mission deep dive · Launched 2018</div>
+      <h2>Parker Solar Probe</h2>
+      <p class="lede">The spacecraft that flies through the Sun's own atmosphere, closer and faster than any before it. Scroll to follow its path, from NASA/JPL's trajectory: seven swings past Venus, each one dropping it nearer the Sun.</p>
+      <div class="stats">
+        <div><span class="stat-label">Above the Sun's surface</span><span class="stat-value live"><span id="hero-surface-km">12.0</span> <small>million km</small></span></div>
+        <div><span class="stat-label">Speed</span><span class="stat-value live"><span id="hero-speed">136.4</span> <small>km/s</small></span></div>
+        <p class="stat-note" id="hero-asof">Where JPL predicts it will be at midnight UTC on 1 December 2026. JPL's path was last fitted to tracking of the spacecraft on 29 September 2026.</p>
+      </div>
+      <p class="hero-scroll">Scroll to begin</p>
+    </div>
+  </section>
+
+  <section class="chapter long" id="craft" data-stage="craft">
+    <div class="card">
+      <div class="card-kicker">The spacecraft</div>
+      <h2>Small, light, and hiding</h2>
+      <p>Parker Solar Probe is about three metres tall and weighed less than 700 kilograms at launch. Almost all of it sits behind one white disc.</p>
+      <p id="parts-hint">Pick a part to look closer. Drag the spacecraft to turn it.</p>
+      <div class="parts" id="parts" role="group" aria-label="Parts of the spacecraft"></div>
+      <div class="part-detail" id="part-detail" aria-live="polite">
+        <h3 id="part-title">It looks after itself</h3>
+        <p id="part-text">Light takes about eight minutes to cross from the Sun to Earth, so a call for help would arrive far too late. The probe has to notice trouble and fix it without being told.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="chapter" id="shield" data-stage="craft">
+    <div class="card">
+      <div class="card-kicker">The heat shield</div>
+      <h2>Room temperature, behind a wall of fire</h2>
+      <p>The spacecraft keeps its shield turned to the Sun and rides in the shadow, like someone walking behind an umbrella. The faint tube behind the shield here is a drawing of that shadow.</p>
+      <p>The gas of the corona is hotter than a million degrees. But it is so thin that very little of it touches the spacecraft, the way a hand can pass through a hot oven's air but not through boiling water. The great danger is the Sun's fierce light.</p>
+      <div class="stats">
+        <div><span class="stat-label">Sun-facing side</span><span class="stat-value">nearly 1,000 °C</span></div>
+        <div><span class="stat-label">Just behind it</span><span class="stat-value">about 30 °C</span></div>
+        <p class="stat-note">These are the mission's own estimates for the closest passes. The front is as hot as lava. The shield was built to take about 1,400 °C, and it is only 11.4 centimetres thick: carbon foam between two thin carbon sheets, painted white to throw the sunlight back.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="chapter long right" id="launch" data-stage="system">
+    <div class="card">
+      <div class="card-kicker">12 August 2018</div>
+      <h2>Falling to the Sun is hard</h2>
+      <p>Earth circles the Sun at about 30 kilometres every second, and so does everything launched from it. That sideways speed is what keeps us from falling in. To drop toward the Sun, a spacecraft has to <strong>throw speed away</strong>.</p>
+      <p>So a powerful rocket, a Delta IV Heavy, hurled the probe <strong>backwards</strong> along Earth's path. Ten days later, on JPL's path, it was moving round the Sun at under 18 km/s, and falling.</p>
+      <p>On 29 October, 78 days after launch, it was already nearer the Sun than any spacecraft had ever been.</p>
+      <details class="science-note">
+        <summary><span class="science-kind">Measured path</span><span>Accuracy &amp; sources</span></summary>
+        <p>Parker Solar Probe's path, its speed and the dates and times on screen (all in UTC) come from NASA/JPL's trajectory (Horizons). JPL's record, as revised on 3 November 2026, says the path is fitted to tracking of the real spacecraft up to 29 September 2026. Everything after that day is a prediction, and further on it is the mission's long-range plan, which stops at the end of 2029. So "right now" and the next close pass are forecasts, not measurements.</p>
+        <p><strong>Worked out here.</strong> Where this page gives a distance from the Sun, a speed, the length of a loop, a count of days, or how big and bright the Sun looks, and does not name NASA or the mission, the number is worked out from JPL's path. Heights above the Sun's surface take the Sun's radius as 695,700 kilometres. The live figures are rounded to three figures because they are read off a curve drawn through JPL's samples, and the distance from Earth uses JPL's approximate position for Earth.</p>
+        <p><strong>Where JPL's path and the mission's reports differ.</strong> For launch to 25 June 2025, JPL's record lists one file, named <code>spp_nom_20180812_20251001_v041_RO8</code>. On that path the spacecraft passes Venus 376 kilometres up on 6 November 2024 and reaches its closest pass at about 11:40 UTC on 24 December 2024. NASA said on 4 November 2024 that the flyby would pass within 376 kilometres. Johns Hopkins APL, which flies the spacecraft, reported on 8 November 2024 that it had passed within about 387 kilometres, and NASA gave the time of the closest pass as 6:53 a.m. US Eastern time, which is 11:53 UTC. The clock on this page shows JPL's path. The words give the mission's reports.</p>
+        <p><strong>Drawn, not measured.</strong> The Sun's glowing surface, the streamers of its corona, the wavy edge of the corona, the kinked lines in "What it found", the tube of shadow behind the heat shield and the thin glow round Venus are illustrations. The corona's edge is placed where the probe crossed it; its shape is a guess. The real corona is far fainter than it is drawn here: without special instruments, you can only see it during a total eclipse of the Sun. The shadow is drawn as a straight tube; the real one narrows very slightly, because the Sun is not a point. Planet positions in the wide views use JPL's approximate orbital elements. The Sun, planets and spacecraft are drawn as enlarged dots in those views.</p>
+        <p><strong>The spacecraft.</strong> It is NASA's own 3D model, with its materials adjusted and its files made smaller for this page. It is not exact in every measurement, and its solar panels are always drawn spread out. The parts you can pick are the ones Johns Hopkins APL's labelled pictures name. The camera is left out of the picker because the model does not say which piece it is. The opening picture is a computer render of the same model.</p>
+        <p><strong>No sound.</strong> This page plays nothing.</p>
+        <p class="science-sources"><span>Sources</span>
+          <a href="https://ssd.jpl.nasa.gov/horizons/">JPL Horizons</a>
+          <a href="https://ssd.jpl.nasa.gov/planets/approx_pos.html">JPL planet positions</a>
+          <a href="https://science.nasa.gov/mission/parker-solar-probe/">NASA Parker Solar Probe</a>
+          <a href="https://science.nasa.gov/science-research/heliophysics/final-venus-flyby-for-nasas-parker-solar-probe-queues-closest-sun-pass/">NASA: before the last Venus flyby</a>
+          <a href="https://www.jhuapl.edu/news/news-releases/241108-venus-gravity-assist-7">Johns Hopkins APL: after it</a>
+          <a href="https://science.nasa.gov/blogs/parker-solar-probe/2024/12/20/parker-solar-probe-begins-record-setting-closest-approach-to-the-sun/">NASA: the time of the closest pass</a>
+          <a href="https://nssdc.gsfc.nasa.gov/planetary/factsheet/sunfact.html">NASA Sun fact sheet</a>
+          <a href="https://science.nasa.gov/resource/parker-solar-probe-3d-model/">NASA's 3D model</a>
+          <a href="https://spaceplace.nasa.gov/sun-corona/en/">NASA Space Place: the corona</a>
+          <span>Reviewed Nov 30, 2026</span>
+        </p>
+      </details>
+    </div>
+  </section>
+
+  <section class="chapter long" id="spiral" data-stage="system">
+    <div class="card">
+      <div class="card-kicker">2018 – 2021</div>
+      <h2>Venus, the brake</h2>
+      <p>The rocket was only the start. The probe went past <strong>Venus</strong> again and again. Each time, Venus's gravity tugged it backwards and slowed it a little, and its next loop dropped closer to the Sun.</p>
+      <p>On JPL's path the first three loops came within 24.8 million kilometres of the Sun's centre. After the second flyby that fell to 19.4 million, and after the third to 14.2 million.</p>
+      <div class="fact-callout"><span class="fact-tag">✦ Surprise</span>Flying past the night side of Venus in 2020, the probe's camera saw the planet's <strong>surface glowing</strong> faintly through the clouds: ground so hot it shines.</div>
+    </div>
+  </section>
+
+  <section class="chapter long right" id="corona" data-stage="corona">
+    <div class="card">
+      <div class="card-kicker">28 April 2021 · The corona</div>
+      <h2>The first spacecraft to touch the Sun</h2>
+      <p>The Sun has no solid surface. But its atmosphere, the <strong>corona</strong>, has an edge: the place where the Sun's gas breaks free and becomes the <strong>solar wind</strong>, flowing away too fast for even a ripple in it to travel back.</p>
+      <p>On its eighth pass, Parker Solar Probe crossed that edge about 13 million kilometres above the surface and flew on down to 10.4 million. It passed in and out several times: the edge is not a smooth ball. It has spikes and valleys. On this page only the probe's path is measured: the Sun, its glow and the wavy edge are drawings.</p>
+      <div class="fact-callout"><span class="fact-tag">✦ Discovery</span>Deep inside it crossed a calm patch, like the eye of a storm. The particles slowed, and for the first time the Sun's <strong>magnetism</strong>, not the wind, was in charge of how they moved.</div>
+    </div>
+  </section>
+
+  <section class="chapter" id="tighter" data-stage="system">
+    <div class="card">
+      <div class="card-kicker">2021 – 2024</div>
+      <h2>Closer, and faster every time</h2>
+      <p>Two more flybys of Venus, and thirteen more passes of the Sun. On JPL's path a loop that took 150 days at the start now took 92. Here is how close each loop came to the Sun's centre, in millions of kilometres:</p>
+      <canvas class="chart" id="chart-closest" role="img" aria-label="Chart: how close Parker Solar Probe came to the Sun's centre on each orbit, from 2018 to the end of 2024. It steps down after each of seven Venus flybys: 24.8 million kilometres, then 19.4, 14.2, 11.1, 9.2, 8.0 and finally 6.9 million."></canvas>
+      <p class="chart-caption">From JPL's trajectory. Each step down is a Venus flyby, numbered 1 to 7.</p>
+      <p>The nearer it falls, the faster it goes. On JPL's path that is 95 km/s at the bottom of the first loops and 176 by 2024.</p>
+    </div>
+  </section>
+
+  <section class="chapter right" id="venus" data-stage="venus">
+    <div class="card">
+      <div class="card-kicker">6 November 2024 · Venus</div>
+      <h2>One last push</h2>
+      <p>The seventh flyby was the closest of all. Parker Solar Probe crossed the <strong>night side</strong> of Venus, in the dark. The team that flies it reported that it passed within about 387 kilometres of the ground.</p>
+      <p>On JPL's path that last tug trimmed its loop from 92 days to 88. There would be no more flybys. This was the final orbit, and the bottom of it was 48 days away.</p>
+    </div>
+  </section>
+
+  <section class="chapter long right" id="closest" data-stage="sun">
+    <div class="card">
+      <div class="card-kicker">24 December 2024 · The Sun</div>
+      <h2>Christmas Eve, six million km up</h2>
+      <p>Before this mission no spacecraft had come within 40 million. From here, on JPL's path, the Sun looks 22 times wider than it does from Earth, and the mission says it pours down about 475 times as much light. The Sun drawn here is an illustration.</p>
+      <p>During the pass the probe was out of touch with Earth, as planned. More than two days later a single plain tone reached Earth. It meant: <strong>I am fine</strong>.</p>
+      <div class="stats">
+        <div><span class="stat-label">Above the surface, NASA's figure</span><span class="stat-value">6.2 million <small>km</small></span></div>
+        <div><span class="stat-label">Top speed, on JPL's path</span><span class="stat-value">191 <small>km/s</small></span></div>
+        <p class="stat-note">NASA gives the height as 3.8 million miles, and the speed as 430,000 miles an hour: about 690,000 kilometres an hour. At 191 km/s it would go once round the Earth's equator in three and a half minutes. NASA says nothing people have built has ever moved faster.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="chapter long" id="found" data-stage="wind">
+    <div class="card">
+      <div class="card-kicker">What it found</div>
+      <h2>A wind with kinks in it</h2>
+      <p>The Sun's magnetic field streams outward with the solar wind. Seen from near Earth the wind looks fairly even. The lines on this page are a drawing of the idea, not a measurement. Close to the Sun the probe found the field full of <strong>switchbacks</strong>: sudden zigzags where the field flips round until it points almost straight back at the Sun, for seconds or minutes at a time.</p>
+      <p>Flying lower, it traced them down to one place they start: funnels of magnetism rising from the Sun's visible surface. How they are made is still being worked out.</p>
+      <div class="fact-callout"><span class="fact-tag">✦ Also</span>The solar wind still <strong>turns with the Sun</strong> when it is young, like children riding a roundabout before they jump off, and the dust that fills the inner solar system starts to thin out near the Sun, where scientists had long expected sunlight to be hot enough to turn dust to gas.</div>
+    </div>
+  </section>
+
+  <section class="chapter long" id="today" data-stage="system">
+    <div class="card">
+      <div class="card-kicker">Right now</div>
+      <h2>Round again, every 88 days</h2>
+      <p>In September 2026 NASA reported that the probe was still on that final orbit and would stay on it. That means a dive through the corona about four times a year. On JPL's path it crawls at the far end and sprints at the near end, <strong>sixteen times faster</strong>.</p>
+      <div class="stats">
+        <div><span class="stat-label">Above the Sun's surface</span><span class="stat-value live"><span id="now-surface-km">12.0</span> <small>million km</small></span></div>
+        <div><span class="stat-label">Speed</span><span class="stat-value live"><span id="now-speed">136.4</span> <small>km/s</small></span></div>
+        <div><span class="stat-label">From Earth</span><span class="stat-value"><span id="now-earth-km">135</span> <small>million km</small></span></div>
+        <div><span class="stat-label">Signal travel time</span><span class="stat-value" id="now-light">7 min 31 s</span></div>
+        <div><span class="stat-label">Close passes</span><span class="stat-value" id="now-passes">29</span></div>
+        <div><span class="stat-label">Next close pass, predicted</span><span class="stat-value" id="now-next">2 Dec 2026</span></div>
+        <p class="stat-note" id="now-asof">A forecast, not a measurement: these are JPL's prediction for midnight UTC on 1 December 2026, the day before a close pass. JPL's path is fitted to tracking of the real spacecraft up to 29 September 2026 and predicts it from there. With the page's script running the figures are worked out again every second.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="chapter" id="future" data-stage="craft">
+    <div class="card">
+      <div class="card-kicker">What's next</div>
+      <h2>The same dive, again and again</h2>
+      <p>The mission as first planned ended in June 2025, after 24 passes. The spacecraft was healthy and kept going, and in 2026 NASA extended the mission into 2029.</p>
+      <p>With no more Venus flybys planned, NASA says it will stay in this orbit. Every 88 days it makes the same dive to almost the same height, while the Sun below it changes over its 11-year cycle, from quiet to very active and back. Each pass is a new look at the star that lights every day on Earth.</p>
+    </div>
+  </section>
+
+</main>
+
+<div class="after-story">
+  <section aria-labelledby="timeline-title">
+    <div class="card-kicker">— The short version —</div>
+    <h2 id="timeline-title" class="info-title">Parker Solar Probe timeline</h2>
+    <ol class="timeline">
+      <li><time datetime="2018-08-12">12 August 2018</time>Launch from Florida on a Delta IV Heavy rocket.</li>
+      <li><time datetime="2018-10-03">3 October 2018</time>The first of seven Venus flybys.</li>
+      <li><time datetime="2018-10-29">29 October 2018</time>Becomes the closest spacecraft ever to the Sun, passing a record that had stood since 1976.</li>
+      <li><time datetime="2018-11-06">6 November 2018</time>First close pass of the Sun, 24.8 million km from its centre on JPL's path.</li>
+      <li><time datetime="2021-04-28">28 April 2021</time>Crosses the edge of the corona: the first spacecraft to touch the Sun.</li>
+      <li><time datetime="2024-11-06">6 November 2024</time>Seventh and last Venus flyby. The mission reported it passed within about 387 km of the ground.</li>
+      <li><time datetime="2024-12-24">24 December 2024</time>The first pass at the final distance: 6.2 million km above the Sun's surface by NASA's figure, at 191 km/s on JPL's path.</li>
+    </ol>
+  </section>
+
+  <section class="guide guide-inline" id="guide" aria-labelledby="guide-title">
+    <div class="info-label">— Guide for kids, parents &amp; teachers —</div>
+    <h2 id="guide-title">Parker Solar Probe for kids: the spacecraft that touched the Sun</h2>
+    <p class="guide-lede">Parker Solar Probe is a robot spacecraft that NASA launched in 2018 to fly through the Sun's outer atmosphere, the corona. It goes closer to the Sun than any spacecraft before it, and faster.</p>
+
+    <h3>How close does it get to the Sun?</h3>
+    <p>NASA gives it as 3.8 million miles, about 6.2 million kilometres, above the Sun's surface. That sounds like a long way, but if the Sun and Earth were at the two ends of a 100-metre running track, the probe would be about four metres from the Sun. The planet Mercury never comes nearer to the Sun than about 46 million kilometres.</p>
+
+    <h3>Why doesn't it melt?</h3>
+    <p>Three reasons. The spacecraft keeps a heat shield 11.4 centimetres thick turned to the Sun, and nearly everything else hides in its shadow at about room temperature. The solar panels fold back into that shadow and are cooled with water. And although the corona is more than a million degrees, its gas is so thin that it carries very little heat to the spacecraft. The great danger is the Sun's fierce light, and the white shield throws much of it back.</p>
+
+    <h3>Why is it so hard to reach the Sun?</h3>
+    <p>Because Earth is already going round the Sun at about 30 kilometres a second, and that sideways motion has to be cancelled before anything can fall inward. It takes 55 times more energy to reach the Sun than to reach Mars. Parker Solar Probe got rid of its extra speed a little at a time, with seven flybys of Venus over six years.</p>
+
+    <h3>How can a planet slow a spacecraft down?</h3>
+    <p>A flyby can add speed or take it away. The Voyagers passed close behind Jupiter as it moved round the Sun, and Jupiter flung them on, faster. A spacecraft that crosses in front of a moving world loses speed instead. All seven of Parker Solar Probe's flybys were the slowing kind.</p>
+
+    <h3>What is the solar wind?</h3>
+    <p>A thin stream of electrically charged particles that the Sun blows out in every direction, all the time, at more than a million kilometres an hour. It causes the northern and southern lights, and big gusts of it can upset satellites and power lines. The probe was sent to find out how the wind starts and what makes the corona so hot.</p>
+
+    <h3>Did it really touch the Sun?</h3>
+    <p>The Sun is a hot, glowing ball with no solid surface. Its atmosphere ends where the gas escapes for good, and Parker Solar Probe first flew inside that boundary on 28 April 2021. So it has flown through the Sun's atmosphere, which is what NASA means by touching the Sun.</p>
+
+    <section class="guide-teach" aria-labelledby="guide-teach-title">
+      <h3 id="guide-teach-title">For teachers</h3>
+      <dl class="guide-meta">
+        <div><dt>Ages</dt><dd>8–14 (grades 3–8)</dd></div>
+        <div><dt>Time</dt><dd>30–45 minutes</dd></div>
+        <div><dt>Standards</dt><dd>NGSS MS-ESS1-2, MS-PS3-3</dd></div>
+      </dl>
+      <h4>Learning goals</h4>
+      <ul>
+        <li>Explain why an object in orbit must lose speed to move closer to the Sun.</li>
+        <li>Describe how a spacecraft's speed changes round a long, thin orbit.</li>
+        <li>Name two ways the spacecraft is protected from heat, and tell heat from temperature.</li>
+      </ul>
+      <h4>Try this in class</h4>
+      <ol>
+        <li>Scroll through "Seven flybys" together. Ask students to count the Venus flybys on the chart and say what changes after each one.</li>
+        <li>Read the speeds on the page: 95 km/s at the bottom of the first loops, 191 on the last. What changed between them, and what did not?</li>
+        <li>Shadow test: hold a paper plate between a lamp and a thermometer, then take it away. What does the plate do? What would make a better plate?</li>
+        <li>Speed maths: at 191 km/s, how long would it take to cross your country? To reach the Moon, 384,400 km away on average? (About 34 minutes.)</li>
+      </ol>
+      <h4>Discussion questions</h4>
+      <ul>
+        <li>NASA says it takes 55 times more energy to reach the Sun than to reach Mars. Why should falling inward be so hard?</li>
+        <li>The corona is over a million degrees, but the heat shield reaches only about 1,000 °C at most. How can both be true?</li>
+        <li>The probe cannot be told what to do while it is near the Sun. What would it need to decide for itself?</li>
+      </ul>
+    </section>
+
+    <p class="science-sources"><span>Sources</span>
+      <a href="https://science.nasa.gov/mission/parker-solar-probe/">NASA Parker Solar Probe</a>
+      <a href="https://parkersolarprobe.jhuapl.edu/Spacecraft/index.php">Johns Hopkins APL: the spacecraft</a>
+      <a href="https://www.nasa.gov/solar-system/its-surprisingly-hard-to-go-to-the-sun/">NASA: why the Sun is hard to reach</a>
+      <a href="https://www.nasa.gov/solar-system/traveling-to-the-sun-why-wont-parker-solar-probe-melt/">NASA: why it won't melt</a>
+      <a href="https://www.nasa.gov/solar-system/parker-solar-probe-breaks-record-becomes-closest-spacecraft-to-sun/">NASA: closest spacecraft to the Sun, 2018</a>
+      <a href="https://www.nasa.gov/solar-system/nasas-parker-solar-probe-sheds-new-light-on-the-sun/">NASA: first results, 2019</a>
+      <a href="https://www.nasa.gov/solar-system/nasa-enters-the-solar-atmosphere-for-the-first-time-bringing-new-discoveries/">NASA: into the solar atmosphere, 2021</a>
+      <a href="https://www.nasa.gov/solar-system/parker-solar-probe-captures-its-first-images-of-venus-surface-in-visible-light-confirmed/">NASA: the surface of Venus</a>
+      <a href="https://science.nasa.gov/blogs/parker-solar-probe/2024/12/27/nasas-parker-solar-probe-reports-successful-closest-approach-to-sun/">NASA: the closest approach, 2024</a>
+      <a href="https://www.jhuapl.edu/news/news-releases/241108-venus-gravity-assist-7">Johns Hopkins APL: the last Venus flyby</a>
+      <a href="https://science.nasa.gov/science-research/heliophysics/nasas-parker-solar-probe-makes-history-with-closest-pass-to-sun/">NASA: fastest and closest, 2024</a>
+      <a href="https://science.nasa.gov/mission/parker-solar-probe/parker-solar-probe-instruments/">NASA: the instruments</a>
+      <a href="https://doi.org/10.1103/PhysRevLett.127.255101">Physical Review Letters: entering the corona</a>
+      <a href="https://parkersolarprobe.jhuapl.edu/Spacecraft/PSP_InstrumentsRamFacing080218.jpg">Johns Hopkins APL: labelled picture, one side</a>
+      <a href="https://parkersolarprobe.jhuapl.edu/Spacecraft/PSP_InstrumentsAntiRamFacing080218.jpg">Johns Hopkins APL: labelled picture, other side</a>
+      <a href="https://science.nasa.gov/blogs/parker-solar-probe/2025/06/23/parker-solar-probe-completes-24th-close-approach-to-sun/">NASA: the 24th pass, 2025</a>
+      <a href="https://science.nasa.gov/blogs/parker-solar-probe/2026/09/10/after-latest-swing-past-sun-nasas-parker-solar-probe-checks-in/">NASA: the 29th pass, 2026</a>
+      <a href="https://science.nasa.gov/learn/basics-of-space-flight/primer/">NASA: how a flyby changes speed</a>
+      <a href="https://science.nasa.gov/science-news/sciencecasts/effects-of-the-solar-wind">NASA: the solar wind</a>
+      <a href="https://science.nasa.gov/sun/auroras/">NASA: auroras</a>
+      <a href="https://science.nasa.gov/sun/facts/">NASA: Sun facts</a>
+      <a href="https://nssdc.gsfc.nasa.gov/planetary/factsheet/">NASA planetary fact sheets</a>
+      <a href="https://www.nextgenscience.org/pe/ms-ess1-2-earths-place-universe">NGSS MS-ESS1-2</a>
+      <a href="https://www.nextgenscience.org/pe/ms-ps3-3-energy">NGSS MS-PS3-3</a>
+      <a href="https://science.nasa.gov/blogs/parker-solar-probe/">NASA Parker Solar Probe blog</a>
+      <a href="https://ssd.jpl.nasa.gov/horizons/">JPL Horizons</a>
+      <span>Reviewed Nov 30, 2026</span>
+    </p>
+  </section>
+  <div class="foot">Every position of the spacecraft on this page comes from NASA/JPL's trajectory for Parker Solar Probe<br>
+    <a class="foot-next" href="/#light-study">Meet the Sun in the Light Study →</a> · <a class="foot-next" href="/missions">More missions →</a> · <a class="foot-next" href="/sky-tonight">See tonight&rsquo;s sky yourself →</a></div>
+</div>
+
+<script type="module" src="/missions/parker-solar-probe.js?v=20261130-3"></script>
+</body>
+</html>

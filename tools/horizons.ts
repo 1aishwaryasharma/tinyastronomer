@@ -22,8 +22,12 @@ export type Vec = [number, number, number];
 export type State = { t: number; p: Vec; v: Vec };
 
 // TAI − UTC from each date on, newest first; TDB runs 32.184 s ahead of TAI.
-// Later dates are taken to have no further leap second; nothing here predates
-// 1972.
+// Later dates are taken to have no further leap second. Before 1972 UTC had
+// no leap seconds: it ran at a slightly different rate from TAI, and from
+// 1 February 1968 to the end of 1971 the gap was
+// 4.2131700 s + (MJD − 39126) × 0.002592 s (US Naval Observatory,
+// https://maia.usno.navy.mil/ser7/tai-utc.dat): 7.56 s in July 1969. Nothing
+// here predates February 1968.
 const LEAPS = ([
   ["2017-01-01", 37], ["2015-07-01", 36], ["2012-07-01", 35], ["2009-01-01", 34], ["2006-01-01", 33],
   ["1999-01-01", 32], ["1997-07-01", 31], ["1996-01-01", 30], ["1994-07-01", 29], ["1993-07-01", 28],
@@ -32,7 +36,14 @@ const LEAPS = ([
   ["1978-01-01", 17], ["1977-01-01", 16], ["1976-01-01", 15], ["1975-01-01", 14], ["1974-01-01", 13],
   ["1973-01-01", 12], ["1972-07-01", 11], ["1972-01-01", 10],
 ] as const).map(([from, seconds]) => [Date.parse(from), seconds] as const);
-const tdbMinusUtc = (ms: number) => (LEAPS.find(([from]) => ms >= from)![1] + 32.184) * 1000;
+const RUBBER_FROM = Date.parse("1968-02-01"), RUBBER_TO = Date.parse("1972-01-01");
+function taiMinusUtc(ms: number) {
+  if (ms >= RUBBER_TO) return LEAPS.find(([from]) => ms >= from)![1];
+  if (ms < RUBBER_FROM) throw new Error(`No TAI − UTC here for ${new Date(ms).toISOString()}`);
+  // MJD 40587 is the Unix epoch.
+  return 4.21317 + (ms / DAY_MS + 40587 - 39126) * 0.002592;
+}
+const tdbMinusUtc = (ms: number) => (taiMinusUtc(ms) + 32.184) * 1000;
 const tdbStamp = (ms: number) => new Date(ms + tdbMinusUtc(ms)).toISOString().replace("T", " ").slice(0, 23);
 
 export const utc = (y: number, m: number, d: number, h = 0, min = 0) => Date.UTC(y, m - 1, d, h, min);
@@ -79,7 +90,10 @@ export function horizons(epoch: string) {
   const epochMs = Date.parse(epoch);
   const dayOf = (ms: number) => (ms - epochMs) / DAY_MS;
 
-  async function table(target: string, center: string, when: Record<string, string>, withVelocity: boolean, label: string) {
+  // A centre written `coord@301#23.47,0.67,0` is a place on that body: east
+  // longitude and latitude in degrees, height in km.
+  async function table(target: string, centerAt: string, when: Record<string, string>, withVelocity: boolean, label: string) {
+    const [center, site] = centerAt.split("#");
     const params = new URLSearchParams({
       format: "text",
       COMMAND: `'${target}'`,
@@ -87,6 +101,7 @@ export function horizons(epoch: string) {
       MAKE_EPHEM: "'YES'",
       EPHEM_TYPE: "'VECTORS'",
       CENTER: `'${center}'`,
+      ...(site ? { COORD_TYPE: "'GEODETIC'", SITE_COORD: `'${site}'` } : {}),
       ...when,
       VEC_TABLE: withVelocity ? "'2'" : "'1'",
       REF_PLANE: "'ECLIPTIC'",
