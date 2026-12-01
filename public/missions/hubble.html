@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Hubble Space Telescope for Kids: See What It Saw, in 3D | tinyastronomer</title>
+<meta name="description" content="The Hubble Space Telescope has circled Earth since 1990. Fly its orbit and turn to the real pictures it took in a free 3D story for kids.">
+<script type="importmap">
+{
+  "imports": {
+    "three": "/vendor/three/three.module.min.js",
+    "three/addons/": "/vendor/three/addons/"
+  }
+}
+</script>
+<script type="module" src="/scene-load-failure.js"></script>
+<script type="module" async src="/chrome.js?v=20261008-1"></script>
+<meta name="theme-color" content="#050810">
+<link rel="canonical" href="https://tinyastronomer.com/missions/hubble">
+<link rel="icon" href="/favicon.svg?v=20260816-20" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=20260816-20">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="tinyastronomer">
+<meta property="og:title" content="Hubble Space Telescope for Kids: See What It Saw, in 3D | tinyastronomer">
+<meta property="og:description" content="The Hubble Space Telescope has circled Earth since 1990. Fly its orbit and turn to the real pictures it took in a free 3D story for kids.">
+<meta property="og:url" content="https://tinyastronomer.com/missions/hubble">
+<meta property="og:image" content="https://tinyastronomer.com/assets/missions/hubble/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Hubble Space Telescope for Kids: See What It Saw, in 3D | tinyastronomer">
+<meta name="twitter:description" content="The Hubble Space Telescope has circled Earth since 1990. Fly its orbit and turn to the real pictures it took in a free 3D story for kids.">
+<meta name="twitter:image" content="https://tinyastronomer.com/assets/missions/hubble/og-cover.png">
+<link rel="preload" href="/assets/fonts/newsreader-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/fragment-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/common.css?v=20261018-1">
+<link rel="stylesheet" href="/mission-page.css?v=20261121-8">
+<style>
+  #canvas-container { --mission-poster: url('/assets/missions/hubble/poster.webp'); }
+  @media (max-width: 860px) {
+    #canvas-container { --mission-poster: url('/assets/missions/hubble/poster-800.webp'); }
+  }
+  /* The clock and the labels sit over the Earth and over bright pictures on
+     this page, not only over black sky. */
+  .mission-clock, .scene-label { text-shadow: 0 0 3px rgba(5, 8, 16, 0.95), 0 1px 8px rgba(5, 8, 16, 0.9); }
+  .card p a { color: var(--accent-cool); text-underline-offset: 3px; }
+  .card p a:hover { color: var(--accent); }
+  .on-picture .scene-label { background: rgba(5, 8, 16, 0.6); padding: 3px 7px; border-radius: 2px; }
+  .on-picture .mission-clock { background: rgba(5, 8, 16, 0.5); padding: 8px 16px 10px; border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<div id="canvas-container"></div>
+<div class="scene-labels" id="scene-labels" aria-hidden="true"></div>
+<div class="loader mission-loader" id="loader" role="status" aria-live="polite">
+  <div class="loader-inner">
+    <div class="loader-text">Opening the lid…</div>
+    <div class="loader-bar" role="progressbar" aria-label="Loading the 3D scene" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="loader-bar-fill"></span></div>
+  </div>
+</div>
+
+<header class="header" id="mission-header" aria-label="Hubble Space Telescope">
+  <div>
+    <a class="brand" href="/" aria-label="tinyastronomer — back to the first stop"><span class="brand-mark" aria-hidden="true"></span>tiny<span class="brand-name">astronomer</span></a>
+    <h1 class="title">Hubble: An Eye Above the Air</h1>
+    <a class="crumb" href="/missions">← All missions</a>
+  </div>
+</header>
+
+<div class="mission-clock" id="clock" aria-hidden="true">
+  <div class="clock-date" id="clock-date">26 Apr 1990</div>
+  <div id="clock-a"></div>
+  <div id="clock-b"></div>
+</div>
+
+<nav class="chapter-rail" aria-label="Chapters">
+  <a href="#hero"><span>Start</span></a>
+  <a href="#craft"><span>The telescope</span></a>
+  <a href="#deploy"><span>Set free</span></a>
+  <a href="#above"><span>Above the air</span></a>
+  <a href="#flaw"><span>The flaw</span></a>
+  <a href="#fix"><span>The repair</span></a>
+  <a href="#jupiter"><span>A comet hits Jupiter</span></a>
+  <a href="#deepfield"><span>Staring at nothing</span></a>
+  <a href="#visits"><span>Five visits</span></a>
+  <a href="#pillars"><span>Pillars of Creation</span></a>
+  <a href="#taught"><span>What it taught us</span></a>
+  <a href="#old"><span>Growing old</span></a>
+  <a href="#today"><span>Right now</span></a>
+  <a href="#future"><span>What's next</span></a>
+</nav>
+
+<main class="story" id="story">
+
+  <section class="chapter hero short" id="hero" data-stage="craft">
+    <div class="card">
+      <div class="card-kicker">Mission deep dive · Launched 1990</div>
+      <h2>Hubble</h2>
+      <p class="lede">A telescope the size of a school bus that has circled the Earth since 1990. Scroll to fly its orbit as NASA/JPL records it, look down its tube, and turn to the real pictures it took.</p>
+      <div class="stats">
+        <div><span class="stat-label" id="hero-asof">In orbit, as of 1 Dec 2026</span><span class="stat-value live"><span id="hero-years">36.6</span> <small>years</small></span></div>
+        <div><span class="stat-label">Finished its 100,000th lap, by NASA's count</span><span class="stat-value"><span id="hero-laps">11 Aug 2008</span></span></div>
+      </div>
+      <p class="hero-scroll">Scroll to begin</p>
+    </div>
+  </section>
+
+  <section class="chapter long" id="craft" data-stage="craft">
+    <div class="card">
+      <div class="card-kicker">The telescope</div>
+      <h2>A mirror in a tube</h2>
+      <p>A telescope is a bucket for light. The wider its mirror, the more light it catches and the fainter the things it can see.</p>
+      <p id="parts-hint">Pick a part to look closer. Drag the telescope to turn it.</p>
+      <div class="parts" id="parts" role="group" aria-label="Parts of the telescope"></div>
+      <div class="part-detail" id="part-detail" aria-live="polite">
+        <h3 id="part-title">As big as a bus</h3>
+        <p id="part-text">Hubble is about 13 metres long and weighs about 12 tonnes. NASA calls it the size and weight of a school bus, and says it turns to a new target about as fast as the minute hand of a clock.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="chapter long right" id="deploy" data-stage="earth">
+    <div class="card">
+      <div class="card-kicker">24 – 25 April 1990</div>
+      <h2>Carried up, and let go</h2>
+      <p>Hubble rode to space inside the Space Shuttle Discovery, with five astronauts. The next day the Shuttle's robot arm lifted it out of the cargo bay, its solar panels and antennas unfolded, and the arm let go.</p>
+      <p>These are real laps from the next day, 26 April, with Hubble flying free and the Shuttle keeping watch from a distance.</p>
+      <div class="stats">
+        <div><span class="stat-label">Height</span><span class="stat-value">615 <small>km</small></span></div>
+        <div><span class="stat-label">Once round the Earth</span><span class="stat-value">97 <small>minutes</small></span></div>
+        <p class="stat-note">It moves at 7.6 kilometres a second: about 27,000 kilometres an hour. These figures are worked out from JPL's record of the orbit on 26 April 1990. Hubble is lower and quicker now, and NASA's round figure for a lap is about 95 minutes.</p>
+      </div>
+      <details class="science-note">
+        <summary><span class="science-kind">Published orbit</span><span>Accuracy &amp; sources</span></summary>
+        <p>Hubble's path, its height and the times on screen come from NASA/JPL's Horizons system. For Hubble, Horizons does not hold a path rebuilt from tracking, as it does for a deep-space probe: it strings together the orbit figures that the US military's space operations centre releases to the public. JPL says that record can be unreliable during the five Shuttle visits. Two stretches of the path are drawn: 26 April 1990, the day after Hubble was let go, and 30 November 2026. The Earth is drawn as a perfect ball of its true width at the equator, turned as it was, with the Sun where it was. The glow of its air is drawn. The telescope is a dot here, because beside the Earth it would be far too small to see.</p>
+        <p><strong>Worked out here.</strong> The heights, lap times, laps a day and time in shadow are worked out from that record for this page. They are not NASA's own figures, and each is given for the day it names. Sunlight and shadow are worked out with a sharp-edged shadow; the real edge is soft. The chart of height uses thirty-day averages, and leaves out four days on which the record gives an impossible orbit. The faint ring for 1990 is drawn in the 2026 orbit, to show the height only. This page does not count Hubble's laps: the one count it gives, the 100,000th lap, is NASA's.</p>
+        <p><strong>The telescope.</strong> It is NASA's own 3D model, sorted into eight parts for this page by matching its pieces to NASA's labelled diagram. Its main mirror is the true 2.4 metres across; its length and width are within a tenth of NASA's figures. It shows Hubble as it has been since 2002, with the solar panels fitted that year, in every chapter. Its shine is drawn. The still picture shown while the page loads is a rendering of the model against made-up stars.</p>
+        <p><strong>The sky.</strong> Each picture hangs at its target's real place among the real bright stars. It is drawn far larger than it is in the sky. Each hangs the way up NASA released it, facing you unmirrored. That is not its true angle on the sky, and this page does not show which way is north in it. Only the brighter stars are drawn.</p>
+        <p><strong>Sound.</strong> This page has no sound.</p>
+        <p class="science-sources"><span>Sources</span>
+          <a href="https://ssd.jpl.nasa.gov/horizons/">JPL Horizons</a>
+          <a href="https://science.nasa.gov/mission/hubble/">NASA Hubble</a>
+          <a href="https://www.nasa.gov/mission/sts-31/">NASA STS-31</a>
+          <a href="https://www.nasa.gov/mission/sts-61/">NASA STS-61</a>
+          <a href="https://www.nasa.gov/mission/sts-82/">NASA STS-82</a>
+          <span>Reviewed Nov 30, 2026</span>
+        </p>
+      </details>
+    </div>
+  </section>
+
+  <section class="chapter long" id="above" data-stage="earth">
+    <div class="card">
+      <div class="card-kicker">Above the air</div>
+      <h2>So close, and still above the weather</h2>
+      <p>Air is always moving. It makes the stars twinkle, it blurs the pictures telescopes on the ground take, and it blocks some kinds of light completely. Hubble flies just above it.</p>
+      <p><strong>Just</strong> is the word. If the Earth were a ball 22 centimetres across, Hubble would be one centimetre above its surface. It is no nearer the stars in any way that matters. It is simply outside the air.</p>
+      <div class="stats">
+        <div><span class="stat-label">Laps a day</span><span class="stat-value"><small>about</small> 15</span></div>
+        <div><span class="stat-label">In Earth's shadow, each lap that day</span><span class="stat-value">35 <small>minutes</small></span></div>
+        <p class="stat-note">So Hubble sees about fifteen sunrises and fifteen sunsets a day. In the dark its batteries take over. Both figures are worked out from JPL's record of the orbit on 26 April 1990. The time in shadow changes through the year.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="chapter long right" id="flaw" data-stage="sky">
+    <div class="card">
+      <div class="card-kicker">27 June 1990</div>
+      <h2>A mirror the wrong shape</h2>
+      <p>Two months after launch, NASA announced that Hubble could not focus. Its main mirror had been ground to the wrong curve: too flat toward its edge by two thousandths of a millimetre, <strong>one fiftieth of the width of a hair</strong>.</p>
+      <p>The cause was a measuring tool used while the mirror was polished. One of its lenses sat 1.3 millimetres out of place, so the tool said the mirror was right when it was not.</p>
+      <p>Stars came out as smudges. This is the heart of the galaxy M100, 56 million light-years away, as one of Hubble's original cameras saw it in November 1993.</p>
+    </div>
+  </section>
+
+  <section class="chapter long right" id="fix" data-stage="sky">
+    <div class="card">
+      <div class="card-kicker">December 1993</div>
+      <h2>Glasses for a telescope</h2>
+      <p>Engineers put the cure after the mirror: a new camera with the correction built into its own optics, and a box the size of a large fridge that worked like a pair of glasses for the other instruments.</p>
+      <p>Seven astronauts flew up on the Shuttle Endeavour on 2 December 1993, caught Hubble with the robot arm, and fitted both.</p>
+      <p><strong>Keep scrolling.</strong> This is the same galaxy through the new camera, later that month. On 13 January 1994 NASA announced that Hubble could see.</p>
+      <div class="fact-callout"><span class="fact-tag">✦ Real pictures</span>Both pictures are Hubble's own, taken on 27 November and 31 December 1993 and cut from the side-by-side picture NASA released in January 1994. Nothing has been sharpened or blurred here.</div>
+    </div>
+  </section>
+
+  <section class="chapter long" id="jupiter" data-stage="sky">
+    <div class="card">
+      <div class="card-kicker">16 – 22 July 1994 · Jupiter</div>
+      <h2>A comet hits a planet</h2>
+      <p>Seven months after the repair, a comet that had broken into pieces fell into Jupiter, piece after piece, for a week. Hubble watched.</p>
+      <p>The pieces left dark bruises in the clouds. Several show near the bottom of this picture, taken on the last day. One bruise that week had a dark ring <strong>about as wide as the Earth</strong>. It was the first time astronomers had watched one object in space crash into another.</p>
+      <div class="stats">
+        <div><span class="stat-label">Jupiter was</span><span class="stat-value">780 <small>million km away</small></span></div>
+        <div><span class="stat-label">Its light took</span><span class="stat-value">43 <small>minutes</small></span></div>
+        <p class="stat-note">The distance is from NASA/JPL's Horizons system, for 22 July 1994. NASA says the best pictures of the bruises came from Hubble, above the air.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="chapter long right" id="deepfield" data-stage="sky">
+    <div class="card">
+      <div class="card-kicker">2003 – 2004 · Fornax</div>
+      <h2>Staring at nothing</h2>
+      <p>Astronomers picked a patch of sky that looks empty and pointed Hubble at it, over and over: 800 exposures on 400 laps of the Earth, adding up to more than <strong>eleven days</strong> of looking.</p>
+      <p>The patch is a tenth as wide as the full Moon. It held <strong>about 10,000 galaxies</strong>.</p>
+      <p>NASA says the smallest, reddest ones may date from when the universe was about 800 million years old. If so, their light had been travelling for some 13 billion years when it reached the mirror.</p>
+      <div class="fact-callout"><span class="fact-tag">✦ The first try</span>Hubble first did this in December 1995, for ten days, and found at least 1,500 galaxies. This is a deeper look, called the Ultra Deep Field.</div>
+    </div>
+  </section>
+
+  <section class="chapter long" id="visits" data-stage="craft">
+    <div class="card">
+      <div class="card-kicker">1993 – 2009</div>
+      <h2>Five visits from astronauts</h2>
+      <p>Hubble was built to be looked after. Five times a Space Shuttle crew caught it, held it in the cargo bay, and spent days on spacewalks swapping worn parts and fitting new instruments.</p>
+      <p>The Shuttle could also give it a lift. Hubble flies through the last thin wisps of air, which drag it slowly down.</p>
+      <canvas class="chart" id="chart-height" role="img" aria-label="Chart: Hubble's height above the Earth from 1990 to 2026, from JPL's record of its orbit. It starts near 614 kilometres and sinks to 586 by late 1993. It rises at the visits by astronauts in 1993, 1997 and 2002, and not at those in 1999 and 2009. After the last visit in 2009 it sinks without a break, slowly for ten years and then much faster, to 466 kilometres at the end of November 2026."></canvas>
+      <p class="chart-caption">Height in kilometres, from JPL's record of the orbit, with a mark at each visit: 1, 2, 3A, 3B and 4. The record shows a rise at visits 1, 2 and 3B and none at 3A and 4. NASA's own reports give figures for two: the Shuttle raised Hubble to 595 kilometres in 1993, and by 15 kilometres in 1997.</p>
+      <div class="stats">
+        <div><span class="stat-label">Astronauts who flew to Hubble</span><span class="stat-value">32</span></div>
+        <div><span class="stat-label">Time spent on spacewalks</span><span class="stat-value">171 <small>hours</small></span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="chapter long right" id="pillars" data-stage="sky">
+    <div class="card">
+      <div class="card-kicker">2014 and 2022 · Eagle Nebula</div>
+      <h2>The Pillars of Creation</h2>
+      <p>Three towers of cold gas and dust, four or five light-years tall and 6,500 to 7,000 light-years away (NASA's pages give both figures). New stars are forming inside them. Hubble first photographed them in 1995. This sharper picture was taken in 2014 with the camera fitted on the last visit.</p>
+      <p><strong>Keep scrolling</strong> to see the same pillars through the <a href="/missions/webb">James Webb Space Telescope</a> in 2022. Webb sees infrared light, which passes through dust, so the pillars thin out and the stars inside and behind them appear.</p>
+      <div class="fact-callout"><span class="fact-tag">✦ Partners</span>Hubble sees ultraviolet light, the light our eyes see, and a little infrared. Webb is built for infrared and sees far more of it. Astronomers point both at the same things.</div>
+    </div>
+  </section>
+
+  <section class="chapter long" id="taught" data-stage="sky">
+    <div class="card">
+      <div class="card-kicker">What it taught us</div>
+      <h2>A universe with an age</h2>
+      <p><strong>How old.</strong> Before Hubble, the best estimates of the universe's age ran from 10 to 20 billion years. By measuring how far away galaxies are, Hubble helped narrow that down. Today the age is put at about 13.8 billion years.</p>
+      <p><strong>Speeding up.</strong> Astronomers using Hubble and telescopes on the ground found that the universe is not only growing but growing faster. That discovery won a Nobel Prize in 2011.</p>
+      <p><strong>Black holes.</strong> In 1994 astronomers using Hubble confirmed that giant black holes sit at the centres of galaxies. The evidence came from a galaxy called M87, 50 million light-years away.</p>
+      <div class="stats">
+        <div><span class="stat-label">Observations made</span><span class="stat-value"><small>over</small> 1.7 <small>million</small></span></div>
+        <div><span class="stat-label">Science papers</span><span class="stat-value"><small>about</small> 23,000</span></div>
+        <p class="stat-note">Both counts are NASA's, from 2024. In all that time Hubble has looked at about one thousandth of the sky. Turn with it past the four places this page stopped at.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="chapter long right" id="old" data-stage="earth">
+    <div class="card">
+      <div class="card-kicker">Since 2009</div>
+      <h2>Growing old in orbit</h2>
+      <p>Since the Space Shuttles retired, NASA has had no way to reach Hubble to mend it. It steers by gyroscopes, and three of its six have failed. On 4 June 2024 NASA said one of the other three was giving faulty readings, so it switched Hubble to pointing with <strong>just one</strong>, keeping another in reserve.</p>
+      <p>And it is sinking. In JPL's record of its orbit, Hubble has come down 96 kilometres since its last visit.</p>
+      <div class="stats">
+        <div><span class="stat-label">Height on 30 Nov 2026</span><span class="stat-value">466 <small>km</small></span></div>
+        <div><span class="stat-label">Once round the Earth, that day</span><span class="stat-value">94 <small>minutes</small></span></div>
+        <p class="stat-note">The faint outer ring shows the height it started at in 1990: 148 kilometres higher, in JPL's record. A lower orbit is a quicker one, so each lap now takes three minutes less.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="chapter long right" id="today" data-stage="earth">
+    <div class="card">
+      <div class="card-kicker">Right now</div>
+      <h2>Still looking</h2>
+      <p>Hubble is somewhere on this ring. Exactly where cannot be worked out by a page like this one: it goes round too fast, and JPL says its published orbit holds good only for days and is updated often. So the ring is drawn, and the telescope is not.</p>
+      <div class="stats">
+        <div><span class="stat-label" id="now-asof">In orbit, as of 1 Dec 2026</span><span class="stat-value live"><span id="now-years">36.6</span> <small>years</small></span></div>
+        <div><span class="stat-label">Finished its 100,000th lap, by NASA's count</span><span class="stat-value"><span id="now-laps">11 Aug 2008</span></span></div>
+        <div><span class="stat-label">Distance flown by 1 March 2024, NASA's figure</span><span class="stat-value"><small>more than</small> 8 <small>billion km</small></span></div>
+        <p class="stat-note">The years are counted from the launch. NASA says Hubble finished its 100,000th lap at 11:42 UTC on 11 August 2008. The distance is NASA's figure for 1 March 2024. It fits JPL's record: at the 7.6 kilometres a second measured there, 33.9 years of flying comes to 8.1 billion kilometres. This page does not count laps itself.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="chapter" id="future" data-stage="craft">
+    <div class="card">
+      <div class="card-kicker">What's next</div>
+      <h2>Down, one day</h2>
+      <p>NASA's Hubble pages, read on 30 November 2026, say its engineers believe Hubble's parts will keep working through the late 2020s and possibly into the 2030s. But Hubble has no engine to hold itself up. On 30 October 2026 NASA said it is likely to fall back into the air in 2033 or 2034.</p>
+      <p>In the same announcement NASA asked spaceflight companies what they could do first: push Hubble into a higher orbit, repair it, or steer it down safely. NASA said such a flight would need to happen by 2032.</p>
+      <p>Until then it works alongside the James Webb Space Telescope, which sees much further into infrared light than Hubble can. <a href="/missions/webb">Fly out to Webb →</a></p>
+    </div>
+  </section>
+
+</main>
+
+<div class="after-story">
+  <section aria-labelledby="timeline-title">
+    <div class="card-kicker">— The short version —</div>
+    <h2 id="timeline-title" class="info-title">Hubble timeline</h2>
+    <ol class="timeline">
+      <li><time datetime="1990-04-24">24 April 1990</time>Launch from Florida inside the Space Shuttle Discovery.</li>
+      <li><time datetime="1990-04-25">25 April 1990</time>Set free in orbit, about 610 km up.</li>
+      <li><time datetime="1990-06-27">27 June 1990</time>NASA announces that the main mirror is the wrong shape.</li>
+      <li><time datetime="1993-12-02">2 December 1993</time>The first visit by astronauts, who fit corrective optics.</li>
+      <li><time datetime="1994-01-13">13 January 1994</time>NASA announces that the flaw is fixed.</li>
+      <li><time datetime="1994-07-16">16 July 1994</time>The first pieces of a broken comet strike Jupiter while Hubble watches.</li>
+      <li><time datetime="1997-02-11">11 February 1997</time>The second visit: two new instruments.</li>
+      <li><time datetime="1999-12-19">19 December 1999</time>The third visit, a rescue after gyroscopes failed.</li>
+      <li><time datetime="2002-03-01">1 March 2002</time>The fourth visit: new solar panels and a new main camera.</li>
+      <li><time datetime="2003-09-24">24 September 2003</time>The first exposure for the Ultra Deep Field.</li>
+      <li><time datetime="2009-05-11">11 May 2009</time>The fifth and last visit.</li>
+      <li><time datetime="2024-06-04">4 June 2024</time>The change to pointing with one gyroscope begins.</li>
+    </ol>
+  </section>
+
+  <section class="guide guide-inline" id="guide" aria-labelledby="guide-title">
+    <div class="info-label">— Guide for kids, parents &amp; teachers —</div>
+    <h2 id="guide-title">The Hubble Space Telescope for kids: a telescope above the air</h2>
+    <p class="guide-lede">The Hubble Space Telescope is a telescope that orbits the Earth. It was launched in 1990 and is still working.</p>
+
+    <h3>Why put a telescope in space?</h3>
+    <p>The air around the Earth is always moving, which is why stars twinkle. That movement blurs the pictures taken by telescopes on the ground. Air also blocks some kinds of light, such as some ultraviolet and infrared light. Hubble orbits a few hundred kilometres up, just above the air, so its pictures are sharp and it can see light that never reaches the ground.</p>
+
+    <h3>What was wrong with Hubble's mirror?</h3>
+    <p>Hubble's main mirror is 2.4 metres wide. It was ground slightly too flat near its edge: wrong by about one fiftieth of the width of a human hair. That was enough to blur everything. The mistake came from a measuring tool that had been put together wrongly, and it was not found until Hubble was in orbit.</p>
+
+    <h3>How did astronauts fix it?</h3>
+    <p>In December 1993 they added optics that corrected its error, the way glasses correct eyesight. Astronauts visited Hubble five times in all, from 1993 to 2009, flying up in a Space Shuttle each time to replace worn parts and fit new instruments.</p>
+
+    <h3>How far can Hubble see?</h3>
+    <p>Hubble has seen galaxies whose light has travelled for more than 13 billion years to reach it. Because light takes time to travel, looking far away is also looking back in time: Hubble sees those galaxies as they were when the universe was young.</p>
+
+    <h3>What is a deep field?</h3>
+    <p>A deep field is a picture made by pointing a telescope at one small, dark patch of sky for a very long time, so that the faintest things show up. The Hubble Ultra Deep Field took more than eleven days of looking and shows about 10,000 galaxies in a patch of sky one tenth as wide as the full Moon.</p>
+
+    <h3>Is Hubble still working?</h3>
+    <p>Yes. It has fewer working gyroscopes than it used to, and in June 2024 NASA switched it to pointing with only one, but it still takes pictures. Its orbit is slowly getting lower. On 30 October 2026 NASA said that Hubble is likely to fall back into the air in 2033 or 2034, and asked spaceflight companies how it might be pushed higher first.</p>
+
+    <h3>How is Hubble different from the James Webb Space Telescope?</h3>
+    <p>Hubble sees ultraviolet and visible light and a little infrared, and orbits close to the Earth. Webb's mirror is 6.5 metres wide, it is built for infrared light, and it sits far out in space. Webb did not replace Hubble: the two are used together.</p>
+
+    <section class="guide-teach" aria-labelledby="guide-teach-title">
+      <h3 id="guide-teach-title">For teachers</h3>
+      <dl class="guide-meta">
+        <div><dt>Ages</dt><dd>8–14 (grades 3–8)</dd></div>
+        <div><dt>Time</dt><dd>30–45 minutes</dd></div>
+        <div><dt>Standards</dt><dd>NGSS MS-PS4-2</dd></div>
+      </dl>
+      <h4>Learning goals</h4>
+      <ul>
+        <li>Explain why a telescope above the atmosphere sees more clearly than one on the ground.</li>
+        <li>Describe how a mirror gathers light, and why a tiny error in its shape matters.</li>
+        <li>Explain why looking at distant galaxies is looking into the past.</li>
+      </ul>
+      <h4>Try this in class</h4>
+      <ol>
+        <li>Scroll from “The flaw” to “The repair” and back. Ask students to list three things they can see in the second picture that they could not see in the first.</li>
+        <li>Scale it: draw a circle 22 cm across for the Earth. How far above it should Hubble be? (About 1 cm.)</li>
+        <li>Look at the height chart. Ask students which visits lifted Hubble, and what is slowing it down in between. (The last thin wisps of air: drag.)</li>
+        <li>Deep field maths: the Ultra Deep Field covers a patch one tenth the Moon's width and holds about 10,000 galaxies. Roughly how many such patches would cover the Moon's disc? (About 80.) How many galaxies is that behind the Moon alone?</li>
+      </ol>
+      <h4>Discussion questions</h4>
+      <ul>
+        <li>The mirror's error was tiny. Why did it matter so much?</li>
+        <li>Hubble could be repaired because astronauts could reach it. Webb is too far away. What does that change about how you would build each one?</li>
+        <li>Why do astronomers want both a visible-light picture and an infrared picture of the same thing?</li>
+      </ul>
+    </section>
+
+    <p class="science-sources"><span>Sources</span>
+      <a href="https://science.nasa.gov/mission/hubble/">NASA Hubble</a>
+      <a href="https://science.nasa.gov/mission/hubble/overview/hubble-by-the-numbers/">NASA Hubble by the numbers</a>
+      <a href="https://science.nasa.gov/mission/hubble/overview/hubble-timeline/hubble-history-timeline-full-text/">NASA Hubble history timeline</a>
+      <a href="https://science.nasa.gov/mission/hubble/observatory/design/optics/hubbles-mirror-flaw/">NASA on the mirror flaw</a>
+      <a href="https://science.nasa.gov/mission/hubble/observatory/missions-to-hubble/">NASA astronaut missions to Hubble</a>
+      <a href="https://science.nasa.gov/mission/hubble/science/universe-uncovered/hubble-deep-fields/">NASA Hubble deep fields</a>
+      <a href="https://science.nasa.gov/mission/hubble/overview/faqs/">NASA Hubble FAQs</a>
+      <a href="https://science.nasa.gov/mission/hubble/observatory/hubble-vs-webb/">NASA Hubble and Webb compared</a>
+      <a href="https://science.nasa.gov/missions/hubble/nasa-to-change-how-it-points-hubble-space-telescope/">NASA on pointing with one gyroscope, June 2024</a>
+      <a href="https://science.nasa.gov/missions/hubble/nasa-explores-potential-commercial-servicing-for-hubble-telescope/">NASA on Hubble's future, October 2026</a>
+      <a href="https://science.nasa.gov/asset/hubble/pictures-of-galaxy-m100-with-hubbles-old-and-new-optics/">NASA on the two M100 pictures</a>
+      <a href="https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-messier-catalog/messier-100/">NASA Messier 100</a>
+      <a href="https://science.nasa.gov/resource/two-comet-shoemaker-levy-9-impact-sites-on-jupiter-1994/">NASA on the Earth-sized ring on Jupiter</a>
+      <a href="https://science.nasa.gov/missions/hubble/how-historic-jupiter-comet-impact-led-to-planetary-defense/">NASA on watching the comet strike</a>
+      <a href="https://science.nasa.gov/missions/hubble/hubble-goes-high-def-to-revisit-the-iconic-pillars-of-creation/">NASA on the Pillars in 2014</a>
+      <a href="https://science.nasa.gov/asset/hubble/images-of-spiral-galaxy-m100-before-and-after-hubbles-first-servicing-mission/">M100 pictures: NASA and STScI</a>
+      <a href="https://science.nasa.gov/asset/hubble/bruised-jupiter-as-seen-on-last-day-of-comet-pshoemaker-levy-9-impacts/">Jupiter picture: NASA, ESA and the Hubble Space Telescope Comet Team</a>
+      <a href="https://science.nasa.gov/asset/hubble/the-hubble-ultra-deep-field/">Ultra Deep Field: NASA, ESA, STScI and the HUDF Team</a>
+      <a href="https://science.nasa.gov/asset/webb/pillars-of-creation-hubble-and-webb-images-side-by-side/">Pillars of Creation, both pictures: NASA, ESA, CSA, STScI and the Hubble Heritage Project</a>
+      <a href="https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-messier-catalog/messier-16/">NASA Messier 16</a>
+      <a href="https://science.nasa.gov/mission/hubble/observatory/design/">NASA Hubble design and labelled diagram</a>
+      <a href="https://www.nextgenscience.org/pe/ms-ps4-2-waves-and-their-applications-technologies-information-transfer">NGSS MS-PS4-2</a>
+      <a href="https://ssd.jpl.nasa.gov/horizons/">JPL Horizons</a>
+      <span>Reviewed Nov 30, 2026</span>
+    </p>
+  </section>
+  <div class="foot">Hubble's orbit on this page is NASA/JPL's record of it, and every picture is a real one<br>
+    <a class="foot-next" href="/missions/webb">Fly out to its partner, Webb →</a> · <a class="foot-next" href="/missions">More missions →</a> · <a class="foot-next" href="/sky-tonight">See what's in your sky tonight →</a></div>
+</div>
+
+<script type="module" src="/missions/hubble.js?v=20261130-3"></script>
+</body>
+</html>

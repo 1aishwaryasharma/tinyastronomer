@@ -2,7 +2,9 @@ import { expect, test } from "bun:test";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { SOUND_KEY, createMissionAudio, mountMissionSound } from "./public/mission-audio.js";
+import { RECORDINGS as APOLLO_11 } from "./public/missions/apollo-11-mission.js";
 import { RECORDINGS as CASSINI, createFlight as cassiniFlight } from "./public/missions/cassini-mission.js";
+import { RECORDINGS as PERSEVERANCE } from "./public/missions/perseverance-mission.js";
 import { RECORDINGS, createFlight } from "./public/missions/voyager-1-mission.js";
 import { RECORDINGS as VOYAGER_2 } from "./public/missions/voyager-2-mission.js";
 import { RECORDINGS as WEBB, createFlight as webbFlight } from "./public/missions/webb-mission.js";
@@ -439,6 +441,8 @@ const SOUND_PAGES: SoundPage[] = [
   { mission: "voyager-2", recordings: VOYAGER_2, kinds: { jupiter: "measurements" }, fileKB: 140, totalKB: 360 },
   { mission: "cassini", recordings: CASSINI, kinds: { arrival: "measurements", tour: "measurements", finale: "measurements", legacy: "recordings" }, fileKB: 140, totalKB: 720 },
   { mission: "webb", recordings: WEBB, kinds: { journey: "recordings", unfold: "recordings" }, fileKB: 140, totalKB: 720 },
+  { mission: "apollo-11", recordings: APOLLO_11, kinds: { launch: "recordings", touchdown: "recordings", surface: "recordings" }, fileKB: 140, totalKB: 320 },
+  { mission: "perseverance", recordings: PERSEVERANCE, kinds: { jezero: "recordings", ingenuity: "recordings", floor: "recordings" }, fileKB: 140, totalKB: 560 },
 ];
 // Each chapter's section of the page, by id.
 const sections = (html: string) => new Map(html.split('<section class="chapter').slice(1)

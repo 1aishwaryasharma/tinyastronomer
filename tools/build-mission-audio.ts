@@ -2,7 +2,7 @@
 //
 //   bun tools/build-mission-audio.ts MISSION [DIR]
 //
-// MISSION is voyager-1, voyager-2, cassini or webb. Needs ffmpeg on PATH. A source is
+// MISSION is voyager-1, voyager-2, cassini, webb, perseverance or apollo-11. Needs ffmpeg on PATH. A source is
 // either a { file } in DIR, downloaded anywhere outside the repository, or a
 // { url } ffmpeg reads directly, seeking to the excerpt so a two-hour
 // broadcast is not downloaded whole. DIR is needed only by a mission with
@@ -23,7 +23,9 @@
 import { mkdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { RECORDINGS as APOLLO_11 } from "../public/missions/apollo-11-mission.js";
 import { RECORDINGS as CASSINI } from "../public/missions/cassini-mission.js";
+import { RECORDINGS as PERSEVERANCE } from "../public/missions/perseverance-mission.js";
 import { RECORDINGS as VOYAGER } from "../public/missions/voyager-1-mission.js";
 import { RECORDINGS as VOYAGER_2 } from "../public/missions/voyager-2-mission.js";
 import { RECORDINGS as WEBB } from "../public/missions/webb-mission.js";
@@ -41,6 +43,8 @@ const defineMission = <S extends string>(m: Mission<S>) => m;
 const IOWA = "https://space-audio.org/cassini/";
 const JPL = "https://d2pn8kiwq2w21t.cloudfront.net/media/videoscassini";
 const NASA_LIBRARY = (id: string) => ({ url: `https://images-assets.nasa.gov/video/${encodeURIComponent(id)}/${encodeURIComponent(id)}~mobile.mp4` });
+const MARS = "https://assets.science.nasa.gov/content/dam/science/psd/mars/downloadable_items/4/";
+const HISTORICAL = "https://www.nasa.gov/wp-content/uploads/2015/01/";
 const ROOM = { kbps: 56, fade: 0.25 };
 
 const MISSIONS: Record<string, Mission> = {
@@ -134,6 +138,47 @@ const MISSIONS: Record<string, Mission> = {
       separation: { source: "launch", from: 6448.4, to: 6466.6, ...ROOM },
       "sunshield-tensioned": { source: "sunshield", from: 8551.5, to: 8568.4, ...ROOM },
       "mirror-latched": { source: "mirror", from: 13571.9, to: 13585.4, ...ROOM },
+    },
+  }),
+  perseverance: defineMission({
+    recordings: PERSEVERANCE,
+    sources: {
+      wind: { url: MARS + "5/45704_1st_Sounds_from_Mars_filters_out_rover_self-noise.wav" },
+      laser: { url: MARS + "5/45831_SCAM_MIC_SOL012_RUN001.mp3" },
+      drive: { url: MARS + "5/45857_FILTERED_HIGHLIGHTS_-_Sol16RoverDriveHighlights.mp3" },
+      flight: { url: MARS + "6/46085_20210507_HelicopterFliesOnMars-640.mp4" },
+      dustDevil: { url: MARS + "7/47821_PIA25657.wav" },
+    },
+    // Every source is NASA's own file of what a microphone on the rover
+    // recorded. The wind clip is the loudest stretch in the middle of NASA's filtered
+    // eighteen seconds; the laser clip is the first twenty-nine of its thirty shots; the driving clip
+    // is the loudest stretch of NASA's ninety-second highlights; the flight
+    // is thirteen seconds from the middle of it, where the hum is steadiest;
+    // the dust devil is the whole pass. The driving
+    // and flight clips sit low in pitch and need few bits.
+    cuts: {
+      "mars-wind": { source: "wind", from: 3.5, to: 15, fade: 0.25 },
+      "laser-zaps": { source: "laser", from: 0, to: 9.6 },
+      wheels: { source: "drive", from: 33.5, to: 46.5, fade: 0.25 },
+      helicopter: { source: "flight", from: 40, to: 53, fade: 0.4 },
+      "dust-devil": { source: "dustDevil", from: 7.4, to: 17.6, fade: 0.2 },
+    },
+  }),
+  "apollo-11": defineMission({
+    recordings: APOLLO_11,
+    sources: {
+      liftoff: { url: HISTORICAL + "590320main_ringtone_apollo11_countdown.mp3" },
+      landed: { url: HISTORICAL + "590333main_ringtone_eagleHasLanded_extended.mp3" },
+      step: { url: HISTORICAL + "590331main_ringtone_smallStep.mp3" },
+    },
+    // NASA's own three excerpts from the mission's radio and launch
+    // commentary, each used whole. What is said in each was checked by
+    // transcribing it. Radio speech of 1969 holds nothing high in pitch and
+    // needs few bits.
+    cuts: {
+      "lift-off": { source: "liftoff", from: 0, to: 24.7, kbps: 40, fade: 0.15 },
+      "eagle-has-landed": { source: "landed", from: 0, to: 14.7, kbps: 48, fade: 0.1 },
+      "one-small-step": { source: "step", from: 0, to: 12.9, kbps: 48, fade: 0.1 },
     },
   }),
 };

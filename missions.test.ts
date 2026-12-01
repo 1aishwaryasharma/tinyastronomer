@@ -353,19 +353,27 @@ test("the spacecraft model keeps its named parts and stays within the phone budg
 test("the page is reachable from the home deck and the Missions card", () => {
   expect(read("index.html")).toContain('href="/missions#deep-dives" id="launch-deep-dives"');
   const missions = read("missions.html");
-  for (const [id, path] of [["dive-voyager", "voyager-1"], ["dive-voyager-2", "voyager-2"], ["dive-cassini", "cassini"], ["dive-webb", "webb"]]) {
+  for (const [id, path] of [["dive-voyager", "voyager-1"], ["dive-voyager-2", "voyager-2"], ["dive-cassini", "cassini"], ["dive-webb", "webb"], ["dive-new-horizons", "new-horizons"], ["dive-parker-solar-probe", "parker-solar-probe"], ["dive-perseverance", "perseverance"], ["dive-apollo-11", "apollo-11"], ["dive-hubble", "hubble"]]) {
     expect(missions).toContain(`<a class="dive" id="${id}" href="/missions/${path}">`);
     expect(statSync(`${root}missions/${path}.html`).isFile()).toBe(true);
   }
-  // A mission with a deep dive has no static card repeating it below.
-  const cards: string[] = [];
+  // Every mission has a deep dive now, so no static card is left below them:
+  // the page is the nine tiles, in the order the missions launched, each
+  // with its launch year.
   let cardCount = 0;
+  const tiles: string[] = [], years: string[] = [];
   new HTMLRewriter()
-    .on(".grid .card", { element() { cardCount++; } })
-    .on(".grid .card h3", { element() { cards.push(""); }, text(chunk) { cards[cards.length - 1] += chunk.text; } })
+    .on(".card", { element() { cardCount++; } })
+    .on(".dive-row .dive", { element(el) { tiles.push(el.getAttribute("id")!); } })
+    .on(".dive-row .dive .dive-year", { element() { years.push(""); }, text(chunk) { years[years.length - 1] += chunk.text; } })
     .transform(missions);
-  expect(cardCount).toBe(5);
-  expect(cards).toEqual(["Perseverance", "New Horizons", "Parker Solar Probe", "Apollo 11", "Hubble Telescope"]);
+  expect(cardCount).toBe(0);
+  expect(tiles).toEqual(["dive-apollo-11", "dive-voyager-2", "dive-voyager", "dive-hubble", "dive-cassini", "dive-new-horizons", "dive-parker-solar-probe", "dive-perseverance", "dive-webb"]);
+  // Voyager 2 left sixteen days before Voyager 1, in the same year.
+  expect(years).toEqual(["1969", "1977", "1977", "1990", "1997", "2006", "2018", "2020", "2021"]);
+  expect(missions).toContain(".dive-row { display: grid; grid-template-columns: repeat(3, 1fr);");
+  expect(missions).toContain("@media (max-width: 900px) { .dive-row { grid-template-columns: repeat(2, 1fr); } }");
+  expect(missions).toContain("@media (max-width: 560px) { .dive-row { grid-template-columns: 1fr;");
   expect(missions).toContain('About <span id="dive-voyager-km">25,320,225,956</span> km from the Sun');
   expect(missions).toContain("JPL Horizons figure for 1 January 2026");
   // Without the script the tile holds the 1 January figure, so the note dates it.

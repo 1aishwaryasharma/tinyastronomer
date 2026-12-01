@@ -911,14 +911,18 @@ test('scene navigation is one journey with progress and a next stop', () => {
 
 test('missions link to the worlds they explored', () => {
   const missions = readFileSync('missions.html', 'utf8');
-  for (const target of ['#mars', '#pluto']) {
-    expect(missions).toContain(`/solar-system${target}`);
-  }
-  const lightStudyGoes = [...missions.matchAll(/<a class="go" href="([^"]+)">[^<]*Light Study[^<]*<\/a>/g)];
-  expect(lightStudyGoes).toHaveLength(2);
-  for (const match of lightStudyGoes) {
-    expect(match[1]).toBe('/#light-study');
-  }
+  // Perseverance has a deep dive in place of its card; the way to Mars is there.
+  expect(readFileSync('missions/perseverance.html', 'utf8')).toContain('<a class="foot-next" href="/solar-system?planet=mars">');
+  // New Horizons has a deep dive in place of its card; the way to Pluto is there.
+  expect(readFileSync('missions/new-horizons.html', 'utf8')).toContain('<a class="foot-next" href="/solar-system?planet=pluto">');
+  // Parker Solar Probe has one too; the way to the Sun is there.
+  expect(readFileSync('missions/parker-solar-probe.html', 'utf8')).toContain('<a class="foot-next" href="/#light-study">');
+  // Apollo 11 has one as well; the way to the Moon's phases is there. No
+  // card left on the page points at the Light Study.
+  expect(readFileSync('missions/apollo-11.html', 'utf8')).toContain('<a class="foot-next" href="/#light-study">Watch the Moon\'s phases in the Light Study →</a>');
+  expect([...missions.matchAll(/<a class="go" href="([^"]+)">[^<]*Light Study[^<]*<\/a>/g)]).toHaveLength(0);
+  // Hubble has one too; the way out to tonight's sky, which its card gave, is there.
+  expect(readFileSync('missions/hubble.html', 'utf8')).toContain('<a class="foot-next" href="/sky-tonight">');
   expect(missions).toContain('id="dive-voyager-km"');
   expect(missions).toContain('KM_PER_SEC');
 });
@@ -1196,6 +1200,11 @@ test('indexing signals use directly served canonical URLs', () => {
     'missions/voyager-2.html': 'https://tinyastronomer.com/missions/voyager-2',
     'missions/cassini.html': 'https://tinyastronomer.com/missions/cassini',
     'missions/webb.html': 'https://tinyastronomer.com/missions/webb',
+    'missions/new-horizons.html': 'https://tinyastronomer.com/missions/new-horizons',
+    'missions/parker-solar-probe.html': 'https://tinyastronomer.com/missions/parker-solar-probe',
+    'missions/perseverance.html': 'https://tinyastronomer.com/missions/perseverance',
+    'missions/apollo-11.html': 'https://tinyastronomer.com/missions/apollo-11',
+    'missions/hubble.html': 'https://tinyastronomer.com/missions/hubble',
   };
   expect(Object.keys(canonicalUrls).sort(), 'every page needs a canonical URL').toEqual([...pages].sort());
 
@@ -1718,20 +1727,19 @@ test('sky tonight offers one horizon canvas with time and orbit controls', () =>
   expect(sky).toMatch(/setInterval\(\(\) => \{[^\n]*updateNowButton\(\); \}, 60000\)/);
 });
 
-test('mission cards fold to their hook on phones and stay open without JavaScript', () => {
+test('the missions page is nine tiles that need no script, with no cards left to fold', () => {
   const missions = readFileSync('missions.html', 'utf8');
-  const cards = missions.match(/<article class="card"/g) ?? [];
-  const folds = missions.match(/<div class="more" id="more-[a-z-]+">/g) ?? [];
-  expect(cards.length).toBeGreaterThan(0);
-  expect(folds.length).toBe(cards.length);
-  // The fold is a JS enhancement: the stylesheet hides nothing until the
-  // script marks the body, so a no-JS read keeps every card complete.
-  expect(missions).toContain("document.body.classList.add('has-card-fold')");
-  expect(missions).toMatch(/body\.has-card-fold \.card:not\(\.is-open\) \.more\s*\{\s*display:\s*none/);
-  expect(missions).toMatch(/body\.has-card-fold \.card:not\(\.is-open\) \.blurb\s*\{[^}]*-webkit-line-clamp:\s*2/);
-  expect(missions).toMatch(/\.more-btn\s*\{\s*display:\s*none/);
-  expect(missions).toContain("btn.setAttribute('aria-controls', more.id)");
-  expect(missions).toContain("'Read more about '");
+  // Every mission card became a deep dive, so the cards, their phone fold
+  // and its script are gone.
+  expect(missions).not.toMatch(/<article class="card"|class="more"|has-card-fold|more-btn|Read more/);
+  // Each tile is a plain link with its name, its launch year and its poster,
+  // all in the markup: nothing waits for JavaScript.
+  const tiles = [...missions.matchAll(/<a class="dive" id="dive-[a-z0-9-]+" href="\/missions\/[a-z0-9-]+">\s*<img src="assets\/missions\/[a-z0-9-]+\/poster-800\.webp" alt="" width="800" height="500">\s*<span class="dive-year">\d{4}<\/span>\s*<span class="dive-text"><span class="dive-name">[^<]+<\/span><span class="dive-tag">.+<\/span><\/span>\s*<\/a>/g)];
+  expect(tiles).toHaveLength(9);
+  expect(missions.match(/<a class="dive"/g)).toHaveLength(9);
+  // The motion on a tile is a hover nicety and stands down when asked to.
+  expect(missions).toContain('@media (prefers-reduced-motion: reduce) { .dive, .dive img { transition: none; }');
+  expect(missions).toContain('Each story lists its NASA sources');
 });
 
 test('sky tonight uses the shared mobile drawer so the sky stays visible', () => {
@@ -1794,8 +1802,9 @@ test('landscape phones get the drawer or the desktop toggle, never both', () => 
 });
 
 test("current mission figures remain current", () => {
-  const missions = readFileSync("missions.html", "utf8");
-  expect(missions).toContain("more than <b>1.7 million observations</b>");
+  // Hubble's count, NASA’s figure as of 1 March 2024, is on its own page now.
+  const hubble = readFileSync("missions/hubble.html", "utf8");
+  expect(hubble).toContain('<span class="stat-label">Observations made</span><span class="stat-value"><small>over</small> 1.7 <small>million</small></span>');
 });
 
 test("volatile moon counts are dated to their current NASA review", () => {
