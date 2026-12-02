@@ -23,7 +23,9 @@
 
   --font-display: "Newsreader", Georgia, serif;
   --font-body: "Newsreader", Georgia, serif;
-  --font-label: "Fragment Mono", ui-monospace, monospace;
+  --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-mono: "Fragment Mono", ui-monospace, monospace;
+  --font-label: var(--font-mono);
 
   --space-3xs: 0.125rem;
   --space-2xs: 0.25rem;
@@ -55,9 +57,11 @@
 
   --rule-hair: 1px;
   --rule-heavy: 2px;
-  --radius-card: 0.125rem;
+  --radius-card: 12px;
+  --radius-control: 8px;
   --radius-pill: 999px;
-  --radius-input: 0.125rem;
+  --radius-input: 8px;
+  --shadow-panel: 0 12px 32px rgba(2, 6, 16, 0.45);
 
   --page-gutter: clamp(1rem, 4vw, 3rem);
   --page-max: 92rem;

@@ -14,7 +14,7 @@
 }
 </script>
 <script type="module" src="scene-load-failure.js"></script>
-<script type="module" async src="chrome.js?v=20261008-1"></script>
+<script type="module" async src="chrome.js?v=20261201-2"></script>
 <link rel="modulepreload" href="vendor/three/three.module.min.js">
 <link rel="modulepreload" href="vendor/three/three.core.min.js">
 <meta name="theme-color" content="#050810">
@@ -35,7 +35,7 @@
 <meta name="twitter:image" content="https://tinyastronomer.com/assets/og-cover.png">
 <link rel="preload" href="assets/fonts/newsreader-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/fragment-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="common.css?v=20261018-1">
+<link rel="stylesheet" href="common.css?v=20261201-2">
 <style>
   .info-panel { --info-panel-top: 128px; width: 350px; }
   .info-title { font-size: 26px; line-height: 1.1; }
@@ -46,14 +46,67 @@
     border: 5px solid transparent; border-top-color: currentColor; border-bottom: 0;
     filter: drop-shadow(0 0 3px currentColor);
   }
-  .walk-controls { position: fixed; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; z-index: 10; background: var(--panel); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid var(--line); border-radius: 2px; padding: 12px 18px; }
-  .walk-btn { background: transparent; border: 1px solid var(--line); color: var(--ink); font-family: 'Newsreader', serif; font-size: 14px; padding: 9px 18px; border-radius: 2px; cursor: pointer; transition: all 0.2s; }
-  .walk-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
-  .walk-btn:disabled { opacity: 0.3; cursor: default; }
-  .walk-progress { font-family: 'Fragment Mono', monospace; font-size: 10px; letter-spacing: 0.14em; color: var(--ink-dim); min-width: 88px; text-align: center; }
+  /* Labels sit over the Sun's glare, so they carry their own dark glass. */
+  .label-3d {
+    background: rgba(4, 7, 14, 0.86); border-color: rgba(180, 208, 255, 0.22);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9); box-shadow: 0 4px 14px rgba(2, 6, 16, 0.55);
+  }
+  .walk-controls {
+    position: fixed; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 16px; z-index: 10;
+    max-width: calc(100vw - 32px); padding: 10px 12px;
+    background: var(--panel); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+    border: 1px solid var(--line); border-radius: var(--radius-card); box-shadow: var(--shadow-panel);
+  }
+  .walk-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    min-height: 40px; padding: 0 16px 0 12px;
+    background: transparent; border: 1px solid var(--line); border-radius: var(--radius-pill);
+    color: var(--ink); font-family: var(--font-ui); font-size: 14px; font-weight: 500; letter-spacing: 0.005em;
+    cursor: pointer; transition: color 0.2s, border-color 0.2s, background-color 0.2s, opacity 0.2s;
+  }
+  .walk-btn:hover:not(:disabled) { border-color: var(--accent-line); color: var(--accent); background: var(--hover-wash); }
+  .walk-btn:disabled { opacity: 0.35; cursor: default; }
+  .walk-btn.walk-primary {
+    padding: 0 14px 0 18px;
+    background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 600;
+    box-shadow: 0 6px 18px rgba(244, 197, 96, 0.22);
+  }
+  .walk-btn.walk-primary:hover:not(:disabled) { background: #f8d47c; border-color: #f8d47c; color: var(--bg); }
+  .walk-btn.walk-primary:disabled { background: transparent; border-color: var(--line); color: var(--ink-dim); box-shadow: none; }
+
+  /* The ruler is drawn to the basketball model's true distances, so the four
+     rocky worlds crowd the Sun and the giants spread out along the walk. */
+  .walk-track { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 6px 14px; width: 300px; }
+  .walk-ruler {
+    grid-column: 1 / -1; position: relative; height: 22px; margin: 0 6px;
+    list-style: none; cursor: pointer; touch-action: manipulation;
+  }
+  .walk-ruler::before {
+    content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 1px;
+    background: var(--line-strong);
+  }
+  .walk-ruler-fill {
+    position: absolute; left: 0; top: 50%; height: 1px; width: 0;
+    background: var(--accent); box-shadow: 0 0 6px rgba(244, 197, 96, 0.55);
+    transition: width 0.6s var(--ease-out);
+  }
+  .walk-tick {
+    position: absolute; top: 50%; width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px;
+    border-radius: 50%; background: var(--control-border); transition: transform 0.3s var(--ease-out), background-color 0.3s;
+  }
+  .walk-tick.passed { background: var(--accent); }
+  .walk-tick.current { transform: scale(2); background: var(--accent); box-shadow: 0 0 0 3px rgba(244, 197, 96, 0.18); }
+  .walk-progress { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-dim); white-space: nowrap; }
+  .walk-reading { justify-self: end; font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.04em; color: var(--accent); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  @media (prefers-reduced-motion: reduce) { .walk-ruler-fill, .walk-tick { transition: none; } }
+  @media (max-width: 1024px) and (min-width: 821px) { .walk-track { width: 230px; } }
   @media (max-width: 820px) {
-    .walk-btn { padding: 8px 12px; font-size: 13px; min-height: 44px; }
-    .walk-progress { min-width: 72px; font-size: 9px; }
+    .walk-controls { flex-wrap: wrap; justify-content: space-between; gap: 6px 10px; width: calc(100vw - 24px); padding: 8px 10px; }
+    .walk-track { order: -1; flex: 1 1 100%; width: auto; }
+    .walk-btn { min-height: 44px; padding: 0 12px 0 10px; font-size: 13px; }
+    .walk-btn.walk-primary { padding: 0 12px 0 16px; }
+    .walk-progress { font-size: 10px; }
   }
 </style>
 </head>
@@ -98,15 +151,19 @@
       <span>Reviewed Aug 16, 2026</span>
     </p>
   </details>
-  <button type="button" class="guide-open" data-guide-open><span class="science-kind">Guide</span><span>For kids, parents &amp; teachers</span></button>
+  <button type="button" class="guide-open" data-guide-open><span class="science-kind">Guide</span><span>For kids, parents &amp; teachers</span><svg class="ui-icon guide-open-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></button>
 </aside>
 
 <div class="side-rail scroll" id="stops" role="group" aria-label="Scale walk stops"></div>
 
 <div class="walk-controls">
-  <button type="button" class="walk-btn" id="prev">‹ Back</button>
-  <span class="walk-progress" id="progress">Stop 1 / 9</span>
-  <button type="button" class="walk-btn" id="next">Travel ›</button>
+  <button type="button" class="walk-btn" id="prev"><svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6"/></svg>Back</button>
+  <div class="walk-track">
+    <ol class="walk-ruler" id="walk-ruler" aria-hidden="true"><li class="walk-ruler-fill" id="walk-ruler-fill"></li></ol>
+    <span class="walk-progress" id="progress">Stop 1 / 9</span>
+    <span class="walk-reading" id="walk-reading" aria-live="off">Sun · 0 m</span>
+  </div>
+  <button type="button" class="walk-btn walk-primary" id="next">Travel<svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></button>
 </div>
 
 <div class="hint">
@@ -117,26 +174,11 @@
 
 <script type="module">
 import * as THREE from 'three';
-import { SPACE } from './common.bundle.js?v=20261121-3';
+import { SPACE } from './common.bundle.js?v=20261201-2';
+import { createViewFraming } from './chrome.js?v=20261201-2';
 import { SPACE_DATA } from './data.js';
-import { createTourTextures } from './tour-textures.js?v=20261121-4';
+import { createTourTextures } from './tour-textures.js?v=20261201-2';
 const clamp = SPACE.clamp;
-
-const setup = SPACE.createScene({
-  canvasLabel: 'True-scale solar system distance walk. Use the left and right arrow keys to travel between stops; drag to look around.',
-  canvasDescriptionId: 'scene-description',
-  far: 6000,
-  fov: 50,
-  near: 0.05
-});
-if (!setup) throw new Error('WebGL unavailable');
-const scene = setup.scene;
-const camera = setup.camera;
-const renderer = setup.renderer;
-const quality = setup.quality;
-
-const starfield = SPACE.createStarfield({ count: 6000, innerR: 1500, outerR: 3000 });
-scene.add(starfield.points);
 
 const AU = 40; // display units per AU (distances are honest, sizes gently enlarged)
 // Walk-specific everyday-object analogies; physical + texture fields come from SPACE_DATA.
@@ -157,6 +199,177 @@ const PLANETS = SPACE_DATA.planets().map(b => {
   return Object.assign(b, { dia: b.radiusKm * 2, object });
 });
 
+const BASKETBALL_M = 0.24;
+const SUN_DIA_KM = 1392000;
+const modelScale = BASKETBALL_M / (SUN_DIA_KM * 1000); // metres per real metre
+const modelMetres = au => au * 1.496e11 * modelScale;
+function analogyFor(p) {
+  const distM = modelMetres(p.au);
+  const sizeMm = p.dia * 1000 * modelScale * 1000;
+  const distStr = distM < 1000 ? distM.toFixed(distM < 100 ? 1 : 0) + ' m' : (distM / 1000).toFixed(2) + ' km';
+  return 'If the Sun were a <strong>24&nbsp;cm basketball</strong>, ' + p.name + ' would be ' + p.object +
+    ' (about <strong>' + sizeMm.toFixed(1) + '&nbsp;mm</strong>) sitting <strong>' + distStr + '</strong> away.';
+}
+function lightTime(au) {
+  const min = au * 8.317;
+  if (min < 60) return min.toFixed(1) + ' minutes';
+  return (min / 60).toFixed(1) + ' hours';
+}
+
+const STOPS = [{ sun: true }].concat(PLANETS.map(p => ({ p })));
+let idx = 0;
+let cam = null;
+let fallbackA11y = null;
+let setup = null;
+
+const stopsEl = document.getElementById('stops');
+const sLabel = document.getElementById('s-label');
+const sTitle = document.getElementById('s-title');
+const sBody = document.getElementById('s-body');
+const sFacts = document.getElementById('s-facts');
+const sAnalogy = document.getElementById('s-analogy');
+const progress = document.getElementById('progress');
+const ruler = document.getElementById('walk-ruler');
+const rulerFill = document.getElementById('walk-ruler-fill');
+const reading = document.getElementById('walk-reading');
+const prevBtn = document.getElementById('prev');
+const nextBtn = document.getElementById('next');
+
+function row(k, v) {
+  return '<div class="fact-row"><span class="fact-key">' + k + '</span><span class="fact-val">' + v + '</span></div>';
+}
+
+// The ruler is linear in the basketball model's metres.
+STOPS.forEach(s => { s.metres = s.sun ? 0 : modelMetres(s.p.au); });
+const walkEnd = STOPS.at(-1).metres;
+STOPS.forEach((s, i) => {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'rail-btn';
+  b.setAttribute('aria-pressed', 'false');
+  const name = s.sun ? 'The Sun' : s.p.name;
+  const color = s.sun ? '#f4c560' : s.p.dot;
+  b.innerHTML = '<span class="rail-dot" style="background:' + color + ';color:' + color + '"></span><span>' + name + '</span>';
+  b.onclick = () => goTo(i);
+  stopsEl.appendChild(b);
+  s.btn = b;
+  s.tick = document.createElement('li');
+  s.tick.className = 'walk-tick';
+  s.tick.style.left = (s.metres / walkEnd) * 100 + '%';
+  ruler.appendChild(s.tick);
+});
+const walkDistance = m => (m < 1000 ? Math.round(m) + ' m' : (m / 1000).toFixed(2) + ' km');
+// A tap on the ruler walks to the nearest stop; the rail and arrows stay the
+// precise ways to choose one.
+ruler.addEventListener('click', e => {
+  const box = ruler.getBoundingClientRect();
+  const metres = clamp((e.clientX - box.left) / box.width, 0, 1) * walkEnd;
+  let nearest = 0;
+  STOPS.forEach((s, i) => { if (Math.abs(s.metres - metres) < Math.abs(STOPS[nearest].metres - metres)) nearest = i; });
+  goTo(nearest);
+});
+
+const STOP_KEYS = STOPS.map(s => (s.sun ? 'sun' : s.p.key));
+const BASE_TITLE = document.title;
+function stopFromUrl() {
+  const url = new URL(window.location.href);
+  const hashKey = url.hash.slice(1).toLowerCase();
+  const key = STOP_KEYS.includes(hashKey) ? hashKey : (url.searchParams.get('stop') || '').toLowerCase();
+  return Math.max(0, STOP_KEYS.indexOf(key));
+}
+function syncHistory(mode) {
+  const url = new URL(window.location.href);
+  url.hash = '';
+  if (idx) url.searchParams.set('stop', STOP_KEYS[idx]); else url.searchParams.delete('stop');
+  const next = url.pathname + url.search;
+  if (next === window.location.pathname + window.location.search + window.location.hash) return;
+  window.history[mode === 'replace' ? 'replaceState' : 'pushState']({ stop: STOP_KEYS[idx] }, '', next);
+}
+function targetDist() {
+  const s = STOPS[idx];
+  return s.sun ? 11 : clamp(s.p.dispR * 9, 3, 26);
+}
+function render(announce = false) {
+  document.title = idx ? `${STOPS[idx].p.name} · ${BASE_TITLE}` : BASE_TITLE;
+  const s = STOPS[idx];
+  STOPS.forEach(x => {
+    const active = x === s;
+    x.btn.classList.toggle('active', active);
+    x.btn.setAttribute('aria-pressed', String(active));
+    if (active) SPACE.revealRailButton(x.btn);
+    x.tick.classList.toggle('current', active);
+    x.tick.classList.toggle('passed', x.metres < s.metres);
+  });
+  progress.textContent = 'Stop ' + (idx + 1) + ' / ' + STOPS.length;
+  rulerFill.style.width = (s.metres / walkEnd) * 100 + '%';
+  reading.textContent = (s.sun ? 'Sun' : s.p.name) + ' · ' + walkDistance(s.metres);
+  prevBtn.disabled = idx === 0;
+  nextBtn.disabled = idx === STOPS.length - 1;
+  if (s.sun) {
+    sLabel.textContent = '— Start here —';
+    sTitle.textContent = 'The Sun';
+    sBody.textContent = 'Almost everything in the solar system is empty space. To feel just how empty, shrink the whole Sun down to a basketball and walk outward. Press “Travel” to visit each planet at its average distance.';
+    sFacts.innerHTML = row('Diameter', '1,392,000 km — about 109 Earths across.') + row('Holds', 'More than 99% of all the mass in the solar system.');
+    sAnalogy.innerHTML = '<span class="fact-tag"><svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17"/><path d="M12 3.5v17"/><path d="M6 6c2.6 2.4 2.6 9.6 0 12"/><path d="M18 6c-2.6 2.4-2.6 9.6 0 12"/></svg>Shrink it down</span>Make the Sun a <strong>24&nbsp;cm basketball</strong>. Then Earth is a <strong>peppercorn about 26&nbsp;m away</strong>, and Neptune is a pea nearly <strong>800&nbsp;m away</strong>. That is how empty space really is.';
+  } else {
+    const p = s.p;
+    sLabel.textContent = '— Planet ' + String(idx).padStart(2, '0') + ' —';
+    sTitle.textContent = p.name;
+    sBody.textContent = 'We have travelled out to ' + p.name + '. Look back — the Sun is far behind, and there is a huge amount of empty space between each world.';
+    sFacts.innerHTML =
+      row('Mean distance', (p.au * 149.6).toFixed(0) + ' million km (' + p.au.toFixed(2) + ' AU) from the Sun') +
+      row('Approx. light time', 'At the mean distance, sunlight takes ' + lightTime(p.au) + ' to reach here') +
+      row('Mean diameter', p.dia.toLocaleString() + ' km');
+    sAnalogy.innerHTML = '<span class="fact-tag"><svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17"/><path d="M12 3.5v17"/><path d="M6 6c2.6 2.4 2.6 9.6 0 12"/><path d="M18 6c-2.6 2.4-2.6 9.6 0 12"/></svg>Basketball Sun</span>' + analogyFor(p);
+  }
+  if (announce) {
+    const message = `${sTitle.textContent}, stop ${idx + 1} of ${STOPS.length}. ${sBody.textContent}`;
+    if (setup) setup.accessibility.announce(message);
+    else if (fallbackA11y) fallbackA11y.announce(message);
+  }
+}
+function goTo(i, options = {}) {
+  idx = clamp(i, 0, STOPS.length - 1);
+  if (cam) cam.distanceTarget = targetDist();
+  render(true);
+  if (options.history !== 'none') syncHistory(options.history || 'push');
+}
+prevBtn.onclick = () => goTo(idx - 1);
+nextBtn.onclick = () => goTo(idx + 1);
+addEventListener('keydown', e => {
+  if (SPACE.ignoresSceneKeys(e)) return;
+  if (e.key === 'ArrowRight') goTo(idx + 1);
+  if (e.key === 'ArrowLeft') goTo(idx - 1);
+});
+window.addEventListener('popstate', () => goTo(stopFromUrl(), { history: 'none' }));
+window.addEventListener('hashchange', () => { if (stopFromUrl() !== idx) goTo(stopFromUrl(), { history: 'replace' }); });
+
+// Populate the initial stop, ruler and navigation before requesting WebGL so
+// every fact, analogy and guide stays usable without 3D.
+idx = stopFromUrl();
+render();
+syncHistory('replace');
+SPACE.buildNav('scale');
+
+setup = SPACE.createScene({
+  canvasLabel: 'True-scale solar system distance walk. Use the left and right arrow keys to travel between stops; drag to look around.',
+  canvasDescriptionId: 'scene-description',
+  far: 6000,
+  fov: 50,
+  near: 0.05
+});
+if (!setup) {
+  document.documentElement.classList.add('no-webgl');
+  fallbackA11y = SPACE.initSceneAccessibility();
+} else {
+const scene = setup.scene;
+const camera = setup.camera;
+const renderer = setup.renderer;
+const quality = setup.quality;
+
+const starfield = SPACE.createStarfield({ count: 6000, innerR: 1500, outerR: 3000 });
+scene.add(starfield.points);
+
 // Sun at origin
 const SUN = SPACE.createSun(3.2);
 scene.add(SUN.group);
@@ -175,6 +388,7 @@ scene.add(new THREE.Line(
   new THREE.LineBasicMaterial({ color: 0x6ab0ff, transparent: true, opacity: 0.12 })));
 
 const labelLayer = document.createElement('div');
+labelLayer.className = 'label-layer';
 document.body.appendChild(labelLayer);
 function makeLabel(text, color) {
   const el = document.createElement('div');
@@ -236,7 +450,7 @@ PLANETS.forEach(p => {
 });
 SPACE.createLoader(tourTextures.loadingManager);
 
-const cam = SPACE.createOrbitControls(camera, renderer.domElement, {
+cam = SPACE.createOrbitControls(camera, renderer.domElement, {
   azimuth: 0.9,
   damping: 0.09,
   distance: 12,
@@ -246,129 +460,13 @@ const cam = SPACE.createOrbitControls(camera, renderer.domElement, {
   minDistance: 2,
   zoomDistanceScale: 0.06
 });
+const frameView = createViewFraming(camera);
 
-// ── stops (Sun + 8 planets) ──
-const BASKETBALL_M = 0.24;
-const SUN_DIA_KM = 1392000;
-const modelScale = BASKETBALL_M / (SUN_DIA_KM * 1000); // metres per real metre
-function analogyFor(p) {
-  const distM = p.au * 1.496e11 * modelScale;
-  const sizeMm = p.dia * 1000 * modelScale * 1000;
-  const distStr = distM < 1000 ? distM.toFixed(distM < 100 ? 1 : 0) + ' m' : (distM / 1000).toFixed(2) + ' km';
-  return 'If the Sun were a <strong>24&nbsp;cm basketball</strong>, ' + p.name + ' would be ' + p.object +
-    ' (about <strong>' + sizeMm.toFixed(1) + '&nbsp;mm</strong>) sitting <strong>' + distStr + '</strong> away.';
-}
-function lightTime(au) {
-  const min = au * 8.317;
-  if (min < 60) return min.toFixed(1) + ' minutes';
-  return (min / 60).toFixed(1) + ' hours';
-}
-
-const STOPS = [{ sun: true }].concat(PLANETS.map(p => ({ p })));
-let idx = 0;
-
-const stopsEl = document.getElementById('stops');
-const sLabel = document.getElementById('s-label');
-const sTitle = document.getElementById('s-title');
-const sBody = document.getElementById('s-body');
-const sFacts = document.getElementById('s-facts');
-const sAnalogy = document.getElementById('s-analogy');
-const progress = document.getElementById('progress');
-const prevBtn = document.getElementById('prev');
-const nextBtn = document.getElementById('next');
-
-function row(k, v) {
-  return '<div class="fact-row"><span class="fact-key">' + k + '</span><span class="fact-val">' + v + '</span></div>';
-}
-
-STOPS.forEach((s, i) => {
-  const b = document.createElement('button');
-  b.type = 'button';
-  b.className = 'rail-btn';
-  b.setAttribute('aria-pressed', 'false');
-  const name = s.sun ? 'The Sun' : s.p.name;
-  const color = s.sun ? '#f4c560' : s.p.dot;
-  b.innerHTML = '<span class="rail-dot" style="background:' + color + ';color:' + color + '"></span><span>' + name + '</span>';
-  b.onclick = () => goTo(i);
-  stopsEl.appendChild(b);
-  s.btn = b;
-});
-
-function render(announce = false) {
-  document.title = idx ? `${STOPS[idx].p.name} · ${BASE_TITLE}` : BASE_TITLE;
-  const s = STOPS[idx];
-  STOPS.forEach(x => {
-    const active = x === s;
-    x.btn.classList.toggle('active', active);
-    x.btn.setAttribute('aria-pressed', String(active));
-    if (active) SPACE.revealRailButton(x.btn);
-  });
-  progress.textContent = 'Stop ' + (idx + 1) + ' / ' + STOPS.length;
-  prevBtn.disabled = idx === 0;
-  nextBtn.disabled = idx === STOPS.length - 1;
-  if (s.sun) {
-    sLabel.textContent = '— Start here —';
-    sTitle.textContent = 'The Sun';
-    sBody.textContent = 'Almost everything in the solar system is empty space. To feel just how empty, shrink the whole Sun down to a basketball and walk outward. Press “Travel ›” to visit each planet at its average distance.';
-    sFacts.innerHTML = row('Diameter', '1,392,000 km — about 109 Earths across.') + row('Holds', 'More than 99% of all the mass in the solar system.');
-    sAnalogy.innerHTML = '<span class="fact-tag">✦ Shrink it down</span>Make the Sun a <strong>24&nbsp;cm basketball</strong>. Then Earth is a <strong>peppercorn about 26&nbsp;m away</strong>, and Neptune is a pea nearly <strong>800&nbsp;m away</strong>. That is how empty space really is.';
-  } else {
-    const p = s.p;
-    sLabel.textContent = '— Planet ' + String(idx).padStart(2, '0') + ' —';
-    sTitle.textContent = p.name;
-    sBody.textContent = 'We have travelled out to ' + p.name + '. Look back — the Sun is far behind, and there is a huge amount of empty space between each world.';
-    sFacts.innerHTML =
-      row('Mean distance', (p.au * 149.6).toFixed(0) + ' million km (' + p.au.toFixed(2) + ' AU) from the Sun') +
-      row('Approx. light time', 'At the mean distance, sunlight takes ' + lightTime(p.au) + ' to reach here') +
-      row('Mean diameter', p.dia.toLocaleString() + ' km');
-    sAnalogy.innerHTML = '<span class="fact-tag">✦ Basketball Sun</span>' + analogyFor(p);
-  }
-  if (announce) {
-    setup.accessibility.announce(`${sTitle.textContent}, stop ${idx + 1} of ${STOPS.length}. ${sBody.textContent}`);
-  }
-}
 const _walkTarget = new THREE.Vector3();
 function targetPos() {
   const s = STOPS[idx];
   return s.sun ? _walkTarget.set(0, 0, 0) : _walkTarget.copy(s.p.holder.position);
 }
-function targetDist() {
-  const s = STOPS[idx];
-  return s.sun ? 11 : clamp(s.p.dispR * 9, 3, 26);
-}
-// ── The URL names the stop: /scale-walk?stop=mars ──
-// `#mars` is read too. Back and Forward retrace the walk.
-const STOP_KEYS = STOPS.map(s => (s.sun ? 'sun' : s.p.key));
-const BASE_TITLE = document.title;
-function stopFromUrl() {
-  const url = new URL(window.location.href);
-  const hashKey = url.hash.slice(1).toLowerCase();
-  const key = STOP_KEYS.includes(hashKey) ? hashKey : (url.searchParams.get('stop') || '').toLowerCase();
-  return Math.max(0, STOP_KEYS.indexOf(key));
-}
-function syncHistory(mode) {
-  const url = new URL(window.location.href);
-  url.hash = '';
-  if (idx) url.searchParams.set('stop', STOP_KEYS[idx]); else url.searchParams.delete('stop');
-  const next = url.pathname + url.search;
-  if (next === window.location.pathname + window.location.search + window.location.hash) return;
-  window.history[mode === 'replace' ? 'replaceState' : 'pushState']({ stop: STOP_KEYS[idx] }, '', next);
-}
-function goTo(i, options = {}) {
-  idx = clamp(i, 0, STOPS.length - 1);
-  cam.distanceTarget = targetDist();
-  render(true);
-  if (options.history !== 'none') syncHistory(options.history || 'push');
-}
-prevBtn.onclick = () => goTo(idx - 1);
-nextBtn.onclick = () => goTo(idx + 1);
-addEventListener('keydown', e => {
-  if (SPACE.ignoresSceneKeys(e)) return;
-  if (e.key === 'ArrowRight') goTo(idx + 1);
-  if (e.key === 'ArrowLeft') goTo(idx - 1);
-});
-window.addEventListener('popstate', () => goTo(stopFromUrl(), { history: 'none' }));
-window.addEventListener('hashchange', () => { if (stopFromUrl() !== idx) goTo(stopFromUrl(), { history: 'replace' }); });
 
 function place(obj, el) {
   SPACE.projectToScreen(obj, el, camera, -26, true);
@@ -380,6 +478,7 @@ function animate(now, rawDt) {
   const motionNow = SPACE.prefersReducedMotion ? 0 : now;
   cam.target.lerp(targetPos(), 0.06);
   cam.update();
+  frameView(rawDt);
   SUN.uniforms.uOutputScale.value = setup.bloomPass && setup.bloomPass.enabled ? Math.PI : 1;
   SUN.uniforms.uTime.value = motionNow * 0.001;
   starfield.uniforms.uTime.value = motionNow * 0.001;
@@ -395,16 +494,14 @@ function animate(now, rawDt) {
 idx = stopFromUrl();
 cam.target.copy(targetPos());
 cam.distance = cam.distanceTarget = targetDist();
-render();
-syncHistory('replace');
 SPACE.createFrameLoop(animate, { element: renderer.domElement });
-SPACE.buildNav('scale');
+}
 </script>
 <dialog class="page-guide" id="page-guide" aria-labelledby="guide-title" tabindex="-1">
   <div class="guide-bar">
     <span class="guide-kicker">Guide · kids, parents &amp; teachers</span>
     <button type="button" data-guide-print>Print</button>
-    <button type="button" data-guide-close aria-label="Close the guide">✕</button>
+    <button type="button" data-guide-close aria-label="Close the guide"><svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6.5 6.5l11 11"/><path d="M17.5 6.5l-11 11"/></svg></button>
   </div>
   <article class="guide">
     <h2 id="guide-title">How far apart are the planets? A solar system scale model</h2>
@@ -475,6 +572,6 @@ SPACE.buildNav('scale');
     </p>
   </article>
 </dialog>
-<script type="module" src="guide.js?v=20260927-1"></script>
+<script type="module" src="guide.js?v=20261201-2"></script>
 </body>
 </html>

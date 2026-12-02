@@ -34,12 +34,24 @@ body {
   }
 }
 
+/* A deep twilight sky: indigo depth that settles to black at the edges, and
+   sparse starlight drawn as fixed-size flecks on co-prime tiles so no pattern
+   repeats on screen. */
 .launch-deck::before {
   content: "";
   position: fixed;
   inset: 0;
   z-index: -1;
-  background: var(--color-space);
+  background:
+    radial-gradient(1px 1px at 23px 41px, oklch(96% 0.01 255 / 0.55), transparent 100%),
+    radial-gradient(1px 1px at 151px 97px, oklch(96% 0.01 255 / 0.4), transparent 100%),
+    radial-gradient(1.4px 1.4px at 88px 173px, oklch(92% 0.05 84 / 0.45), transparent 100%),
+    radial-gradient(1px 1px at 211px 13px, oklch(96% 0.01 255 / 0.32), transparent 100%),
+    radial-gradient(1px 1px at 47px 251px, oklch(90% 0.04 242 / 0.38), transparent 100%),
+    radial-gradient(ellipse 70% 60% at 58% 44%, oklch(22% 0.06 268 / 0.55), transparent 70%),
+    radial-gradient(ellipse 90% 70% at 12% 100%, oklch(18% 0.05 285 / 0.45), transparent 72%),
+    var(--color-space);
+  background-size: 239px 263px, 331px 293px, 401px 379px, 277px 311px, 359px 307px, 100% 100%, 100% 100%, auto;
   pointer-events: none;
 }
 
@@ -55,7 +67,7 @@ body {
 .observatory-intro,
 .study-index,
 .study-column,
-.observatory-guide,
+.observatory-feature,
 .observatory-footer {
   pointer-events: auto;
 }
@@ -68,7 +80,42 @@ body {
   justify-content: space-between;
   gap: var(--space-md);
   padding: max(var(--space-md), env(safe-area-inset-top)) var(--page-gutter) var(--space-md);
-  background: var(--color-space);
+  background: var(--color-transparent);
+}
+
+/* Teachers find the classroom guide from the first screen. */
+.launch-deck .observatory-teach {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: 2.75rem;
+  padding: 0 var(--space-md);
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-control);
+  background: var(--color-overlay-soft);
+  color: var(--color-ink);
+  font-family: var(--font-ui);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: none;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  transition: border-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out), background-color var(--dur-short) var(--ease-out);
+}
+
+.launch-deck .observatory-teach:hover,
+.launch-deck .observatory-teach:focus-visible {
+  border-color: color-mix(in oklch, var(--color-accent), transparent 45%);
+  color: var(--color-accent);
+}
+
+.observatory-icon {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
 }
 
 .observatory-wordmark {
@@ -167,31 +214,72 @@ body {
 
 .observatory-viewport {
   position: relative;
+  isolation: isolate;
   height: clamp(17rem, 70vw, 28rem);
   margin-block: var(--space-sm);
   pointer-events: auto;
 }
 
-/* The guide sits under the study list, outside the list scroller. */
-.launch-deck .observatory-guide {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2xs);
-  min-height: 2.75rem;
-  margin-block-start: var(--space-sm);
-  color: var(--color-accent);
-  font-family: var(--font-label);
-  font-size: var(--text-xs);
-  letter-spacing: 0.11em;
-  text-transform: uppercase;
-  text-decoration: underline;
-  text-underline-offset: 0.3em;
+/* A thin blue limb of air around the planet, behind the photograph. */
+.observatory-viewport::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  margin: auto;
+  aspect-ratio: 1;
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 50%;
+  background: radial-gradient(circle closest-side, oklch(72% 0.11 240 / 0.2) 78%, oklch(60% 0.12 250 / 0.09) 90%, transparent 100%);
+  filter: blur(14px);
+  pointer-events: none;
 }
 
-.launch-deck .observatory-guide:hover,
-.launch-deck .observatory-guide:focus-visible {
-  background: none;
+/* The missions feature sits under the study list, outside the list scroller. */
+.launch-deck .observatory-feature {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  min-height: 3.25rem;
+  margin-block-start: var(--space-sm);
+  padding: var(--space-xs) var(--space-md);
+  border: var(--rule-hair) solid color-mix(in oklch, var(--color-accent), transparent 68%);
+  border-radius: var(--radius-card);
+  background: linear-gradient(100deg, var(--color-accent-soft), var(--color-overlay-soft) 70%);
+  text-decoration: none;
+  transition: border-color var(--dur-short) var(--ease-out), box-shadow var(--dur-short) var(--ease-out);
+}
+
+.feature-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: var(--space-3xs);
+}
+
+.feature-kicker {
+  color: var(--color-accent);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.11em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.feature-line {
   color: var(--color-ink);
+  font-family: var(--font-ui);
+  font-size: 0.875rem;
+  line-height: 1.3;
+}
+
+.feature-arrow {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  color: var(--color-accent);
+  transition: transform var(--dur-short) var(--ease-out);
 }
 
 .observatory-actions {
@@ -203,19 +291,45 @@ body {
   align-items: center;
   gap: var(--space-xs);
   min-height: 3rem;
-  padding: 0 var(--space-md);
+  padding: 0 var(--space-md) 0 1.125rem;
+  border-radius: var(--radius-control);
   background: var(--color-accent);
   color: var(--color-accent-ink);
-  font-family: var(--font-label);
-  font-size: var(--text-sm);
-  letter-spacing: 0.11em;
-  text-transform: uppercase;
+  font-family: var(--font-ui);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  white-space: nowrap;
   text-decoration: none;
-  transition: background-color var(--dur-short) var(--ease-out);
+  box-shadow: 0 0 0 0 var(--color-accent-soft);
+  transition: background-color var(--dur-short) var(--ease-out), box-shadow var(--dur-short) var(--ease-out);
 }
 
 .observatory-cta:active {
   background: var(--color-accent-deep);
+}
+
+.launch-deck .observatory-quick {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: 3rem;
+  padding: 0 var(--space-md);
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-control);
+  background: var(--color-overlay-soft);
+  color: var(--color-ink);
+  font-family: var(--font-ui);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  white-space: nowrap;
+  text-decoration: none;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  transition: border-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out);
+}
+
+.launch-deck .observatory-quick .observatory-icon {
+  color: var(--color-accent-2);
 }
 
 /* Phones: the composition stacks, so the hero must hand over a choice inside
@@ -243,7 +357,7 @@ body {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-2xs) var(--space-sm);
+    gap: var(--space-xs);
     margin-block-start: var(--space-md);
   }
 
@@ -321,9 +435,11 @@ body:not(.is-study-open) #canvas-container canvas {
   gap: var(--space-md);
   min-height: 4rem;
   padding: var(--space-sm) var(--space-md);
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-card);
   background: var(--color-paper-2);
   text-decoration: none;
-  transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out);
+  transition: background-color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out), box-shadow var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out);
 }
 
 .study-number {
@@ -348,20 +464,22 @@ body:not(.is-study-open) #canvas-container canvas {
   overflow-wrap: anywhere;
 }
 
+/* Notes wrap to a second line rather than clip: every word stays readable. */
 .study-name small {
-  overflow: hidden;
+  min-width: 0;
   color: var(--color-muted);
-  font-family: var(--font-label);
-  font-size: var(--text-xs);
-  letter-spacing: 0.03em;
-  line-height: 1.2;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-family: var(--font-ui);
+  font-size: 0.8125rem;
+  letter-spacing: 0;
+  line-height: 1.3;
+  overflow-wrap: break-word;
+  text-wrap: pretty;
 }
 
 .study-arrow {
+  width: 1rem;
+  height: 1rem;
   color: var(--color-ink-2);
-  font-family: var(--font-label);
   transition: color var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
 }
 
@@ -450,7 +568,7 @@ body:not(.is-study-open) #canvas-container canvas {
 }
 
 .study-index a:active .study-arrow {
-  transform: translate(0.1rem, -0.1rem);
+  transform: translateX(0.1rem);
 }
 
 .study-index a[aria-disabled="true"] {
@@ -465,6 +583,7 @@ body:not(.is-study-open) > .side-rail,
 body:not(.is-study-open) > .controls,
 body:not(.is-study-open) > .hint,
 body:not(.is-study-open) > .label-3d,
+body:not(.is-study-open) > .label-layer,
 body:not(.is-study-open) > .scene-nav,
 body:not(.is-study-open) > .loader {
   opacity: 0 !important;
@@ -494,13 +613,39 @@ body:not(.is-study-open) > .loader {
 
 @media (hover: hover) and (pointer: fine) {
   .study-index a:hover .study-arrow,
+  .study-index a:focus-visible .study-arrow,
+  .observatory-feature:hover .feature-arrow,
+  .observatory-feature:focus-visible .feature-arrow {
+    transform: translateX(0.16rem);
+  }
+
+  .study-index a:hover .study-arrow,
   .study-index a:focus-visible .study-arrow {
-    transform: translate(0.16rem, -0.16rem);
+    color: var(--color-accent);
   }
 
   .study-index a:hover,
   .study-index a:focus-visible {
+    border-color: color-mix(in oklch, var(--color-accent-2), transparent 55%);
     background: var(--color-paper-3);
+    box-shadow: 0 0 1.5rem -0.5rem var(--color-accent-2-soft);
+  }
+
+  .launch-deck .observatory-feature:hover,
+  .launch-deck .observatory-feature:focus-visible {
+    border-color: color-mix(in oklch, var(--color-accent), transparent 40%);
+    box-shadow: 0 0 1.5rem -0.5rem var(--color-accent-soft);
+  }
+
+  .launch-deck .observatory-cta:hover,
+  .launch-deck .observatory-cta:focus-visible {
+    box-shadow: 0 0 1.5rem 0 var(--color-accent-soft);
+  }
+
+  .launch-deck .observatory-quick:hover,
+  .launch-deck .observatory-quick:focus-visible {
+    border-color: color-mix(in oklch, var(--color-accent-2), transparent 45%);
+    color: var(--color-accent-2);
   }
 }
 
@@ -547,11 +692,10 @@ body:not(.is-study-open) > .loader {
 
   .observatory-actions {
     display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-xs) var(--space-sm);
     margin-block-start: var(--space-md);
-  }
-
-  .launch-deck::before {
-    background: var(--color-space);
   }
 
   .observatory-nav {
@@ -616,11 +760,8 @@ body:not(.is-study-open) > .loader {
     flex: none;
   }
 
-  .study-column .observatory-guide {
+  .study-column .observatory-feature {
     flex: none;
-    align-self: flex-start;
-    width: fit-content;
-    max-width: 100%;
   }
 
   .study-index ol {
@@ -676,12 +817,15 @@ body:not(.is-study-open) > .loader {
   }
 
   .study-index a,
-  .study-arrow {
+  .study-arrow,
+  .feature-arrow {
     transition-duration: 150ms;
   }
 
   .study-index a:hover .study-arrow,
-  .study-index a:focus-visible .study-arrow {
+  .study-index a:focus-visible .study-arrow,
+  .observatory-feature:hover .feature-arrow,
+  .observatory-feature:focus-visible .feature-arrow {
     transform: none;
   }
 }
@@ -691,13 +835,9 @@ body:not(.is-study-open) > .loader {
   to { opacity: 1; }
 }
 
-/* The route's original study keeps its established typography after entry. */
-body,
-.rail-btn,
-.header,
-.info-panel,
-.controls,
-.toggle-btn {
+/* The launch deck reads in Newsreader; the study chrome takes the shared
+   observatory typography from common.css once a study opens. */
+body {
   font-family: var(--font-body);
 }
 
@@ -727,8 +867,7 @@ body,
 .speed-label,
 .speed-value,
 .label-3d,
-.loader-text,
-.scene-nav {
+.loader-text {
   font-family: var(--font-label);
 }
 

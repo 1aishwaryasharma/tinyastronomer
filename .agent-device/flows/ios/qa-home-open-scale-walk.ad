@@ -4,7 +4,7 @@ wait "text" "Choose an observation" 20000
 gesture "fling" "up" 195 640 280
 wait "label=\"Scale Walk\"" 10000
 press "role=\"link\" label=\"Scale Walk\" || label=\"Scale Walk\""
-wait "text" "How Far Apart?" 20000
+wait "text" "How Far Apart Are the Planets?" 20000
 wait "label=\"Scale Walk controls, banner\"" 10000
 
 close

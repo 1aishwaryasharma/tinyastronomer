@@ -916,7 +916,7 @@ test("the page shares the mission modules under one URL each, and is reachable",
   expect(page).toContain('class="loader mission-loader"');
   expect(page).toContain('<div id="canvas-container"></div>');
   expect(page).toContain('<a class="crumb" href="/missions">');
-  expect(page).toContain('<a class="foot-next" href="/#light-study">Meet the Sun in the Light Study →</a>');
+  expect(page).toContain('<a class="foot-next" href="/#light-study">Meet the Sun in Earth &amp; Moon →</a>');
   expect(read("missions.html")).toContain('<a class="dive" id="dive-parker-solar-probe" href="/missions/parker-solar-probe">');
   expect(read("sitemap.xml")).toContain("<loc>https://tinyastronomer.com/missions/parker-solar-probe</loc>");
   expect(read("_redirects")).toContain("/missions/parker-solar-probe/     https://tinyastronomer.com/missions/parker-solar-probe 301");

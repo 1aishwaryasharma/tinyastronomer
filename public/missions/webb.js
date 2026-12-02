@@ -7,14 +7,14 @@
    each chapter turns progress into a date, a pose of the telescope and a
    camera. Every position Webb takes on the l2 set comes from
    trajectory.json (JPL Horizons). */
-import { SPACE } from '/common.bundle.js?v=20261121-3';
+import { SPACE } from '/common.bundle.js?v=20261201-2';
 import { clamp01, formatDate, lerp, smooth } from '/mission-orbits.js?v=20261121-2';
-import { mountMissionSound } from '/mission-audio.js?v=20261127-1';
-import { createMissionKit } from '/mission-scene.js?v=20261127-1';
-import { createChart, createPartPicker } from '/mission-story.js?v=20261127-1';
+import { mountMissionSound } from '/mission-audio.js?v=20261201-2';
+import { createMissionKit } from '/mission-scene.js?v=20261201-2';
+import { createChart, createPartPicker } from '/mission-story.js?v=20261201-2';
 import {
   CLIP, PARTS, RECORDINGS, SHIELD_C, alignmentCaption, celsius, createFlight, infraredCaption,
-} from '/missions/webb-mission.js?v=20261127-1';
+} from '/missions/webb-mission.js?v=20261201-2';
 
 const ASSETS = '/assets/missions/webb/';
 const $ = (id) => document.getElementById(id);

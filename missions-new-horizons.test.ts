@@ -970,7 +970,7 @@ test("the page shares the mission modules under one URL each, and is reachable",
   expect(page).toContain('class="loader mission-loader"');
   expect(page).toContain('<div id="canvas-container"></div>');
   expect(page).toContain('<a class="crumb" href="/missions">');
-  expect(page).toContain('<a class="foot-next" href="/solar-system?planet=pluto">Visit Pluto in the Grand Tour →</a>');
+  expect(page).toContain('<a class="foot-next" href="/solar-system?planet=pluto">Visit Pluto in Planets →</a>');
   expect(page).toContain('<a class="foot-next" href="/missions/voyager-2">');
   expect(read("missions.html")).toContain('<a class="dive" id="dive-new-horizons" href="/missions/new-horizons">');
   expect(read("sitemap.xml")).toContain("<loc>https://tinyastronomer.com/missions/new-horizons</loc>");

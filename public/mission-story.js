@@ -3,21 +3,28 @@
 
      storyState(chapters, scrollY, viewportHeight)   pure scroll arithmetic
      theStory()                                      the page's one story: its chapters,
-                                                     measured, and the chapter rail
+                                                     where the reader is in them, and
+                                                     the chapter rail
      follow(dt, jump)                                the camera's easing
      yieldingLabels(boxes)                           which of a frame's labels give way
      createPartPicker(parts)                         the spacecraft-parts buttons
      createChart(canvas, rows, { unit, events })     a line chart in a card
 
-   A mission page is a column of tall `.chapter` sections over one fixed 3D
-   canvas. Scrolling is the timeline: the chapter under the middle of the
-   viewport is the active one. Each chapter names the 3D set it plays on in
-   `data-stage`; where two neighbours use different sets, `dim` rises to 1 at
-   the boundary so the page can cut between them unseen. A chapter's progress
-   runs from 0 to 1 across the part of it that is not dimmed, so nothing it
-   shows happens in the dark. */
+   In the markup a mission page is a column of tall `.chapter` sections over
+   one fixed 3D canvas, and scrolling is the timeline: the chapter under the
+   middle of the viewport is the active one. That is how the page reads
+   without JavaScript. With it, the page becomes a guided stage
+   (mission-stage.js): one chapter at a time, played, scrubbed and stepped
+   through from a dock, with no long scroll.
+
+   Each chapter names the 3D set it plays on in `data-stage`; where two
+   neighbours use different sets, `dim` rises to 1 between them so the page
+   can cut unseen. On the scroll, a chapter's progress runs from 0 to 1
+   across the part of it that is not dimmed, so nothing it shows happens in
+   the dark; on the stage the dim is a short dip in time instead. */
 
 import { clamp01, sampleRows, smooth } from './mission-orbits.js?v=20261121-2';
+import { mountStage } from './mission-stage.js?v=20261201-2';
 
 // Pure: `chapters` are { top, height, stage } in document pixels.
 export function storyState(chapters, scrollY, viewportHeight) {
@@ -40,20 +47,32 @@ export function storyState(chapters, scrollY, viewportHeight) {
   };
 }
 
-// The page's story: its chapters, measured, and where the reader is in them.
-// There is one per page, made by whoever first asks for it; the 3D scene
-// makes it before it knows whether it can draw, so the story, and with it
-// the chapter rail, runs on every mission page whatever else does. It moves
-// on in one place: whenever the page scrolls or its layout changes, it works
-// out the state, keeps the rail current, then tells whoever listens.
-//   state()          storyState plus the chapter's id, its stage, and the
-//                    side of the screen its card sits on (`.chapter.right`)
+// The page's story: its chapters and where the reader is in them. There is
+// one per page, made by whoever first asks for it; the 3D scene makes it
+// before it knows whether it can draw, so the story, and with it the chapter
+// rail, runs on every mission page whatever else does. On a real page this
+// module makes it as soon as it loads, so the stage is up before the
+// trajectory or the scene has arrived.
+//   state()          { index, progress, dim, past } plus the chapter's id, its
+//                    stage, and the side of the screen its card sits on
+//                    (`.chapter.right`)
 //   onState(fn)      fn(state) now and whenever it changes
 //   onChapter(fn)    fn(chapter) now and whenever the active chapter changes
 let pageStory = null;
 export function theStory() {
   if (!pageStory) pageStory = createStory(document.getElementById('story'));
   return pageStory;
+}
+
+// The stage needs a whole browser page. A stand-in document (the tests') or
+// a browser without the parts it uses keeps the scroll.
+function canStage(root) {
+  return typeof document !== 'undefined' && Boolean(document.documentElement && document.body)
+    && typeof document.createElement === 'function' && Boolean(document.documentElement.classList)
+    && Boolean(root && root.classList && root.id)
+    && typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    && typeof requestAnimationFrame === 'function' && typeof ResizeObserver === 'function'
+    && typeof MutationObserver === 'function' && 'inert' in document.documentElement;
 }
 
 function createStory(root) {
@@ -63,39 +82,47 @@ function createStory(root) {
   const rail = document.querySelector('.chapter-rail');
   const railLinks = rail ? [...rail.querySelectorAll('a')] : [];
   const chapterListeners = new Set(), stateListeners = new Set();
+  const staged = canStage(root);
   let current = -1, state = null;
 
-  function advance() {
-    const next = storyState(chapters, window.scrollY, window.innerHeight);
+  // The one place the story moves on: it works out the state, keeps the rail
+  // current on the scroll (the stage keeps its own), then tells whoever listens.
+  function publish(next) {
     const chapter = chapters[next.index];
     state = { ...next, id: chapter.id, stage: chapter.stage, side: chapter.side };
     if (next.index !== current) {
       current = next.index;
-      for (const link of railLinks) {
-        if (link.getAttribute('href') === '#' + chapter.id) link.setAttribute('aria-current', 'step');
-        else link.removeAttribute('aria-current');
+      if (!staged) {
+        for (const link of railLinks) {
+          if (link.getAttribute('href') === '#' + chapter.id) link.setAttribute('aria-current', 'step');
+          else link.removeAttribute('aria-current');
+        }
       }
       for (const fn of chapterListeners) fn(chapter);
     }
     for (const fn of stateListeners) fn(state);
   }
 
-  // A chapter that grows or shrinks moves the reader within the story
-  // without a scroll.
-  function measure() {
-    for (const chapter of chapters) {
-      const rect = chapter.el.getBoundingClientRect();
-      chapter.top = rect.top + window.scrollY;
-      chapter.height = Math.max(1, rect.height);
-    }
-    advance();
+  if (staged) {
+    mountStage({ root, chapters, rail, publish });
+  } else {
+    const advance = () => publish(storyState(chapters, window.scrollY, window.innerHeight));
+    // A chapter that grows or shrinks moves the reader within the story
+    // without a scroll.
+    const measure = () => {
+      for (const chapter of chapters) {
+        const rect = chapter.el.getBoundingClientRect();
+        chapter.top = rect.top + window.scrollY;
+        chapter.height = Math.max(1, rect.height);
+      }
+      advance();
+    };
+    measure();
+    addEventListener('resize', measure);
+    new ResizeObserver(measure).observe(root);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
+    addEventListener('scroll', advance, { passive: true });
   }
-
-  measure();
-  addEventListener('resize', measure);
-  new ResizeObserver(measure).observe(root);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
-  addEventListener('scroll', advance, { passive: true });
 
   return {
     chapters,
@@ -212,3 +239,7 @@ export function createChart(canvas, rows, { unit = 'km/s', events = [] } = {}) {
     ctx.beginPath(); ctx.arc(X(now[0]), Y(now[1]), 3.5, 0, Math.PI * 2); ctx.fill();
   };
 }
+
+// A real mission page goes on stage as soon as this module has loaded.
+if (typeof document !== 'undefined' && document.documentElement && document.body
+  && typeof document.getElementById === 'function' && document.getElementById('story')) theStory();

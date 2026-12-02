@@ -111,9 +111,9 @@ export function whereToLook(position) {
   return position.altitude >= OVERHEAD ? height : `${height} in the ${compassWords(position.compass)}`;
 }
 
-// The same rule in a phone-width line: "E, 2 fists up" or "straight up".
+// The same rule in a phone-width line: "east, 2 fists up" or "straight up".
 export function whereToLookShort(position) {
-  return position.altitude >= OVERHEAD ? 'straight up' : `${position.compass}, ${fistHeight(position.altitude)}`;
+  return position.altitude >= OVERHEAD ? 'straight up' : `${compassWords(position.compass)}, ${fistHeight(position.altitude)}`;
 }
 
 // Uranus and Neptune are in the forecast, but a child looking for them by eye

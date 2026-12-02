@@ -19,7 +19,7 @@ export const SPACE_DATA = (function () {
       key: 'ceres',
       moons: 0,
       name: 'Ceres',
-      num: '◦',
+      num: '',
       periodDays: 1682,
       radiusKm: 473,
       retro: false,
@@ -62,7 +62,7 @@ export const SPACE_DATA = (function () {
       key: 'eris',
       moons: 1,
       name: 'Eris',
-      num: '◦',
+      num: '',
       periodDays: 203830,
       radiusKm: 1163,
       retro: false,
@@ -89,7 +89,7 @@ export const SPACE_DATA = (function () {
       key: 'haumea',
       moons: 2,
       name: 'Haumea',
-      num: '◦',
+      num: '',
       periodDays: 103290,
       // The sphere with the same volume as axesKm.
       radiusKm: 798,
@@ -147,7 +147,7 @@ export const SPACE_DATA = (function () {
       key: 'makemake',
       moons: 1,
       name: 'Makemake',
-      num: '◦',
+      num: '',
       periodDays: 112020,
       radiusKm: 715,
       retro: false,
@@ -244,7 +244,7 @@ export const SPACE_DATA = (function () {
       key: 'pluto',
       moons: 5,
       name: 'Pluto',
-      num: '◦',
+      num: '',
       periodDays: 90560,
       radiusKm: 1188,
       retro: true,
@@ -343,7 +343,7 @@ export const SPACE_DATA = (function () {
         'This example takes about <strong>75 years</strong> per orbit.', '<strong>No moons are modeled.</strong>', 'Its gravity is <strong>far weaker than Earth\'s</strong>.'),
       key: 'comet',
       name: 'Halley-like Comet',
-      num: '☄',
+      num: '',
       wow: 'A comet\'s ion tail points almost directly away from the Sun. Its dust tail also extends generally away but can curve.'
     },
     sun: {
@@ -354,7 +354,7 @@ export const SPACE_DATA = (function () {
         'The Sun has no solid surface; gravity at its visible photosphere is about <strong>28× Earth\'s</strong>.'),
       key: 'sun',
       name: 'The Sun',
-      num: '☀',
+      num: '',
       wow: 'The Sun contains about 99.8% of the solar system\'s mass.'
     }
   };

@@ -171,7 +171,7 @@ test('heights read in fists and directions in words', async () => {
   expect(compassWords('ESE')).toBe('east-southeast');
   expect(whereToLook({ altitude: 19, compass: 'ESE' })).toBe('2 fists up in the east-southeast');
   expect(whereToLook({ altitude: 81, compass: 'NNW' })).toBe('almost straight overhead');
-  expect(whereToLookShort({ altitude: 19, compass: 'ESE' })).toBe('ESE, 2 fists up');
+  expect(whereToLookShort({ altitude: 19, compass: 'ESE' })).toBe('east-southeast, 2 fists up');
   expect(whereToLookShort({ altitude: 81, compass: 'NNW' })).toBe('straight up');
   // Venus shows in brighter twilight than everything else.
   expect(darkEnoughFor('Jupiter', -1)).toBe(false);

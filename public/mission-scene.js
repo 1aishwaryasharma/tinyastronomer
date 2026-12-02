@@ -46,14 +46,14 @@
    State, read-only: kit.time, kit.stage, kit.wide, kit.reduced
    kit.run({ sets, chapters, studio, frame, onChapter })   start the story; see below */
 import * as THREE from 'three';
-import { SPACE } from './common.bundle.js?v=20261121-3';
+import { SPACE } from './common.bundle.js?v=20261201-2';
 import { Line2 } from 'three/addons/lines/Line2.js';
 import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import {
   approach, clamp01, equatorialToEcliptic, indexAt, lerp, planetOrbit, planetPosition,
 } from './mission-orbits.js?v=20261121-2';
-import { follow, theStory, yieldingLabels } from './mission-story.js?v=20261127-1';
+import { follow, theStory, yieldingLabels } from './mission-story.js?v=20261201-2';
 import { createPlanetModelLoader } from './planet-models.js?v=20261121-1';
 
 const FOV = 35;
@@ -63,12 +63,15 @@ const WIDE_PX = 860;
 // middle of the screen) and how far from there the screen is free to either
 // side, above and below, all as shares of the viewport. The card is beside
 // the subject on wide screens; on phones it is below, and the mission clock,
-// when it shows, is above.
+// when it shows, is above. On the guided stage (mission-stage.js) a phone's
+// card is a sheet that peeks above the dock, which leaves more of the screen.
 const LAYOUTS = {
   left: { shift: [0.15, 0], free: { across: 0.27, up: 0.38, down: 0.38 } },
   right: { shift: [-0.2, 0], free: { across: 0.27, up: 0.38, down: 0.38 } },
   phone: { shift: [0, 0.2], free: { across: 0.42, up: 0.17, down: 0.17 } },
   phoneClock: { shift: [0, 0.15], free: { across: 0.42, up: 0.1, down: 0.12 } },
+  phoneStage: { shift: [0, 0.13], free: { across: 0.42, up: 0.2, down: 0.2 } },
+  phoneStageClock: { shift: [0, 0.08], free: { across: 0.42, up: 0.15, down: 0.16 } },
 };
 const GOLD = 0xf4c560;
 // How fast a label that has to give way fades out, and back, per second.
@@ -433,10 +436,12 @@ export function createMissionKit(sceneOptions = {}) {
     planets, globe, aimSun, light, place, setClock, loadModel, addHotspots, showHotspots, anchors,
     pose, orbit, fit, invalidate,
     time: 0, stage: '', wide: true,
-    // Vertical drags stay with the page scroll on touch screens
-    // (touch-action: pan-y), so only the yaw is taken there.
+    // On the scroll, vertical drags stay with the page on touch screens
+    // (touch-action: pan-y), so only the yaw is taken there. The stage does
+    // not scroll, so there a finger tilts the model as a mouse does.
     drag: { yaw: 0, pitch: 0, active: false, x: 0, y: 0 },
   };
+  const staged = () => document.documentElement.classList.contains('is-mission-stage');
   const drag = kit.drag;
   renderer.domElement.addEventListener('pointerdown', (e) => {
     if (kit.stage !== 'craft') return;
@@ -446,7 +451,7 @@ export function createMissionKit(sceneOptions = {}) {
   renderer.domElement.addEventListener('pointermove', (e) => {
     if (!drag.active) return;
     drag.yaw -= (e.clientX - drag.x) * 0.006;
-    if (e.pointerType === 'mouse') drag.pitch = Math.max(-0.9, Math.min(0.9, drag.pitch + (e.clientY - drag.y) * 0.004));
+    if (e.pointerType === 'mouse' || staged()) drag.pitch = Math.max(-0.9, Math.min(0.9, drag.pitch + (e.clientY - drag.y) * 0.004));
     drag.x = e.clientX; drag.y = e.clientY;
     invalidate();
   });
@@ -496,7 +501,8 @@ export function createMissionKit(sceneOptions = {}) {
       light(studioSet ? studioLight : DEEP_SPACE);
       const clockOn = chapter.clock ?? !studioSet;
       clock.classList.toggle('is-on', clockOn);
-      layout = kit.wide ? LAYOUTS[state.side] : clockOn ? LAYOUTS.phoneClock : LAYOUTS.phone;
+      const phoneLayout = staged() ? (clockOn ? LAYOUTS.phoneStageClock : LAYOUTS.phoneStage) : clockOn ? LAYOUTS.phoneClock : LAYOUTS.phone;
+      layout = kit.wide ? LAYOUTS[state.side] : phoneLayout;
 
       chapter.play(state.progress, state);
       if (!kit.wide && chapter.phoneBack) pose.position.sub(pose.target).multiplyScalar(chapter.phoneBack).add(pose.target);
