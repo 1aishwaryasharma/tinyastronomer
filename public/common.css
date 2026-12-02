@@ -682,12 +682,6 @@ html.no-webgl .hint { display: none !important; }
 }
 .scene-menu a:hover { color: var(--ink); background: var(--hover-wash); }
 .scene-menu a.current { color: var(--accent); background: var(--accent-soft); }
-.scene-menu a .dot {
-  flex: none; width: 6px; height: 6px; border-radius: 50%;
-  background: currentColor; opacity: 0.35;
-}
-.scene-menu a.current .dot { opacity: 1; }
-.scene-menu a.visited .dot { background: var(--accent); opacity: 0.85; }
 .scene-menu a .step {
   margin-left: auto; padding-left: 14px;
   font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em;
@@ -733,20 +727,11 @@ html.no-webgl .hint { display: none !important; }
   background: none; border: 0; border-radius: 0; box-shadow: none;
 }
 .scene-nav.is-inline .scene-menu > a {
-  position: relative;
   min-height: 34px; padding: 0 12px;
   border-radius: var(--radius-pill);
   font-size: 13px;
 }
 .scene-nav.is-inline .scene-menu > a .step { display: none; }
-/* Visited stops keep a small amber dot under the name. */
-.scene-nav.is-inline .scene-menu > a .dot {
-  position: absolute; left: 50%; bottom: 4px;
-  width: 4px; height: 4px; transform: translateX(-50%);
-  opacity: 0;
-}
-.scene-nav.is-inline .scene-menu > a.visited .dot { opacity: 0.85; }
-.scene-nav.is-inline .scene-menu > a.current .dot { opacity: 0; }
 .scene-nav.is-inline .scene-journey {
   position: absolute; top: calc(100% + 8px); left: 0;
   width: 280px; margin: 0; padding: 12px;
