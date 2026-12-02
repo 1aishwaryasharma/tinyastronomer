@@ -14,7 +14,7 @@
 }
 </script>
 <script type="module" src="scene-load-failure.js"></script>
-<script type="module" async src="chrome.js?v=20261008-1"></script>
+<script type="module" async src="chrome.js?v=20261201-2"></script>
 <meta name="theme-color" content="#050810">
 <link rel="canonical" href="https://tinyastronomer.com/solar-system">
 <link rel="icon" href="favicon.svg?v=20260816-20" type="image/svg+xml">
@@ -33,7 +33,7 @@
 <meta name="twitter:image" content="https://tinyastronomer.com/assets/og-cover.png">
 <link rel="preload" href="assets/fonts/newsreader-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/fragment-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="common.css?v=20261018-1">
+<link rel="stylesheet" href="common.css?v=20261201-2">
 <style>
   /* ── Page-specific styling for the grand tour; shared .facts / .fact-row /
      .fact-callout / .side-rail / .rail-btn live in common.css ── */
@@ -43,35 +43,76 @@
   .label-3d.selected { color: var(--accent); border-color: rgba(244,197,96,0.5); }
 
   .scale-note {
-    position: fixed; bottom: calc(var(--dock-top) + 8px); left: 50%; transform: translateX(-50%);
-    max-width: min(560px, calc(100vw - 32px)); text-align: center;
-    font-size: 12px; line-height: 1.5; color: var(--ink-dim); font-weight: 300;
-    background: var(--panel); border: 1px solid var(--line); border-radius: 2px;
-    padding: 10px 16px; z-index: 9; opacity: 0; pointer-events: none; visibility: hidden;
+    position: fixed; bottom: calc(var(--dock-top) + 10px); left: 50%; transform: translateX(-50%);
+    width: max-content; max-width: min(540px, calc(100vw - 32px)); text-align: center;
+    font-family: var(--font-ui); font-size: 13px; line-height: 1.55; color: var(--ink-dim); font-weight: 400;
+    background: var(--panel); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+    border: 1px solid var(--line); border-radius: var(--radius-card); box-shadow: var(--shadow-panel);
+    padding: 12px 18px; z-index: 9; opacity: 0; pointer-events: none; visibility: hidden;
     transition: opacity 0.4s, visibility 0s 0.4s;
   }
   .scale-note.show { opacity: 1; visibility: visible; transition: opacity 0.4s; }
-  .scale-note strong { color: var(--accent); font-weight: 500; }
+  .scale-note strong { color: var(--accent); font-weight: 600; }
 
   .stage {
-    position: fixed; bottom: calc(var(--dock-top) + 8px); left: 50%; transform: translateX(-50%);
-    max-width: min(560px, calc(100vw - 32px)); z-index: 11;
-    background: var(--panel-bright); border: 1px solid rgba(244,197,96,0.3); border-radius: 3px;
-    padding: 16px 20px; display: none; text-align: center;
+    position: fixed; bottom: calc(var(--dock-top) + 10px); left: 50%; transform: translateX(-50%);
+    width: min(520px, calc(100vw - 32px)); z-index: 11;
+    background: var(--panel-bright); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+    border: 1px solid var(--accent-line); border-radius: var(--radius-card); box-shadow: var(--shadow-panel);
+    padding: 16px 18px 14px; display: none; text-align: center;
   }
   .stage.show { display: block; }
-  .stage-text { font-size: 15px; line-height: 1.5; color: var(--ink); font-weight: 300; }
-  .stage-text b { color: var(--accent); font-weight: 500; }
+  .stage-text { font-family: var(--font-ui); font-size: 15px; line-height: 1.55; color: var(--ink); font-weight: 400; }
+  .stage-text b { color: var(--accent); font-weight: 600; }
+  .stage-text :is(.ok, .no) { display: inline-flex; align-items: center; gap: 6px; vertical-align: -2px; font-weight: 600; }
   .stage-text .ok { color: #8fd0a0; } .stage-text .no { color: var(--accent-warm); }
-  .stage-actions { display: flex; gap: 10px; justify-content: center; margin-top: 14px; }
+  .stage-actions { display: flex; gap: 8px; justify-content: center; margin-top: 14px; }
   .stage-btn {
-    background: transparent; border: 1px solid var(--line); color: var(--ink);
-    font-family: 'Newsreader', serif; font-size: 13px; padding: 7px 16px; border-radius: 2px; cursor: pointer; transition: all 0.2s;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    min-height: 36px; padding: 0 16px; white-space: nowrap;
+    background: transparent; border: 1px solid var(--line); border-radius: var(--radius-pill);
+    color: var(--ink); font-family: var(--font-ui); font-size: 13px; font-weight: 500; letter-spacing: 0.005em;
+    cursor: pointer; transition: color 0.2s, border-color 0.2s, background-color 0.2s;
   }
-  .stage-btn:hover { border-color: var(--accent); color: var(--accent); }
-  .stage-btn.ghost { color: var(--ink-dim); }
+  .stage-btn:hover { border-color: var(--accent-line); color: var(--accent); background: var(--hover-wash); }
+  .stage-btn.primary { padding: 0 12px 0 16px; background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 600; }
+  .stage-btn.primary:hover { background: #f8d47c; border-color: #f8d47c; color: var(--bg); }
+  .stage-btn.ghost { padding: 0 16px 0 12px; color: var(--ink-dim); }
 
-  @media (max-width: 820px) {
+  /* Tour and Quiz are the two ways in for a child, so they read as pills
+     in the sunlight and atmosphere colours, not as display switches. */
+  .controls .mode-btn { border-radius: var(--radius-pill); padding: 7px 15px 7px 12px; font-weight: 600; }
+  .controls .mode-btn .mode-long { display: none; }
+  #btn-tour { color: var(--accent); border-color: var(--accent-line); background: var(--accent-soft); }
+  #btn-tour:hover { border-color: var(--accent); background: rgba(244, 197, 96, 0.2); }
+  #btn-tour.active { color: var(--bg); border-color: var(--accent); background: var(--accent); }
+  #btn-quiz { color: var(--accent-cool); border-color: rgba(114, 196, 255, 0.4); background: rgba(114, 196, 255, 0.1); }
+  #btn-quiz:hover { border-color: var(--accent-cool); background: rgba(114, 196, 255, 0.18); }
+  #btn-quiz.active { color: var(--bg); border-color: var(--accent-cool); background: var(--accent-cool); }
+  @media (min-width: 1280px) {
+    .controls .mode-btn .mode-long { display: inline; }
+    .controls .mode-btn .mode-short { display: none; }
+  }
+
+  /* Laptop and tablet-landscape widths: the dock tightens before it can run
+     past the window. */
+  html, body { overflow-x: clip; }
+  @media (min-width: 821px) and (max-width: 1120px) {
+    .controls { gap: 12px; padding: 10px 14px; }
+    .controls .speed-group { gap: 8px; }
+    .controls .speed-slider { width: 84px; }
+    .controls .speed-value { min-width: 38px; }
+    .controls .toggle-group { gap: 5px; }
+    .controls .toggle-btn { padding: 7px 10px; font-size: 12.5px; }
+    .controls .mode-btn { padding: 7px 12px 7px 10px; }
+  }
+  @media (min-width: 821px) and (max-width: 960px) {
+    .controls .speed-label { display: none; }
+    .controls { gap: 10px; padding: 10px 12px; }
+    .controls .speed-slider { width: 72px; }
+  }
+
+  @media (max-width: 820px), (max-height: 520px) and (orientation: landscape) {
     body.mode-active .info-panel,
     body.scale-active .info-panel { display: none; }
   }
@@ -94,7 +135,7 @@
   </div>
 </noscript>
 
-<header class="header" id="grand-tour-header" aria-label="Grand Tour controls">
+<header class="header" id="grand-tour-header" aria-label="Planets controls">
   <div>
     <a class="brand" href="/" aria-label="tinyastronomer — back to the first stop"><span class="brand-mark" aria-hidden="true"></span>tiny<span class="brand-name">astronomer</span></a>
     <h1 class="title">Planets of the Solar System</h1>
@@ -110,7 +151,7 @@
   <p class="info-body" id="info-body"></p>
   <div class="facts" id="info-facts"></div>
   <div class="fact-callout" id="info-wow" style="display:none">
-    <span class="fact-tag">✦ Wow!</span>
+    <span class="fact-tag"><svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3.5v4M12 16.5v4M3.5 12h4M16.5 12h4M6 6l2.6 2.6M15.4 15.4 18 18M6 18l2.6-2.6M15.4 8.6 18 6"/></svg>Wow!</span>
     <span id="info-wow-text"></span>
   </div>
   <details class="science-note">
@@ -127,7 +168,7 @@
       <span>Reviewed Aug 16, 2026 · Haumea and Makemake added Nov 21, 2026</span>
     </p>
   </details>
-  <button type="button" class="guide-open" data-guide-open><span class="science-kind">Guide</span><span>For kids, parents &amp; teachers</span></button>
+  <button type="button" class="guide-open" data-guide-open><span class="science-kind">Guide</span><span>For kids, parents &amp; teachers</span><svg class="ui-icon guide-open-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></button>
 </aside>
 
 <div class="side-rail scroll" id="bodies" role="group" aria-label="Bodies"></div>
@@ -150,16 +191,16 @@
   </div>
   <div class="divider"></div>
   <div class="toggle-group">
-    <button type="button" class="toggle-btn" id="btn-tour" aria-pressed="false">▶ Tour</button>
-    <button type="button" class="toggle-btn" id="btn-quiz" aria-pressed="false">? Quiz</button>
+    <button type="button" class="toggle-btn mode-btn" id="btn-tour" aria-pressed="false"><svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 5.5v13l10.5-6.5z"/></svg><span class="mode-long">Guided tour</span><span class="mode-short">Tour</span></button>
+    <button type="button" class="toggle-btn mode-btn" id="btn-quiz" aria-pressed="false"><svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.7"/><path d="M12 17h.01"/></svg><span class="mode-long">Planet quiz</span><span class="mode-short">Quiz</span></button>
   </div>
 </div>
 
 <div class="stage" id="stage" role="status" aria-live="polite">
   <div class="stage-text" id="stage-text"></div>
   <div class="stage-actions">
-    <button type="button" class="stage-btn" id="stage-next">Next ›</button>
-    <button type="button" class="stage-btn ghost" id="stage-stop">✕ End</button>
+    <button type="button" class="stage-btn primary" id="stage-next"><span>Next</span><svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"/></svg></button>
+    <button type="button" class="stage-btn ghost" id="stage-stop"><svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6.5 6.5l11 11"/><path d="M17.5 6.5l-11 11"/></svg>End</button>
   </div>
 </div>
 
@@ -177,20 +218,31 @@
 
 <script type="module">
 // Initialize navigation and mobile controls before requesting the 3D graph.
-import './chrome.js?v=20261008-1';
+import { createViewFraming } from './chrome.js?v=20261201-2';
 const [THREE, { SPACE }, { SPACE_DATA }, { createEarthGeometry },
   { createTourTextures }, { createPlanetModelLoader },
   { advanceTrackedCoordinate, relaxedPlanetDistance, sunAndPlanetFrame, updatedAutomaticDistance }
 ] = await Promise.all([
   import('three'),
-  import('./common.bundle.js?v=20261121-3'),
+  import('./common.bundle.js?v=20261201-2'),
   import('./data.js'),
   import('./earth-visuals.js?v=20260907-2'),
-  import('./tour-textures.js?v=20261121-4'),
+  import('./tour-textures.js?v=20261201-2'),
   import('./planet-models.js?v=20261121-1'),
   import('./tour-camera.js?v=20260815-1'),
 ]);
 const clamp = SPACE.clamp;
+SPACE.buildNav('tour');
+
+function railBadge(key, num) {
+  if (/^\d+$/.test(num || '')) return num;
+  const path = key === 'sun'
+    ? '<circle cx="12" cy="12" r="4"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/>'
+    : key === 'comet'
+      ? '<circle cx="16.5" cy="7.5" r="3"/><path d="M13.5 10.5 4.5 19.5M11.5 8.5 5.5 14.5M15.5 12.5 9.5 18.5"/>'
+      : '<circle cx="12" cy="12" r="3.5"/>';
+  return `<svg class="ui-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${path}</svg>`;
+}
 
 // ─────────────────────────────────────────────────────────
 // 1. SCENE SETUP
@@ -201,7 +253,61 @@ const setup = SPACE.createScene({
   far: 4000,
   near: 0.05
 });
-if (!setup) throw new Error('WebGL unavailable');
+if (!setup) {
+  document.documentElement.classList.add('no-webgl');
+  for (const id of ['play-btn', 'speed-slider', 'toggle-orbits', 'toggle-labels', 'toggle-belts', 'toggle-scale', 'btn-tour', 'btn-quiz']) {
+    const ctrl = document.getElementById(id);
+    if (ctrl) ctrl.disabled = true;
+  }
+  const planets = SPACE_DATA.planets(), dwarfs = SPACE_DATA.dwarfs(), worlds = planets.concat(dwarfs);
+  const sunInfo = SPACE_DATA.OTHER.sun, cometInfo = SPACE_DATA.OTHER.comet;
+  const bodiesEl = document.getElementById('bodies');
+  const infoLabel = document.getElementById('info-label'), infoTitle = document.getElementById('info-title');
+  const infoBody = document.getElementById('info-body'), infoFacts = document.getElementById('info-facts');
+  const infoWow = document.getElementById('info-wow'), infoWowText = document.getElementById('info-wow-text');
+  const a11y = SPACE.initSceneAccessibility();
+  const buttons = {};
+  const rowHtml = (k, v) => `<div class="fact-row"><span class="fact-key">${k}</span><span class="fact-val">${v}</span></div>`;
+  function showStaticBody(key, announce = true) {
+    Object.values(buttons).forEach(b => { b.classList.remove('active'); b.setAttribute('aria-pressed', 'false'); });
+    const activeBtn = buttons[key || 'overview'];
+    if (activeBtn) { activeBtn.classList.add('active'); activeBtn.setAttribute('aria-pressed', 'true'); SPACE.revealRailButton(activeBtn); }
+    const info = key === 'sun' ? sunInfo : key === 'comet' ? cometInfo : worlds.find(w => w.key === key);
+    if (!info) {
+      infoLabel.textContent = '— Welcome —'; infoTitle.textContent = 'Meet the neighbourhood';
+      infoBody.innerHTML = 'Eight planets loop around our <strong>Sun</strong>. The four closest are small and rocky; the four far ones are giant balls of gas and ice. Beyond them float dwarf planets, two belts of rocky and icy rubble, and a comet. Tap anything to read its facts.';
+      infoFacts.innerHTML = rowHtml('Rocky', '<strong>Mercury, Venus, Earth, Mars</strong> — small, solid worlds.') + rowHtml('Giant', '<strong>Jupiter, Saturn, Uranus, Neptune</strong> — huge gas &amp; ice worlds.') + rowHtml('Belts', 'Rubble rings: the <strong>asteroid belt</strong> and the <strong>Kuiper belt</strong>.');
+      infoWow.style.display = 'none';
+      if (announce) a11y.announce('Whole solar system selected. Meet the neighbourhood.');
+      return;
+    }
+    infoLabel.textContent = key === 'sun' ? '— Our star —' : key === 'comet' ? '— A visitor —' : (info.dwarf ? '— Dwarf planet —' : '— Planet ' + info.num + ' —');
+    infoTitle.textContent = info.name; infoBody.textContent = info.blurb;
+    const f = info.facts;
+    infoFacts.innerHTML = rowHtml('Size', f.size) + rowHtml('Spin', f.day) + rowHtml('Year', f.year) + rowHtml('Moons', f.moons) + rowHtml('Gravity', f.gravity);
+    infoWow.style.display = ''; infoWowText.innerHTML = info.wow;
+    if (announce) a11y.announce(`${info.name} selected. ${info.blurb}`);
+  }
+  const addBtn = (key, name, dot, num) => {
+    const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'rail-btn'; btn.dataset.key = key;
+    btn.setAttribute('aria-pressed', 'false');
+    btn.innerHTML = `<span class="rail-dot" style="background:${dot};color:${dot}"></span><span>${name}</span><span class="num" aria-hidden="true">${railBadge(key, num)}</span>`;
+    btn.addEventListener('click', () => showStaticBody(key === 'overview' ? null : key));
+    bodiesEl.appendChild(btn); buttons[key] = btn;
+  };
+  const addSep = (text) => { const d = document.createElement('div'); d.className = 'rail-sep'; d.textContent = text; bodiesEl.appendChild(d); };
+  addBtn('overview', 'Whole family', '#8893a8', '00');
+  addBtn(sunInfo.key, sunInfo.name, sunInfo.dot, sunInfo.num);
+  planets.forEach(p => addBtn(p.key, p.name, p.dot, p.num));
+  addSep('Dwarf planets');
+  dwarfs.forEach(d => addBtn(d.key, d.name, d.dot, d.num));
+  addSep('Visitor');
+  addBtn(cometInfo.key, cometInfo.name, cometInfo.dot, cometInfo.num);
+  const url = new URL(window.location.href);
+  const requested = (url.hash.slice(1) || url.searchParams.get('planet') || '').toLowerCase();
+  const valid = requested && (requested === 'sun' || requested === 'comet' || worlds.some(w => w.key === requested)) ? requested : null;
+  showStaticBody(valid, false);
+} else {
 const scene = setup.scene;
 const camera = setup.camera;
 const renderer = setup.renderer;
@@ -518,6 +624,8 @@ const cam = SPACE.createOrbitControls(camera, renderer.domElement, {
 SPACE.bindCameraKeys(cam, { maxDistance: maxDistance, minDistance: 1.5 });
 // Buttons for turning and zooming, so dragging is never the only way to move
 // the view, and a recenter action once the view has wandered off the body.
+// Planets and the comet frame in the open sky between the panel and the rail.
+const frameView = createViewFraming(camera);
 const viewPad = SPACE.createViewPad(cam, {
   label: 'Camera controls', minDistance: 1.5, maxDistance: maxDistance, onRecenter: recenterView
 });
@@ -612,6 +720,7 @@ toggleScale.addEventListener('click', () => {
 // ─────────────────────────────────────────────────────────
 const bodiesEl = $('bodies');
 const labelLayer = document.createElement('div');
+labelLayer.className = 'label-layer';
 document.body.appendChild(labelLayer);
 const bodyButtons = {};
 const labels = {};
@@ -621,7 +730,7 @@ function addButton(info) {
   btn.type = 'button';
   btn.className = 'rail-btn'; btn.dataset.key = info.key;
   btn.setAttribute('aria-pressed', 'false');
-  btn.innerHTML = `<span class="rail-dot" style="background:${info.dot}; color:${info.dot}"></span><span>${info.name}</span><span class="num">${info.num}</span>`;
+  btn.innerHTML = `<span class="rail-dot" style="background:${info.dot}; color:${info.dot}"></span><span>${info.name}</span><span class="num" aria-hidden="true">${railBadge(info.key, info.num)}</span>`;
   btn.addEventListener('click', () => chooseBody(info.key));
   bodiesEl.appendChild(btn);
   bodyButtons[info.key] = btn;
@@ -640,7 +749,7 @@ const overviewBtn = document.createElement('button');
 overviewBtn.type = 'button';
 overviewBtn.className = 'rail-btn active'; overviewBtn.dataset.key = 'overview';
 overviewBtn.setAttribute('aria-pressed', 'true');
-overviewBtn.innerHTML = `<span class="rail-dot" style="background:#8893a8;color:#8893a8"></span><span>Whole family</span><span class="num">◎</span>`;
+overviewBtn.innerHTML = `<span class="rail-dot" style="background:#8893a8;color:#8893a8"></span><span>Whole family</span><span class="num" aria-hidden="true">00</span>`;
 overviewBtn.addEventListener('click', () => selectBody(null));
 bodiesEl.appendChild(overviewBtn);
 bodyButtons.overview = overviewBtn;
@@ -916,6 +1025,7 @@ function animate(now, frameDt) {
   previousFocusKey = focusKey;
 
   cam.update();
+  frameView(rawDt);
 
   // The Earth night map follows the actual local direction to the Sun, so
   // city lights can never appear on the illuminated hemisphere.
@@ -964,6 +1074,11 @@ const TOUR = [
   { key: null,      text: "That's the tour! Explore on your own, or try the <b>Quiz</b> to test what you spotted." }
 ];
 const tour = { active: false, i: 0, timer: null };
+// Next carries a thin chevron; Finish, the last step, does not.
+const NEXT_ICON = '<svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"/></svg>';
+function setStageNext(label) {
+  stageNext.innerHTML = '<span>' + label + '</span>' + (label === 'Finish' ? '' : NEXT_ICON);
+}
 
 function stopModes() {
   const quizWasActive = quiz.active;
@@ -981,7 +1096,7 @@ function showTourStep() {
   const step = TOUR[tour.i];
   stageText.innerHTML = step.text;
   selectBody(step.key, { history: 'replace' });
-  stageNext.textContent = (tour.i === TOUR.length - 1) ? 'Finish' : 'Next ›';
+  setStageNext(tour.i === TOUR.length - 1 ? 'Finish' : 'Next');
   scheduleTourAdvance();
 }
 // A hidden tab holds the current stop; showing it again restarts the 8 s.
@@ -1053,7 +1168,7 @@ function advanceQuiz() {
   if (quiz.timer) { clearTimeout(quiz.timer); quiz.timer = null; }
   quiz.idx++;
   if (quiz.idx >= QUIZ.length) {
-    stageText.innerHTML = `<span class="ok">🎉 All done!</span> You found <b>${quiz.score} of ${QUIZ.length}</b>. Want to go again? Tap <b>Quiz</b>.`;
+    stageText.innerHTML = `<span class="ok"><svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3.5v4M12 16.5v4M3.5 12h4M16.5 12h4M6 6l2.6 2.6M15.4 15.4 18 18M6 18l2.6-2.6M15.4 8.6 18 6"/></svg>All done!</span> You found <b>${quiz.score} of ${QUIZ.length}</b>. Want to go again? Tap <b>Quiz</b>.`;
     stageNext.style.display = 'none';
     quiz.active = false; btnQuiz.classList.remove('active');
     btnQuiz.setAttribute('aria-pressed', 'false');
@@ -1067,8 +1182,8 @@ function quizPick(key) {
   if (key === item.a) {
     // The facts panel re-renders with this world as the reward.
     quiz.answered = true; quiz.score++;
-    stageText.innerHTML = `<span class="ok">✔ Yes! That's <b>${nameOf(item.a)}</b>.</span> ${infoByKey(item.a).blurb}`;
-    stageNext.textContent = quiz.idx + 1 >= QUIZ.length ? 'Finish' : 'Next question ›';
+    stageText.innerHTML = `<span class="ok"><svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Yes! That's <b>${nameOf(item.a)}</b>.</span> ${infoByKey(item.a).blurb}`;
+    setStageNext(quiz.idx + 1 >= QUIZ.length ? 'Finish' : 'Next question');
     stageNext.style.display = '';
     quiz.timer = setTimeout(advanceQuiz, QUIZ_FEEDBACK_MS);
   } else {
@@ -1111,16 +1226,17 @@ SPACE.createFrameLoop(animate, { element: renderer.domElement });
 // Upgrade Saturn in the overview too, after the first frame. Its flattened
 // globe and observed rings must not stay placeholders until it is selected.
 WORLDS.find(w => w.key === 'saturn').loadDetail();
+}
 </script>
 <dialog class="page-guide" id="page-guide" aria-labelledby="guide-title" tabindex="-1">
   <div class="guide-bar">
     <span class="guide-kicker">Guide · kids, parents &amp; teachers</span>
     <button type="button" data-guide-print>Print</button>
-    <button type="button" data-guide-close aria-label="Close the guide">✕</button>
+    <button type="button" data-guide-close aria-label="Close the guide"><svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6.5 6.5l11 11"/><path d="M17.5 6.5l-11 11"/></svg></button>
   </div>
   <article class="guide">
     <h2 id="guide-title">The planets of the solar system: a guide for kids</h2>
-    <p class="guide-lede">Our solar system is the Sun and everything that travels around it: <strong>eight planets</strong>, their moons, dwarf planets like Pluto, and huge numbers of asteroids and comets. The Grand Tour lets you fly to each one.</p>
+    <p class="guide-lede">Our solar system is the Sun and everything that travels around it: <strong>eight planets</strong>, their moons, dwarf planets like Pluto, and huge numbers of asteroids and comets. Planets lets you fly to each one.</p>
 
     <h3>What are the eight planets, in order from the Sun?</h3>
     <ol>
@@ -1144,7 +1260,7 @@ WORLDS.find(w => w.key === 'saturn').loadDetail();
     <h3>What is a comet?</h3>
     <p>A comet is a chunk of ice and dust. When its orbit brings it near the Sun, some of the ice turns to gas and glows as a fuzzy cloud with long tails that point away from the Sun. Visit the <a href="#comet">Halley-like comet</a> in the tour.</p>
 
-    <h3>How to use the Grand Tour</h3>
+    <h3>How to use Planets</h3>
     <p>Tap any world, or choose it from the list, to see its facts. Press <strong>Tour</strong> for a guided trip, then <strong>Quiz</strong> to test what you spotted. <strong>Distance View</strong> spaces the orbits by each planet’s average distance from the Sun. To feel how far apart the planets really are, take the <a href="/scale-walk">Scale Walk</a>.</p>
 
     <section class="guide-teach" aria-labelledby="guide-teach-title">
@@ -1188,6 +1304,6 @@ WORLDS.find(w => w.key === 'saturn').loadDetail();
     </p>
   </article>
 </dialog>
-<script type="module" src="guide.js?v=20260927-1"></script>
+<script type="module" src="guide.js?v=20261201-2"></script>
 </body>
 </html>

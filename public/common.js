@@ -17,7 +17,7 @@ import {
   prefersReducedMotion,
   revealRailButton,
   setText
-} from './chrome.js?v=20261008-1';
+} from './chrome.js?v=20261201-2';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { FXAAPass } from 'three/addons/postprocessing/FXAAPass.js';
@@ -774,7 +774,7 @@ float fbm(vec3 p) {
   }
 
   function failWebGL(err) {
-    showSceneNotice('This device cannot run the 3D view. Try another browser, or turn on hardware acceleration.');
+    showSceneNotice('This device cannot run the 3D view. You can still read every explanation, fact and guide here.');
     if (err) console.error(err);
   }
 
@@ -1110,27 +1110,34 @@ float fbm(vec3 p) {
     pad.className = 'view-pad';
     pad.setAttribute('role', 'group');
     pad.setAttribute('aria-label', opts.label || 'View controls');
-    function button(className, glyph, label, action) {
+    const PAD_ICONS = {
+      left: '<path d="M14.5 6.5 9 12l5.5 5.5"/>',
+      right: '<path d="M9.5 6.5 15 12l-5.5 5.5"/>',
+      in: '<path d="M12 6.5v11M6.5 12h11"/>',
+      out: '<path d="M6.5 12h11"/>',
+      recenter: '<circle cx="12" cy="12" r="4.5"/><path d="M12 3.5v3M12 17.5v3M3.5 12h3M17.5 12h3"/>'
+    };
+    function button(className, iconKey, label, action) {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'view-pad-btn ' + className;
       btn.setAttribute('aria-label', label);
-      btn.innerHTML = '<span aria-hidden="true">' + glyph + '</span>';
+      btn.innerHTML = '<svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + PAD_ICONS[iconKey] + '</svg>';
       btn.addEventListener('click', action);
       pad.appendChild(btn);
       return btn;
     }
-    button('view-pad-left', '‹', 'Turn left', () => { cam.azimuthTarget += turn; });
-    button('view-pad-right', '›', 'Turn right', () => { cam.azimuthTarget -= turn; });
-    button('view-pad-in', '+', 'Zoom in', () => {
+    button('view-pad-left', 'left', 'Turn left', () => { cam.azimuthTarget += turn; });
+    button('view-pad-right', 'right', 'Turn right', () => { cam.azimuthTarget -= turn; });
+    button('view-pad-in', 'in', 'Zoom in', () => {
       cam.distanceTarget = clamp(cam.distanceTarget * zoomIn, minD, maxDFn());
     });
-    button('view-pad-out', '−', 'Zoom out', () => {
+    button('view-pad-out', 'out', 'Zoom out', () => {
       cam.distanceTarget = clamp(cam.distanceTarget / zoomIn, minD, maxDFn());
     });
     let recenter = null;
     if (opts.onRecenter) {
-      recenter = button('view-pad-recenter', '⌖', 'Recenter the view', opts.onRecenter);
+      recenter = button('view-pad-recenter', 'recenter', 'Recenter the view', opts.onRecenter);
       recenter.hidden = true;
     }
     (opts.parent || document.body).appendChild(pad);
@@ -1168,6 +1175,7 @@ float fbm(vec3 p) {
     ignoresSceneKeys,
     initMobileHints,
     initMobileInfoPanels,
+    initSceneAccessibility,
     prefersReducedMotion,
     projectToScreen,
     revealRailButton,

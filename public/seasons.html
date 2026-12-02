@@ -14,7 +14,7 @@
 }
 </script>
 <script type="module" src="scene-load-failure.js"></script>
-<script type="module" async src="chrome.js?v=20261008-1"></script>
+<script type="module" async src="chrome.js?v=20261201-2"></script>
 <link rel="modulepreload" href="vendor/three/three.module.min.js">
 <link rel="modulepreload" href="vendor/three/three.core.min.js">
 <meta name="theme-color" content="#050810">
@@ -35,26 +35,34 @@
 <meta name="twitter:image" content="https://tinyastronomer.com/assets/og-cover.png">
 <link rel="preload" href="assets/fonts/newsreader-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/fragment-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="common.css?v=20261018-1">
+<link rel="stylesheet" href="common.css?v=20261201-2">
 <style>
   .info-panel { --info-panel-top: 128px; width: 340px; }
   .info-title { font-size: 26px; line-height: 1.1; }
   .info-sub {
-    font-family: 'Fragment Mono', monospace; font-size: 10px; letter-spacing: 0.16em;
+    font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.16em;
     text-transform: uppercase; color: var(--accent-warm); margin: 14px 0 4px;
   }
-  .hemi-row { display: flex; gap: 10px; margin-top: 8px; }
+  .hemi-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
   .hemi {
-    flex: 1; border: 1px solid var(--line); border-radius: 2px; padding: 10px 12px;
-    font-size: 13px; color: var(--ink-dim);
+    min-width: 0; padding: 12px 14px 13px;
+    border: 1px solid var(--line); border-radius: var(--radius-card);
+    background: linear-gradient(180deg, rgba(180, 208, 255, 0.05), rgba(180, 208, 255, 0.015));
+    font-family: var(--font-ui); font-size: 13px; color: var(--ink-dim);
   }
   .hemi .h-label {
-    font-family: 'Fragment Mono', monospace; font-size: 8px; letter-spacing: 0.16em;
-    text-transform: uppercase; color: var(--ink-faint); display: block; margin-bottom: 4px;
+    display: block; margin-bottom: 6px;
+    font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.16em;
+    text-transform: uppercase; color: var(--ink-faint);
   }
-  .hemi .h-season { color: var(--ink); font-size: 15px; }
+  .hemi .h-season {
+    display: block; color: var(--ink);
+    font-family: var(--font-display); font-size: 21px; font-style: italic; line-height: 1.1;
+  }
   @media (max-width: 820px) {
     .info-title { font-size: 20px; }
+    .hemi { padding: 10px 12px; }
+    .hemi .h-season { font-size: 18px; }
   }
 </style>
 </head>
@@ -94,7 +102,7 @@
     <div class="hemi"><span class="h-label">Southern half</span><span class="h-season" id="south-season">—</span></div>
   </div>
   <div class="fact-callout">
-    <span class="fact-tag">✦ The big idea</span>
+    <span class="fact-tag"><svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9.5 18h5"/><path d="M10.5 21h3"/><path d="M12 3a6 6 0 0 0-3.7 10.7c.7.6 1.2 1.4 1.2 2.3h5c0-.9.5-1.7 1.2-2.3A6 6 0 0 0 12 3z"/></svg>The big idea</span>
     Seasons are <strong>not</strong> because Earth gets closer to the Sun. They happen because Earth is
     tilted, so each half leans toward the Sun for part of the year and away for the rest.
   </div>
@@ -108,7 +116,7 @@
       <span>Reviewed Aug 16, 2026</span>
     </p>
   </details>
-  <button type="button" class="guide-open" data-guide-open><span class="science-kind">Guide</span><span>For kids, parents &amp; teachers</span></button>
+  <button type="button" class="guide-open" data-guide-open><span class="science-kind">Guide</span><span>For kids, parents &amp; teachers</span><svg class="ui-icon guide-open-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></button>
 </aside>
 
 <div class="side-rail" id="picker" role="group" aria-label="Seasons"></div>
@@ -133,19 +141,101 @@
 
 <script type="module">
 import * as THREE from 'three';
-import { SPACE } from './common.bundle.js?v=20261121-3';
+import { SPACE } from './common.bundle.js?v=20261201-2';
+import { createViewFraming } from './chrome.js?v=20261201-2';
 import { SPACE_DATA } from './data.js';
 import { createEarthGeometry, EARTH_SHAPE, loadEarthTextureSet } from './earth-visuals.js?v=20260907-2';
 const clamp = SPACE.clamp;
 const DEG = THREE.MathUtils.degToRad;
+const TILT = DEG(SPACE_DATA.BODIES.earth.tiltDeg);
+SPACE.buildNav('seasons');
 
+const MARKERS = [
+  { deg: 0,   name: 'March equinox',    dot: '#8fd0a0' },
+  { deg: 90,  name: 'June solstice',    dot: '#f4c560' },
+  { deg: 180, name: 'Sept equinox',     dot: '#e8945a' },
+  { deg: 270, name: 'December solstice',dot: '#6ab0ff' }
+];
+const monthAt = t => ['March equinox','Apr','May','June solstice','Jul','Aug','September equinox','Oct','Nov','December solstice','Jan','Feb'][Math.floor((((t%360)+360)%360)/360*12)];
+const sTitle=document.getElementById('s-title'), sBody=document.getElementById('s-body');
+const northSeason=document.getElementById('north-season'), southSeason=document.getElementById('south-season');
+const metaMonth=document.getElementById('meta-month'), metaSub=document.getElementById('meta-sub');
+const slider=document.getElementById('year-slider');
+const picker=document.getElementById('picker');
+function seasonName(theta){ // northern hemisphere season
+  const t=((theta%360)+360)%360;
+  if (t<90) return 'Spring';
+  if (t<180) return 'Summer';
+  if (t<270) return 'Autumn';
+  return 'Winter';
+}
+const OPPOSITE = { Spring:'Autumn', Summer:'Winter', Autumn:'Spring', Winter:'Summer' };
+const BODY = {
+  Spring: 'The Sun is climbing back over the Northern Hemisphere. Days grow longer in the north, while the south moves toward autumn.',
+  Summer: 'The Northern Hemisphere leans toward the Sun. The Sun climbs higher in the sky, its energy is more concentrated, and daylight lasts longer. The Southern Hemisphere is having winter.',
+  Autumn: 'The Sun slips back toward the equator. Northern days shorten, while the south moves toward summer.',
+  Winter: 'The Northern Hemisphere leans away from the Sun. Sunlight arrives at a lower angle and daylight is shorter. The Southern Hemisphere is having summer.'
+};
+function renderSeasonInfo(theta) {
+  const n = seasonName(theta);
+  const monthName = monthAt(theta);
+  const subLat = Math.asin(Math.sin(TILT) * Math.sin(DEG(theta))) * 180 / Math.PI;
+  SPACE.setText(sTitle, 'Northern ' + n);
+  SPACE.setText(sBody, BODY[n]);
+  SPACE.setText(northSeason, n);
+  SPACE.setText(southSeason, OPPOSITE[n]);
+  SPACE.setText(metaMonth, monthName);
+  if (slider.__spaceMonth !== monthName) {
+    slider.__spaceMonth = monthName;
+    slider.setAttribute('aria-valuetext', monthName);
+  }
+  SPACE.setText(metaSub, Math.abs(subLat) < 1 ? 'Equator (0°)'
+    : (subLat > 0 ? '+' : '−') + Math.abs(subLat).toFixed(0) + '° (' + (subLat > 0 ? 'north' : 'south') + ')');
+  MARKERS.forEach(m => {
+    if (!m.btn) return;
+    const active = Math.abs(((theta - m.deg + 540) % 360) - 180) < 8;
+    if (m.__wasActive !== active) {
+      m.__wasActive = active;
+      m.btn.classList.toggle('active', active);
+      m.btn.setAttribute('aria-pressed', String(active));
+      if (active) SPACE.revealRailButton(m.btn);
+    }
+  });
+}
+
+let onResizeScene = () => {};
 const setup = SPACE.createScene({
   canvasLabel: '3D model of Earth orbiting the Sun through the seasons. Focus it and use the arrow keys to rotate, plus and minus to zoom.',
   canvasDescriptionId: 'scene-description',
   far: 3000,
-  onResize: refitCamera
+  onResize: () => onResizeScene()
 });
-if (!setup) throw new Error('WebGL unavailable');
+if (!setup) {
+  document.documentElement.classList.add('no-webgl');
+  for (const id of ['play-btn', 'toggle-axis', 'toggle-rays']) {
+    const ctrl = document.getElementById(id);
+    if (ctrl) ctrl.disabled = true;
+  }
+  const fallbackA11y = SPACE.initSceneAccessibility();
+  function setStaticTheta(theta, announce = false) {
+    slider.value = theta;
+    renderSeasonInfo(theta);
+    if (announce) {
+      const northern = seasonName(theta);
+      fallbackA11y.announce(`${monthAt(theta)} selected. Northern Hemisphere: ${northern}. Southern Hemisphere: ${OPPOSITE[northern]}.`);
+    }
+  }
+  MARKERS.forEach(m => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'rail-btn';
+    b.setAttribute('aria-pressed', 'false');
+    b.innerHTML = `<span class="rail-dot" style="background:${m.dot};color:${m.dot}"></span><span>${m.name}</span>`;
+    b.onclick = () => setStaticTheta(m.deg, true);
+    picker.appendChild(b); m.btn = b;
+  });
+  slider.oninput = () => setStaticTheta(parseFloat(slider.value));
+  slider.onchange = () => setStaticTheta(parseFloat(slider.value), true);
+  renderSeasonInfo(0);
+} else {
 const scene = setup.scene;
 const camera = setup.camera;
 const renderer = setup.renderer;
@@ -157,7 +247,7 @@ scene.add(starfield.points);
 const starU = starfield.uniforms;
 
 // Sun at centre
-const ORBIT_R = 9, EARTH_R = 0.85, TILT = DEG(SPACE_DATA.BODIES.earth.tiltDeg);
+const ORBIT_R = 9, EARTH_R = 0.85;
 const SUN = SPACE.createSun(1.7);
 scene.add(SUN.group);
 const sunLight = new THREE.PointLight(0xfff2e0, 2.4 * Math.PI, 0, 0);
@@ -210,13 +300,7 @@ for (let i=0;i<7;i++){
 }
 
 // season markers around the orbit
-const MARKERS = [
-  { deg: 0,   name: 'March equinox',    dot: '#8fd0a0' },
-  { deg: 90,  name: 'June solstice',    dot: '#f4c560' },
-  { deg: 180, name: 'Sept equinox',     dot: '#e8945a' },
-  { deg: 270, name: 'December solstice',dot: '#6ab0ff' }
-];
-const labelLayer = document.createElement('div'); document.body.appendChild(labelLayer);
+const labelLayer = document.createElement('div'); labelLayer.className = 'label-layer'; document.body.appendChild(labelLayer);
 MARKERS.forEach(m => {
   const a = DEG(m.deg);
   const dot = new THREE.Mesh(new THREE.SphereGeometry(0.12,16,16),
@@ -235,10 +319,13 @@ function refitCamera() {
   fittedCameraDistance = cameraFitDistance();
   if (wasFitted) cam.distance = cam.distanceTarget = fittedCameraDistance;
 }
+onResizeScene = refitCamera;
 const cam = SPACE.createOrbitControls(camera, renderer.domElement, {
   azimuth: 0.6, elevation: 0.7, distance: fittedCameraDistance, minDistance: 6, maxDistance: 60, damping: 0.1
 });
 SPACE.bindCameraKeys(cam, { maxDistance: 60, minDistance: 6 });
+// Earth's whole orbit sits in the open sky between the panel and the rail.
+const frameView = createViewFraming(camera);
 
 // ── state / UI ──
 const state = {
@@ -249,7 +336,6 @@ const state = {
   showRays: true
 };
 const playBtn=document.getElementById('play-btn'), playIcon=document.getElementById('play-icon');
-const slider=document.getElementById('year-slider');
 const updatePlayButton = SPACE.wirePlayPause(playBtn, playIcon, state);
 slider.oninput=()=>setTheta(parseFloat(slider.value));
 slider.onchange=()=>setTheta(parseFloat(slider.value), true);
@@ -265,7 +351,6 @@ document.getElementById('toggle-rays').onclick=function(){
 };
 updatePlayButton();
 
-const picker=document.getElementById('picker');
 MARKERS.forEach(m=>{
   const b=document.createElement('button'); b.type='button'; b.className='rail-btn';
   b.setAttribute('aria-pressed','false');
@@ -274,25 +359,6 @@ MARKERS.forEach(m=>{
   picker.appendChild(b); m.btn=b;
 });
 
-const monthAt = t => ['March equinox','Apr','May','June solstice','Jul','Aug','September equinox','Oct','Nov','December solstice','Jan','Feb'][Math.floor(((t%360)/360)*12)];
-const sTitle=document.getElementById('s-title'), sBody=document.getElementById('s-body');
-const northSeason=document.getElementById('north-season'), southSeason=document.getElementById('south-season');
-const metaMonth=document.getElementById('meta-month'), metaSub=document.getElementById('meta-sub');
-
-function seasonName(theta){ // northern hemisphere season
-  const t=((theta%360)+360)%360;
-  if (t<90) return 'Spring';
-  if (t<180) return 'Summer';
-  if (t<270) return 'Autumn';
-  return 'Winter';
-}
-const OPPOSITE = { Spring:'Autumn', Summer:'Winter', Autumn:'Spring', Winter:'Summer' };
-const BODY = {
-  Spring: 'The Sun is climbing back over the Northern Hemisphere. Days grow longer in the north, while the south moves toward autumn.',
-  Summer: 'The Northern Hemisphere leans toward the Sun. The Sun climbs higher in the sky, its energy is more concentrated, and daylight lasts longer. The Southern Hemisphere is having winter.',
-  Autumn: 'The Sun slips back toward the equator. Northern days shorten, while the south moves toward summer.',
-  Winter: 'The Northern Hemisphere leans away from the Sun. Sunlight arrives at a lower angle and daylight is shorter. The Southern Hemisphere is having summer.'
-};
 function setTheta(theta, announce = false) {
   state.theta = theta;
   slider.value = theta;
@@ -337,11 +403,9 @@ function animate(now, rawDt){
     pos.needsUpdate = true;
   });
 
-  // sub-solar latitude = arcsin(sin23.4 * sinθ)
-  const subLat = Math.asin(Math.sin(TILT)*Math.sin(a)) * 180/Math.PI;
-
   // Keep a stable, Sun-centred reference frame so only Earth moves around the orbit.
   cam.update();
+  frameView(rawDt);
 
   SUN.uniforms.uOutputScale.value = setup.bloomPass && setup.bloomPass.enabled ? Math.PI : 1;
   SUN.uniforms.uTime.value = motionTime;
@@ -354,40 +418,19 @@ function animate(now, rawDt){
   });
 
   // info — DOM writes only fire when the value actually changes
-  const n=seasonName(state.theta);
-  const monthName = monthAt(state.theta);
-  SPACE.setText(sTitle, 'Northern '+n);
-  SPACE.setText(sBody, BODY[n]);
-  SPACE.setText(northSeason, n);
-  SPACE.setText(southSeason, OPPOSITE[n]);
-  SPACE.setText(metaMonth, monthName);
-  if (slider.__spaceMonth !== monthName) {
-    slider.__spaceMonth = monthName;
-    slider.setAttribute('aria-valuetext', monthName);
-  }
-  SPACE.setText(metaSub, Math.abs(subLat)<1 ? 'Equator (0°)'
-    : (subLat>0?'+':'−') + Math.abs(subLat).toFixed(0) + '° (' + (subLat>0?'north':'south') + ')');
-  MARKERS.forEach(m=>{
-    const active=Math.abs(((state.theta-m.deg+540)%360)-180)<8;
-    if (m.__wasActive !== active) {
-      m.__wasActive = active;
-      m.btn.classList.toggle('active',active);
-      m.btn.setAttribute('aria-pressed',String(active));
-      if (active) SPACE.revealRailButton(m.btn);
-    }
-  });
+  renderSeasonInfo(state.theta);
 
   setup.render();
 }
 SPACE.createLoader(loadingManager);
 SPACE.createFrameLoop(animate, { element: renderer.domElement });
-SPACE.buildNav('seasons');
+}
 </script>
 <dialog class="page-guide" id="page-guide" aria-labelledby="guide-title" tabindex="-1">
   <div class="guide-bar">
     <span class="guide-kicker">Guide · kids, parents &amp; teachers</span>
     <button type="button" data-guide-print>Print</button>
-    <button type="button" data-guide-close aria-label="Close the guide">✕</button>
+    <button type="button" data-guide-close aria-label="Close the guide"><svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6.5 6.5l11 11"/><path d="M17.5 6.5l-11 11"/></svg></button>
   </div>
   <article class="guide">
     <h2 id="guide-title">Why do we have seasons?</h2>
@@ -456,6 +499,6 @@ SPACE.buildNav('seasons');
     </p>
   </article>
 </dialog>
-<script type="module" src="guide.js?v=20260927-1"></script>
+<script type="module" src="guide.js?v=20261201-2"></script>
 </body>
 </html>

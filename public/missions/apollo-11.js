@@ -17,15 +17,15 @@
    flight is trajectory.json, rebuilt from NASA's published record; the
    ground is terrain.bin, tranquility.jpg and base.jpg (Lunar Reconnaissance
    Orbiter). */
-import { SPACE } from '/common.bundle.js?v=20261121-3';
+import { SPACE } from '/common.bundle.js?v=20261201-2';
 import { clockTime, formatDate, lerp, sampleRows, smooth } from '/mission-orbits.js?v=20261121-2';
-import { createMissionKit } from '/mission-scene.js?v=20261127-1';
-import { mountMissionSound } from '/mission-audio.js?v=20261127-1';
-import { createPartPicker } from '/mission-story.js?v=20261127-1';
+import { createMissionKit } from '/mission-scene.js?v=20261201-2';
+import { mountMissionSound } from '/mission-audio.js?v=20261201-2';
+import { createPartPicker } from '/mission-story.js?v=20261201-2';
 import {
   EARTH_RADIUS_KM, FARTHEST_WALK_M, FINAL_SECONDS, LEFT_BEHIND, LIVE_KM_STEP, MOON_RADIUS_KM, PARTS, PLACES, RECORDINGS, TERRAIN,
   createFlight, groundAt, terrainGrids,
-} from '/missions/apollo-11-mission.js?v=20261130-4';
+} from '/missions/apollo-11-mission.js?v=20261201-2';
 
 const ASSETS = '/assets/missions/apollo-11/';
 const $ = (id) => document.getElementById(id);

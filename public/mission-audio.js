@@ -24,7 +24,7 @@
      .clip-box                     in each chapter with recordings, holding
        .parts                        the group their buttons go in, and
        .hello-out                    the line that says what is playing */
-import { theStory } from './mission-story.js?v=20261127-1';
+import { theStory } from './mission-story.js?v=20261201-2';
 
 export const SOUND_KEY = 'ta-sound';
 const CLIP_GAIN = 0.8;

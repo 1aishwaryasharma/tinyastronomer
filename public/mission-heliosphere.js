@@ -8,7 +8,7 @@
 
    `shockPoint` and `pausePoint` are scene positions, in AU from the Sun, of
    the termination shock and heliopause crossings. */
-import { SPACE } from './common.bundle.js?v=20261121-3';
+import { SPACE } from './common.bundle.js?v=20261201-2';
 
 export function buildHeliosphere(kit, parent, shockPoint, pausePoint) {
   const { THREE } = kit;

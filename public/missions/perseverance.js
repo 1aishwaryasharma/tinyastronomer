@@ -14,12 +14,12 @@
    pose. The flight comes from trajectory.json (JPL Horizons), and so do the
    drive and the flights (NASA's map of them); the ground is terrain.bin and
    jezero.jpg (USGS). */
-import { SPACE } from '/common.bundle.js?v=20261121-3';
+import { SPACE } from '/common.bundle.js?v=20261201-2';
 import { AU_KM, clockTime, formatDate, lerp, smooth } from '/mission-orbits.js?v=20261121-2';
-import { createMissionKit } from '/mission-scene.js?v=20261127-1';
-import { mountMissionSound } from '/mission-audio.js?v=20261127-1';
-import { createPartPicker } from '/mission-story.js?v=20261127-1';
-import { LANDMARKS, MARS, PARTS, PLACES, RECORDINGS, TERRAIN, createFlight, groundAt, marsSurface } from '/missions/perseverance-mission.js?v=20261130-4';
+import { createMissionKit } from '/mission-scene.js?v=20261201-2';
+import { mountMissionSound } from '/mission-audio.js?v=20261201-2';
+import { createPartPicker } from '/mission-story.js?v=20261201-2';
+import { LANDMARKS, MARS, PARTS, PLACES, RECORDINGS, TERRAIN, createFlight, groundAt, marsSurface } from '/missions/perseverance-mission.js?v=20261201-2';
 
 const ASSETS = '/assets/missions/perseverance/';
 const $ = (id) => document.getElementById(id);

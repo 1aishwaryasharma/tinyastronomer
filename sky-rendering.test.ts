@@ -12,16 +12,17 @@ function rgba(color: string) {
   return values.length === 3 ? [...values, 1] : values;
 }
 
-function scene(altitude: number, width = 402, bodies = []) {
+function scene(altitude: number, width = 402, bodies = [], opts: { projector?: boolean } = {}) {
   // Sample the background's 70% stop, away from stars, labels, and Sun glow.
   // Track premultiplied RGB to exercise source-over accumulation across frames.
   let pixel = [0, 0, 0];
   let glowAlpha = 0;
-  const labels: { name: string; x: number; y: number }[] = [];
+  const labels: { name: string; x: number; y: number; font: string }[] = [];
   function gradient(kind: string) {
     return { kind, stops: new Map<number, string>(), addColorStop(at: number, color: string) { this.stops.set(at, color); } };
   }
   const ctx = new Proxy({
+    font: '',
     fillStyle: gradient('background'),
     createLinearGradient: () => gradient('background'),
     createRadialGradient: () => gradient('glow'),
@@ -34,10 +35,11 @@ function scene(altitude: number, width = 402, bodies = []) {
       } else if (paint.kind === 'glow') glowAlpha = rgba(paint.stops.get(0)!)[3];
     },
     measureText: () => ({ width: 60 }),
-    fillText(name: string, x: number, y: number) { labels.push({ name, x, y }); },
+    fillText(name: string, x: number, y: number) { labels.push({ name, x, y, font: this.font }); },
   }, { get: (target, key) => key in target ? Reflect.get(target, key) : () => {} });
   const draw = runInNewContext(renderer + '; drawHorizon', {
     ctx, width, height: 714, HORIZON_GUTTER: 56, layoutSkyLabels,
+    document: { documentElement: { classList: { contains: (cls: string) => Boolean(opts.projector && cls === 'is-projector-mode') } } },
     currentHorizonPositions: [{ key: 'sun', name: 'Sun', dot: '#f4c560', azimuth: 280, altitude }, ...bodies],
     stars: [], currentStars: [], featuredStars: [], highlightedBody: null,
     clamp: (value: number, min: number, max: number) => Math.max(min, Math.min(max, value)),
@@ -76,4 +78,14 @@ test('twilight background and Sun glow fade continuously into night', () => {
   const sunset = scene(0).frame();
   expect(sunset.glowAlpha).toBeGreaterThan(0.5);
   expect(sunset.pixel.every((value, i) => value > night.pixel[i])).toBe(true);
+});
+
+test('projector mode enlarges Sky Tonight canvas labels for the back row', () => {
+  const bodies = [{ key: 'moon', name: 'Moon', dot: '#fff', azimuth: 90, altitude: 20 }];
+  const normal = scene(-20, 1280, bodies).frame().labels;
+  const projector = scene(-20, 1280, bodies, { projector: true }).frame().labels;
+  const px = (font: string) => parseInt(font, 10);
+  expect(px(projector.find(l => l.name === 'S')!.font)).toBeGreaterThan(px(normal.find(l => l.name === 'S')!.font));
+  expect(px(projector.find(l => l.name === '30°')!.font)).toBeGreaterThan(px(normal.find(l => l.name === '30°')!.font));
+  expect(px(projector.find(l => l.name === 'Moon')!.font)).toBeGreaterThan(px(normal.find(l => l.name === 'Moon')!.font));
 });

@@ -4,7 +4,7 @@ wait "text" "Choose an observation" 20000
 gesture "fling" "up" 195 640 280
 wait "label=\"Missions\"" 10000
 press "role=\"link\" label=\"Missions\" || label=\"Missions\""
-wait "text" "Spacecraft & Missions" 20000
+wait "text" "Space Missions & Spacecraft" 20000
 wait "label=\"Missions, banner\"" 10000
 
 close

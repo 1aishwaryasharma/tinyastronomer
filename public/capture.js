@@ -123,6 +123,9 @@ function snapshotLiveSurface(setup, windowLike) {
     width: windowLike.innerWidth,
     height: windowLike.innerHeight,
     cameraAspect: setup.camera.aspect,
+    // The live scene may slide its subject clear of the desktop panel; a
+    // wallpaper has no panel, so the capture pass frames the whole canvas.
+    view: setup.camera.view && setup.camera.view.enabled ? { ...setup.camera.view } : null,
     drawingWidth: canvas.width,
     drawingHeight: canvas.height,
     canvasStyleWidth: canvas.style.width,
@@ -141,6 +144,10 @@ export function restoreLiveSurface(setup, snap) {
   if (snap.canvasStyleWidth) renderer.domElement.style.width = snap.canvasStyleWidth;
   if (snap.canvasStyleHeight) renderer.domElement.style.height = snap.canvasStyleHeight;
   camera.aspect = snap.cameraAspect;
+  if (snap.view) {
+    const v = snap.view;
+    camera.setViewOffset(v.fullWidth, v.fullHeight, v.offsetX, v.offsetY, v.width, v.height);
+  }
   camera.updateProjectionMatrix();
   if (composer) {
     composer.setSize(snap.width, snap.height);
@@ -155,6 +162,7 @@ function renderCapturePass(setup, size, opts, documentLike) {
   renderer.setPixelRatio(1);
   renderer.setSize(size.width, size.height, false);
   camera.aspect = size.width / size.height;
+  if (camera.view && camera.view.enabled) camera.clearViewOffset();
   camera.updateProjectionMatrix();
   if (composer) {
     composer.setPixelRatio(1);

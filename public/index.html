@@ -39,16 +39,21 @@
   "url": "https://tinyastronomer.com/"
 }
 </script>
-<link rel="stylesheet" href="tokens.css?v=20260904-1">
+<link rel="stylesheet" href="tokens.css?v=20261201-2">
 <link rel="preload" href="assets/fonts/newsreader-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/fragment-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="common.css?v=20261018-1">
-<link rel="stylesheet" href="home.css?v=20261008-4">
+<link rel="stylesheet" href="common.css?v=20261201-2">
+<link rel="stylesheet" href="home.css?v=20261201-2">
 <style>
   /* Shared design tokens & component styles live in common.css.
      Only page-specific rules for the light study remain here. */
   .info-panel { --info-panel-top: 168px; }
   .info-panel .fact-callout .fact-tag { color: var(--accent-warm); }
+  .info-panel .fact-callout#info-fact {
+    padding: 13px 14px; border: 1px solid rgba(232, 146, 72, 0.24); border-radius: var(--radius-control);
+    background: rgba(232, 146, 72, 0.05);
+  }
+  #save-view-btn { border-radius: var(--radius-pill); padding: 7px 14px 7px 11px; }
   @media (max-width: 1024px) {
     .info-panel { --info-panel-top: 132px; }
   }
@@ -57,6 +62,7 @@
   .preset-btn .num { margin-left: 0; }
 
   /* ──── Tooltip label colour variants (base .label-3d is in common.css) ──── */
+  .label-3d { background: rgba(4, 7, 14, 0.78); }
   .label-3d.sun { color: var(--accent); border-color: rgba(244, 197, 96, 0.3); }
   .label-3d.earth { color: var(--accent-cool); border-color: rgba(106, 176, 255, 0.3); }
   .label-3d.moon { color: #c9c5b8; border-color: rgba(201, 197, 184, 0.3); }
@@ -91,6 +97,7 @@
       <span class="observatory-mark" aria-hidden="true"></span>
       tinyastronomer
     </a>
+    <a class="observatory-teach" href="#guide" id="home-guide" data-guide-open aria-label="Guide for kids, parents and teachers"><svg class="observatory-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 5.6c2.6-1 5.6-.8 9 1.2 3.4-2 6.4-2.2 9-1.2v13c-2.6-1-5.6-.8-9 1.2-3.4-2-6.4-2.2-9-1.2z"/><path d="M12 6.8v13.2"/></svg><span>Guide</span></a>
   </header>
 
   <div class="observatory-map">
@@ -98,7 +105,8 @@
       <h1 id="launch-title">A small observatory for kids exploring the solar system.</h1>
       <p class="observatory-lede">Turn the model. Pause time. Watch day and night, Moon phases, tides, eclipses, and more unfold.</p>
       <div class="observatory-actions">
-        <a class="observatory-cta" href="#light-study" id="launch-start" data-launch-study>Start exploring <span aria-hidden="true">→</span></a>
+        <a class="observatory-cta" href="#light-study" id="launch-start" data-launch-study><span>Start exploring</span><svg class="observatory-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></a>
+        <a class="observatory-quick" href="/sky-tonight" id="launch-quick-sky"><svg class="observatory-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19.5 14.6A7.8 7.8 0 0 1 9.4 4.5a7.8 7.8 0 1 0 10.1 10.1z"/><path d="M17 3.5v3M15.5 5h3"/></svg><span>Tonight&rsquo;s sky</span></a>
       </div>
     </section>
 
@@ -113,49 +121,51 @@
         <li>
           <a href="#light-study" id="launch-light-study" data-launch-study>
             <span class="study-number">01</span>
-            <span class="study-name"><strong>Light Study</strong><small>Sun · Earth · Moon</small></span>
-            <span class="study-arrow" aria-hidden="true">→</span>
+            <span class="study-name"><strong>Earth &amp; Moon</strong><small>Day, night, phases, tides &amp; eclipses</small></span>
+            <svg class="study-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
           </a>
         </li>
         <li>
           <a href="/seasons" id="launch-seasons">
             <span class="study-number">02</span>
-            <span class="study-name"><strong>Seasons</strong><small>Tilt · sunlight · year</small></span>
-            <span class="study-arrow" aria-hidden="true">→</span>
+            <span class="study-name"><strong>Seasons</strong><small>Why Earth&rsquo;s tilt makes summer &amp; winter</small></span>
+            <svg class="study-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
           </a>
         </li>
         <li>
           <a href="/solar-system" id="launch-grand-tour">
             <span class="study-number">03</span>
-            <span class="study-name"><strong>Grand Tour</strong><small>Planets · moons · belts</small></span>
-            <span class="study-arrow" aria-hidden="true">→</span>
+            <span class="study-name"><strong>Planets</strong><small>Fly to 8 worlds, moons &amp; belts</small></span>
+            <svg class="study-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
           </a>
         </li>
         <li>
           <a href="/scale-walk" id="launch-scale-walk">
             <span class="study-number">04</span>
-            <span class="study-name"><strong>Scale Walk</strong><small>Distance · size · analogy</small></span>
-            <span class="study-arrow" aria-hidden="true">→</span>
+            <span class="study-name"><strong>Scale Walk</strong><small>If the Sun were a basketball</small></span>
+            <svg class="study-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
           </a>
         </li>
         <li>
           <a href="/missions" id="launch-missions">
             <span class="study-number">05</span>
-            <span class="study-name"><strong>Missions</strong><small>Spacecraft · routes · discoveries</small></span>
-            <span class="study-arrow" aria-hidden="true">→</span>
+            <span class="study-name"><strong>Missions</strong><small>9 real spacecraft, paths &amp; NASA audio</small></span>
+            <svg class="study-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
           </a>
         </li>
         <li>
           <a href="/sky-tonight" id="launch-sky-tonight">
             <span class="study-number">06</span>
-            <span class="study-name"><strong>Sky Tonight</strong><small>Planets · Moon · where to look</small></span>
-            <span class="study-arrow" aria-hidden="true">→</span>
+            <span class="study-name"><strong>Sky Tonight</strong><small>Find planets &amp; stars outside tonight</small></span>
+            <svg class="study-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
           </a>
         </li>
       </ol>
     </nav>
-    <a class="observatory-guide" href="/missions#deep-dives" id="launch-deep-dives">New · Fly with Voyager 1 &amp; 2, Cassini &amp; Webb <span aria-hidden="true">→</span></a>
-    <a class="observatory-guide" href="#guide" id="home-guide" data-guide-open>Guide for parents &amp; teachers <span aria-hidden="true">→</span></a>
+    <a class="observatory-feature" href="/missions#deep-dives" id="launch-deep-dives">
+      <span class="feature-text"><span class="feature-kicker">All 9 real missions</span><span class="feature-line">Apollo 11 to James Webb</span></span>
+      <svg class="feature-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
+    </a>
     </div>
 
     <p class="observatory-credit-note">Free, ad-free astronomy for curious kids.</p>
@@ -201,7 +211,7 @@
   </div>
 </noscript>
 
-<header class="header" id="light-study-header" aria-label="Light Study controls">
+<header class="header" id="light-study-header" aria-label="Earth &amp; Moon controls">
   <div>
     <a class="brand" href="/" aria-label="tinyastronomer — back to the first stop"><span class="brand-mark" aria-hidden="true"></span>tiny<span class="brand-name">astronomer</span></a>
     <h1 class="title">Sun, Earth &amp; Moon</h1>
@@ -221,7 +231,7 @@
     the surface, giving every place its turn in the light.
   </p>
   <div class="fact-callout" id="info-fact">
-    <span class="fact-tag">✦ Did you know?</span>
+    <span class="fact-tag"><svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3.5v4M12 16.5v4M3.5 12h4M16.5 12h4M6 6l2.6 2.6M15.4 15.4 18 18M6 18l2.6-2.6M15.4 8.6 18 6"/></svg>Did you know?</span>
     <span id="info-fact-text"></span>
   </div>
   <details class="science-note">
@@ -286,7 +296,7 @@
   </div>
   <div class="divider"></div>
   <button type="button" class="toggle-btn" id="save-view-btn" aria-label="Save this view as a wallpaper image">
-    <svg viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M2 3.2C2 2.5 2.5 2 3.2 2h.9l.4-.8C4.6 1 4.8.9 5 .9h2c.2 0 .4.1.5.3l.4.8h.9c.7 0 1.2.5 1.2 1.2v5.6c0 .7-.5 1.2-1.2 1.2H3.2C2.5 10 2 9.5 2 8.8zM6 8.2A2 2 0 1 0 6 4.2a2 2 0 0 0 0 4z"/></svg>
+    <svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2.2l1.4-2h5.8l1.4 2h2.2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="13" r="3.4"/></svg>
     Save view
   </button>
 </div>
@@ -295,9 +305,11 @@
   <span class="key">Drag</span> or <span class="key">Arrows</span> to rotate · <span class="key">Scroll</span> or <span class="key">+ −</span> to zoom
 </div>
 
-<div class="label-3d sun" id="label-sun" aria-hidden="true">Sun</div>
-<div class="label-3d earth" id="label-earth" aria-hidden="true">Earth</div>
-<div class="label-3d moon" id="label-moon" aria-hidden="true">Moon</div>
+<div class="label-layer" aria-hidden="true">
+  <div class="label-3d sun" id="label-sun">Sun</div>
+  <div class="label-3d earth" id="label-earth">Earth</div>
+  <div class="label-3d moon" id="label-moon">Moon</div>
+</div>
 
 
 <script type="module" src="home-launch.js?v=20260927-1"></script>
@@ -307,15 +319,86 @@ async function startLightStudy() {
   if (sceneStarted) return;
   sceneStarted = true;
   try {
-const [THREE, { SPACE }, { bindSaveViewControl }, { SPACE_DATA }, earthVisuals] = await Promise.all([
+const [THREE, { SPACE }, { bindSaveViewControl }, { SPACE_DATA }, earthVisuals, { createViewFraming }] = await Promise.all([
   import('three'),
-  import('./common.bundle.js?v=20261121-3'),
-  import('./capture.js?v=20260825-1'),
+  import('./common.bundle.js?v=20261201-2'),
+  import('./capture.js?v=20261201-2'),
   import('./data.js'),
-  import('./earth-visuals.js?v=20260907-2')
+  import('./earth-visuals.js?v=20260907-2'),
+  import('./chrome.js?v=20261201-2')
 ]);
 const { createEarthGeometry, createEarthClouds, createEarthAtmosphere, EARTH_SHAPE, loadEarthTextureSet,
   prefersCompactTextures, MOON_TEXTURE_PATHS, COMPACT_MOON_TEXTURE_PATHS } = earthVisuals;
+
+// Build navigation and wire explanations/facts independently of WebGL so a
+// browser without 3D can still explore every observation and open the guide.
+SPACE.buildNav('light');
+const presetEls    = document.querySelectorAll('.preset-btn');
+const infoLabel    = document.getElementById('info-label');
+const infoTitle    = document.getElementById('info-title');
+const infoBody     = document.getElementById('info-body');
+const infoFactText = document.getElementById('info-fact-text');
+const presetCopy = {
+  free: {
+    label: '— Observation —',
+    title: 'A world half-lit',
+    body: '<strong>The Sun</strong> illuminates roughly half of <strong>Earth</strong> at once, while twilight softens the day–night boundary. This is an Earth-centered reference view: Earth stays in the middle while the Sun traces its apparent yearly path. Earth\'s tilt and the day, month, and year timing ratios are represented; body sizes and distances use separate display scales.',
+    fact: 'The Sun\'s volume is about 1.3 million Earth volumes. Here it is drawn much smaller relative to Earth, but larger relative to the compressed Earth–Sun gap, so all three bodies remain visible.'
+  },
+  daynight: {
+    label: '— Phenomenon 01 —',
+    title: 'Day & Night',
+    body: 'Notice how half of Earth faces the Sun while the other half is in <strong>night</strong> — watch the city lights appear as each continent rotates into darkness. Earth completes one <strong>mean solar day</strong> in about 24 hours; relative to the stars, it rotates in about 23 hours 56 minutes. Its <strong>23.4° axial tilt</strong> changes day length through the seasons.',
+    fact: 'Because Earth rotates eastward, sunrise and daytime sweep westward across a map from one longitude to the next.'
+  },
+  phases: {
+    label: '— Phenomenon 02 —',
+    title: 'Lunar Phases',
+    body: 'The Moon doesn\'t make its own light — it reflects sunlight. Half is always lit, but we see different fractions as it moves. The Moon orbits relative to the stars in <strong>27.3 days</strong>; because Earth also travels around the Sun, the phase cycle takes <strong>29.5 days</strong>.',
+    fact: 'The Moon rotates once per orbit, keeping nearly the same face toward Earth. Small real wobbles called libration are omitted here.'
+  },
+  tides: {
+    label: '— Phenomenon 03 —',
+    title: 'Ocean Tides',
+    body: 'The <strong>Moon\'s gravity</strong> pulls differently across Earth, helping create <strong>two broad tidal bulges</strong> in this simple model. Most coasts experience about two high and two low tides each lunar day, but some have only one pair and many have unequal tides. When the Sun and Moon line up, their effects combine into stronger <strong>spring tides</strong>; near quarter moon they partly offset one another, producing weaker <strong>neap tides</strong>.',
+    fact: 'The bulges here are hugely exaggerated. Real tides are long waves reshaped by continents, ocean depth, coastlines, and Earth\'s rotation, so local tide times and heights need observations and detailed forecasts.'
+  },
+  solar: {
+    label: '— Phenomenon 04 —',
+    title: 'Solar Eclipse',
+    body: 'When the <strong>Moon passes between the Sun and Earth</strong>, its penumbra can produce a partial <strong>solar eclipse</strong>, while its umbra can produce a total eclipse. It happens at new moon, but only when the Moon\'s tilted orbit aligns precisely with the Sun–Earth line. This compressed model shows alignment, not a real eclipse path, width, duration, or local view.',
+    fact: 'The Moon\'s shadow can sweep across Earth faster than 2,000 km/h — much faster than a passenger airliner.'
+  },
+  lunar: {
+    label: '— Phenomenon 05 —',
+    title: 'Lunar Eclipse',
+    body: 'When the <strong>Earth passes between the Sun and Moon</strong>, Earth\'s shadow falls onto the Moon. The full moon dims dramatically and can take on an orange or red tone from sunlight filtered and bent through Earth\'s atmosphere. This is a <strong>lunar eclipse</strong>, visible from the broad part of Earth\'s night side where the Moon is above the horizon.',
+    fact: 'Sunlight filtered and bent through Earth\'s atmosphere can colour the Moon orange or red. Its exact colour and brightness vary from one eclipse to another.'
+  },
+  aurora: {
+    label: '— Phenomenon 06 —',
+    title: 'Polar Lights',
+    body: 'A <strong>solar flare</strong> can erupt alongside a <strong>coronal mass ejection</strong> (CME), which hurls magnetized plasma into space. An Earth-directed disturbance with a favourable magnetic orientation can transfer energy into our <strong>magnetic field</strong>. Charged particles are guided toward the poles and energize oxygen and nitrogen high in the atmosphere: oxygen commonly glows green or red, while nitrogen can glow blue or pink.',
+    fact: 'This trip is compressed for the model. A fast Earth-directed CME can arrive in less than a day; slower ones may take several days. Auroral ovals circle the magnetic poles, and their glow is easiest to see on Earth\'s night side.'
+  }
+};
+function renderPresetInfo(name, announcer = null) {
+  for (const el of presetEls) {
+    const active = el.dataset.preset === name;
+    el.classList.toggle('active', active);
+    el.setAttribute('aria-pressed', String(active));
+    if (active) SPACE.revealRailButton(el);
+  }
+  const p = presetCopy[name];
+  if (!p) return null;
+  infoLabel.textContent = p.label;
+  infoTitle.textContent = p.title;
+  infoBody.innerHTML = p.body;
+  infoFactText.textContent = p.fact;
+  if (announcer) announcer.announce(`${p.title} selected. ${infoBody.textContent}`);
+  return p;
+}
+renderPresetInfo('free');
 
 // ─────────────────────────────────────────────────────────
 // 1. SCENE SETUP
@@ -330,7 +413,18 @@ const setup = SPACE.createScene({
   shadowMapType: THREE.BasicShadowMap,
   sizeToContainer: true
 });
-if (!setup) throw new Error('WebGL unavailable');
+if (!setup) {
+  document.documentElement.classList.add('no-webgl');
+  for (const id of ['play-btn', 'speed-slider', 'toggle-orbits', 'toggle-labels', 'toggle-axis', 'toggle-aurora', 'save-view-btn']) {
+    const ctrl = document.getElementById(id);
+    if (ctrl) ctrl.disabled = true;
+  }
+  const fallbackA11y = SPACE.initSceneAccessibility();
+  for (const el of presetEls) {
+    el.addEventListener('click', () => renderPresetInfo(el.dataset.preset, fallbackA11y));
+  }
+  return;
+}
 const scene = setup.scene;
 const camera = setup.camera;
 const renderer = setup.renderer;
@@ -875,6 +969,10 @@ const cam = SPACE.createOrbitControls(camera, renderer.domElement, {
   minDistance: 3
 });
 SPACE.bindCameraKeys(cam, { maxDistance: 100, minDistance: 3 });
+// The Earth-Moon system sits in the open sky between the panel and the
+// presets. The home deck frames its own Earth, and a wallpaper capture clears
+// the offset (capture.js), so both stay centred.
+const frameView = createViewFraming(camera);
 
 // ─────────────────────────────────────────────────────────
 // 8. SIMULATION STATE
@@ -917,15 +1015,10 @@ const toggleOrbits = document.getElementById('toggle-orbits');
 const toggleLabels = document.getElementById('toggle-labels');
 const toggleAxis   = document.getElementById('toggle-axis');
 const toggleAurora = document.getElementById('toggle-aurora');
-const presetEls    = document.querySelectorAll('.preset-btn');
 const labelSun   = document.getElementById('label-sun');
 const labelEarth = document.getElementById('label-earth');
 const labelMoon  = document.getElementById('label-moon');
 const metaPhase  = document.getElementById('meta-phase');
-const infoLabel  = document.getElementById('info-label');
-const infoTitle  = document.getElementById('info-title');
-const infoBody   = document.getElementById('info-body');
-const infoFactText = document.getElementById('info-fact-text');
 
 const updatePlayButton = SPACE.wirePlayPause(playBtn, playIcon, sim);
 function setPlaying(playing) {
@@ -1019,19 +1112,13 @@ function updateTides(dt) {
 // ─────────────────────────────────────────────────────────
 const presetData = {
   free: {
-    label: '— Observation —',
-    title: 'A world half-lit',
-    body: '<strong>The Sun</strong> illuminates roughly half of <strong>Earth</strong> at once, while twilight softens the day–night boundary. This is an Earth-centered reference view: Earth stays in the middle while the Sun traces its apparent yearly path. Earth\'s tilt and the day, month, and year timing ratios are represented; body sizes and distances use separate display scales.',
-    fact: 'The Sun\'s volume is about 1.3 million Earth volumes. Here it is drawn much smaller relative to Earth, but larger relative to the compressed Earth–Sun gap, so all three bodies remain visible.',
+    ...presetCopy.free,
     apply: () => {
       sim.moonNodeLongitude = THREE.MathUtils.degToRad(32);
     }
   },
   daynight: {
-    label: '— Phenomenon 01 —',
-    title: 'Day & Night',
-    body: 'Notice how half of Earth faces the Sun while the other half is in <strong>night</strong> — watch the city lights appear as each continent rotates into darkness. Earth completes one <strong>mean solar day</strong> in about 24 hours; relative to the stars, it rotates in about 23 hours 56 minutes. Its <strong>23.4° axial tilt</strong> changes day length through the seasons.',
-    fact: 'Because Earth rotates eastward, sunrise and daytime sweep westward across a map from one longitude to the next.',
+    ...presetCopy.daynight,
     apply: () => {
       setPlaying(!SPACE.prefersReducedMotion);
       sim.speed = 1;
@@ -1047,10 +1134,7 @@ const presetData = {
     }
   },
   phases: {
-    label: '— Phenomenon 02 —',
-    title: 'Lunar Phases',
-    body: 'The Moon doesn\'t make its own light — it reflects sunlight. Half is always lit, but we see different fractions as it moves. The Moon orbits relative to the stars in <strong>27.3 days</strong>; because Earth also travels around the Sun, the phase cycle takes <strong>29.5 days</strong>.',
-    fact: 'The Moon rotates once per orbit, keeping nearly the same face toward Earth. Small real wobbles called libration are omitted here.',
+    ...presetCopy.phases,
     apply: () => {
       setPlaying(!SPACE.prefersReducedMotion);
       sim.moonNodeLongitude = THREE.MathUtils.degToRad(32);
@@ -1065,10 +1149,7 @@ const presetData = {
     }
   },
   tides: {
-    label: '— Phenomenon 03 —',
-    title: 'Ocean Tides',
-    body: 'The <strong>Moon\'s gravity</strong> pulls differently across Earth, helping create <strong>two broad tidal bulges</strong> in this simple model. Most coasts experience about two high and two low tides each lunar day, but some have only one pair and many have unequal tides. When the Sun and Moon line up, their effects combine into stronger <strong>spring tides</strong>; near quarter moon they partly offset one another, producing weaker <strong>neap tides</strong>.',
-    fact: 'The bulges here are hugely exaggerated. Real tides are long waves reshaped by continents, ocean depth, coastlines, and Earth\'s rotation, so local tide times and heights need observations and detailed forecasts.',
+    ...presetCopy.tides,
     apply: () => {
       setPlaying(!SPACE.prefersReducedMotion);
       sim.speed = 1.6;
@@ -1086,10 +1167,7 @@ const presetData = {
     }
   },
   solar: {
-    label: '— Phenomenon 04 —',
-    title: 'Solar Eclipse',
-    body: 'When the <strong>Moon passes between the Sun and Earth</strong>, its penumbra can produce a partial <strong>solar eclipse</strong>, while its umbra can produce a total eclipse. It happens at new moon, but only when the Moon\'s tilted orbit aligns precisely with the Sun–Earth line. This compressed model shows alignment, not a real eclipse path, width, duration, or local view.',
-    fact: 'The Moon\'s shadow can sweep across Earth faster than 2,000 km/h — much faster than a passenger airliner.',
+    ...presetCopy.solar,
     apply: () => {
       setPlaying(false);
       sim.sunLongitude = Math.PI;
@@ -1102,10 +1180,7 @@ const presetData = {
     }
   },
   lunar: {
-    label: '— Phenomenon 05 —',
-    title: 'Lunar Eclipse',
-    body: 'When the <strong>Earth passes between the Sun and Moon</strong>, Earth\'s shadow falls onto the Moon. The full moon dims dramatically and can take on an orange or red tone from sunlight filtered and bent through Earth\'s atmosphere. This is a <strong>lunar eclipse</strong>, visible from the broad part of Earth\'s night side where the Moon is above the horizon.',
-    fact: 'Sunlight filtered and bent through Earth\'s atmosphere can colour the Moon orange or red. Its exact colour and brightness vary from one eclipse to another.',
+    ...presetCopy.lunar,
     apply: () => {
       setPlaying(false);
       sim.sunLongitude = Math.PI;
@@ -1118,10 +1193,7 @@ const presetData = {
     }
   },
   aurora: {
-    label: '— Phenomenon 06 —',
-    title: 'Polar Lights',
-    body: 'A <strong>solar flare</strong> can erupt alongside a <strong>coronal mass ejection</strong> (CME), which hurls magnetized plasma into space. An Earth-directed disturbance with a favourable magnetic orientation can transfer energy into our <strong>magnetic field</strong>. Charged particles are guided toward the poles and energize oxygen and nitrogen high in the atmosphere: oxygen commonly glows green or red, while nitrogen can glow blue or pink.',
-    fact: 'This trip is compressed for the model. A fast Earth-directed CME can arrive in less than a day; slower ones may take several days. Auroral ovals circle the magnetic poles, and their glow is easiest to see on Earth\'s night side.',
+    ...presetCopy.aurora,
     apply: () => {
       setPlaying(!SPACE.prefersReducedMotion);
       setAuroraVisible(true);
@@ -1149,12 +1221,6 @@ function applyPreset(name, announce = true) {
   // viewport edge and make the bloom pass flash. Keep the Sun and its inner
   // glow, but suppress only that oversized shell for Polar Lights.
   sunCorona.visible = name !== 'aurora';
-  presetEls.forEach(el => {
-    const active = el.dataset.preset === name;
-    el.classList.toggle('active', active);
-    el.setAttribute('aria-pressed', String(active));
-    if (active) SPACE.revealRailButton(el);
-  });
   // Every preset starts without the aurora or tide overlays; only the
   // presets that study them switch them back on in apply()/their update.
   setAuroraVisible(false);
@@ -1162,13 +1228,9 @@ function applyPreset(name, announce = true) {
   TIDE.shell.visible = false;
   moon.visible = true;
   moonOrbitFrame.visible = sim.showOrbits;
-  const p = presetData[name];
-  infoLabel.textContent = p.label;
-  infoTitle.textContent = p.title;
-  infoBody.innerHTML = p.body;
-  infoFactText.textContent = p.fact;
-  p.apply();
-  if (announce) setup.accessibility.announce(`${p.title} selected. ${infoBody.textContent}`);
+  const p = renderPresetInfo(name);
+  presetData[name].apply();
+  if (announce && p) setup.accessibility.announce(`${p.title} selected. ${infoBody.textContent}`);
 }
 presetEls.forEach(el => {
   el.addEventListener('click', () => applyPreset(el.dataset.preset));
@@ -1302,6 +1364,7 @@ function animate(now, frameDt) {
     cam.distance = cam.distanceTarget = 1.18 / Math.sin(halfFov);
   }
   cam.update();
+  frameView(rawDt, !homeVisible);
 
   // Animated shader clocks
   const t = SPACE.prefersReducedMotion ? 0 : sim.visualTime;
@@ -1391,11 +1454,11 @@ if (document.body.classList.contains('is-study-open')) startLightStudy();
   <div class="guide-bar">
     <span class="guide-kicker">Guide · kids, parents &amp; teachers</span>
     <button type="button" data-guide-print>Print</button>
-    <button type="button" data-guide-close aria-label="Close the guide">✕</button>
+    <button type="button" data-guide-close aria-label="Close the guide"><svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6.5 6.5l11 11"/><path d="M17.5 6.5l-11 11"/></svg></button>
   </div>
   <article class="guide">
     <h2 id="guide-title">Sun, Earth and Moon: day and night, Moon phases, tides and eclipses</h2>
-    <p class="guide-lede">Most of what we notice in the sky comes from three bodies moving together: <strong>Earth spinning</strong>, <strong>the Moon travelling around Earth</strong>, and <strong>the Sun lighting them both</strong>. The Light Study lets you watch each one happen in 3D.</p>
+    <p class="guide-lede">Most of what we notice in the sky comes from three bodies moving together: <strong>Earth spinning</strong>, <strong>the Moon travelling around Earth</strong>, and <strong>the Sun lighting them both</strong>. Earth &amp; Moon lets you watch each one happen in 3D.</p>
 
     <h3>Why do we have day and night?</h3>
     <p>The Sun always lights the half of Earth that faces it. Earth spins once about every 24 hours, carrying every place into sunlight (day) and then around to the dark side (night). The line between day and night is called the <strong>terminator</strong>. Try the <strong>Day &amp; Night</strong> preset and watch it sweep across the continents.</p>
@@ -1467,6 +1530,6 @@ if (document.body.classList.contains('is-study-open')) startLightStudy();
     </p>
   </article>
 </dialog>
-<script type="module" src="guide.js?v=20260927-1"></script>
+<script type="module" src="guide.js?v=20261201-2"></script>
 </body>
 </html>

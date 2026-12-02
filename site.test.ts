@@ -919,7 +919,7 @@ test('missions link to the worlds they explored', () => {
   expect(readFileSync('missions/parker-solar-probe.html', 'utf8')).toContain('<a class="foot-next" href="/#light-study">');
   // Apollo 11 has one as well; the way to the Moon's phases is there. No
   // card left on the page points at the Light Study.
-  expect(readFileSync('missions/apollo-11.html', 'utf8')).toContain('<a class="foot-next" href="/#light-study">Watch the Moon\'s phases in the Light Study →</a>');
+  expect(readFileSync('missions/apollo-11.html', 'utf8')).toContain('<a class="foot-next" href="/#light-study">Watch the Moon\'s phases in Earth &amp; Moon →</a>');
   expect([...missions.matchAll(/<a class="go" href="([^"]+)">[^<]*Light Study[^<]*<\/a>/g)]).toHaveLength(0);
   // Hubble has one too; the way out to tonight's sky, which its card gave, is there.
   expect(readFileSync('missions/hubble.html', 'utf8')).toContain('<a class="foot-next" href="/sky-tonight">');
