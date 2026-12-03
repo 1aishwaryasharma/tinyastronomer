@@ -261,10 +261,8 @@ function buildNav(currentKey) {
     if (s.key === currentKey) {
       a.className = 'current';
       a.setAttribute('aria-current', 'page');
-    } else if (visited.includes(s.key)) {
-      a.className = 'visited';
     }
-    a.innerHTML = '<span class="dot" aria-hidden="true"></span><span class="scene-link-label">' + s.label + '</span>'
+    a.innerHTML = '<span class="scene-link-label">' + s.label + '</span>'
       + '<span class="step" aria-hidden="true">' + String(i + 1).padStart(2, '0') + '</span>';
     menu.appendChild(a);
   });

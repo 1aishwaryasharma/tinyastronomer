@@ -95,6 +95,11 @@ test('the floating bar names the six stops for children and keeps one set of lin
   expect(css).not.toMatch(/#scene-nav-btn\s*\{[^}]*display:\s*none/);
   expect(rule('.scene-nav.is-inline .scene-menu')).toContain('flex-direction: row');
   expect(rule('.scene-nav.is-inline .scene-journey')).toContain('position: absolute');
+  // Visited progress lives in the Journey meter, not as dots on nav stop links.
+  expect(chrome).not.toContain('class="dot"');
+  expect(chrome).not.toContain("className = 'visited'");
+  expect(css).not.toMatch(/\.scene-menu\b[^{]*\.dot/);
+  expect(chrome).toContain("tick.className = 'is-seen'");
 });
 
 test('the bar folds to the top-right below the inline width', () => {
