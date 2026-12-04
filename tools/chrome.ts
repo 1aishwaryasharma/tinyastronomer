@@ -155,7 +155,8 @@ export class Page {
 export class Chrome {
   constructor(readonly connection: Connection, readonly process: ReturnType<typeof Bun.spawn>, readonly profile: string) {}
 
-  static async launch(path: string) {
+  // env adds to the browser's environment; TZ there sets its time zone.
+  static async launch(path: string, env: Record<string, string> = {}) {
     const profile = mkdtempSync(join(tmpdir(), 'chrome-profile-'));
     const process = Bun.spawn([
       path,
@@ -173,7 +174,7 @@ export class Chrome {
       // GitHub's Ubuntu runners do not allow Chrome's sandbox.
       ...(globalThis.process.platform === 'linux' ? ['--no-sandbox'] : []),
       'about:blank',
-    ], { stdout: 'ignore', stderr: 'ignore' });
+    ], { stdout: 'ignore', stderr: 'ignore', env: { ...globalThis.process.env, ...env } });
     const portFile = join(profile, 'DevToolsActivePort');
     const [port, path_] = await until(() => existsSync(portFile) && readFileSync(portFile, 'utf8').trim().split('\n').length === 2 && readFileSync(portFile, 'utf8').trim().split('\n'), 'Chrome to start', 30_000) as string[];
     const connection = await Connection.open(`ws://127.0.0.1:${port}${path_}`);

@@ -19,6 +19,10 @@ const chromePath = findChrome();
 const inCi = Boolean(process.env.CI);
 const runs = Boolean(chromePath) || inCi;
 const TIMEOUT = 60_000;
+// The page words its location line by the device's time zone, so the browser
+// gets the same one on every machine. Tokyo's clock never matches London's,
+// where the manual coordinates in pageWorks are.
+const TIME_ZONE = 'Asia/Tokyo';
 
 let chrome: Chrome;
 const builds: string[] = [];
@@ -28,7 +32,7 @@ const usedPorts = new Set<number>();
 beforeAll(async () => {
   if (!runs) return;
   if (!chromePath) throw new Error('No Chrome found. Set CHROME_PATH; CI needs a browser for the offline tests.');
-  chrome = await Chrome.launch(chromePath);
+  chrome = await Chrome.launch(chromePath, { TZ: TIME_ZONE });
   // Shows in the CI log that the browser tests really ran, and on what.
   const { product } = await chrome.connection.send('Browser.getVersion');
   console.log(`Sky Tonight offline tests: driving ${product} at ${chromePath}`);
@@ -120,32 +124,33 @@ class Site {
   open(path: string) { return chrome.open(this.origin + path, () => this.origin); }
 }
 
+// Polled while workers install and fail, so it only lists the stores' names:
+// caches.open() would bring back a store the worker had just deleted.
 const STATE = `(async () => {
   const registration = await navigator.serviceWorker.getRegistration('/sky-tonight');
-  const stores = {};
-  for (const name of (await caches.keys()).filter((name) => name.startsWith('sky-tonight-'))) {
-    const store = await caches.open(name);
-    stores[name] = (await store.keys()).map((request) => new URL(request.url)).map((url) => url.pathname + url.search).sort();
-  }
   return {
     scope: registration?.scope ?? null,
     active: registration?.active?.state ?? null,
     waiting: registration?.waiting?.state ?? null,
     installing: registration?.installing?.state ?? null,
     controlled: Boolean(navigator.serviceWorker.controller),
-    stores,
+    stores: (await caches.keys()).filter((name) => name.startsWith('sky-tonight-')),
   };
 })()`;
-type State = { scope: string | null; active: string | null; waiting: string | null; installing: string | null; controlled: boolean; stores: Record<string, string[]> };
+type State = { scope: string | null; active: string | null; waiting: string | null; installing: string | null; controlled: boolean; stores: string[] };
 const state = (page: Page) => page.evaluate<State>(STATE);
 const complete = (dir: string) => [...filesOf(dir), '/__sky-offline__/complete'].sort();
 
-// Waits until the worker for this build is active and its store complete.
+// Waits until the worker for this build is active and its store marked
+// complete, then checks the store holds this build's files and no others.
 async function installed(page: Page, dir: string) {
-  return until(async () => {
+  const store = `sky-tonight-${versionOf(dir)}`;
+  const ready = await until(async () => {
     const now = await state(page);
-    return now.active === 'activated' && JSON.stringify(now.stores[`sky-tonight-${versionOf(dir)}`]) === JSON.stringify(complete(dir)) && now;
+    return now.active === 'activated' && await page.evaluate(`caches.match('/__sky-offline__/complete', { cacheName: ${JSON.stringify(store)} }).then(Boolean)`) && now;
   }, `the worker for ${dir} to be active with a complete store`, 20_000);
+  expect(Object.keys(await storedHashes(page, store)).sort()).toEqual(complete(dir));
+  return ready;
 }
 
 // The stored bytes, by URL, so a test can show the store holds one build.
@@ -302,9 +307,9 @@ test.skipIf(!runs)('a new build shows at once online, then replaces the old stor
   const helper = await site.open('/robots.txt');
   const after = await until(async () => {
     const now = await state(helper);
-    return now.active === 'activated' && !now.waiting && Object.keys(now.stores).join() === `sky-tonight-${versionOf(b)}` && now;
+    return now.active === 'activated' && !now.waiting && now.stores.join() === `sky-tonight-${versionOf(b)}` && now;
   }, 'build B to replace build A');
-  expect(after.stores[`sky-tonight-${versionOf(a)}`]).toBeUndefined();
+  expect(after.stores).not.toContain(`sky-tonight-${versionOf(a)}`);
   expectStoreIsBuild(await storedHashes(helper, `sky-tonight-${versionOf(b)}`), b);
   await helper.close();
 
@@ -340,7 +345,7 @@ test.skipIf(!runs)('a failing network or a deploy during install never leaves a 
   const page = await site.open('/sky-tonight');
   await forecastShown(page);
   await until(() => failed > 0, 'the install to request data.js');
-  await until(async () => { const now = await state(page); return !now.active && !now.installing && Object.keys(now.stores).length === 0; }, 'the failed install to leave nothing');
+  await until(async () => { const now = await state(page); return !now.active && !now.installing && now.stores.length === 0; }, 'the failed install to leave nothing');
 
   // The next visit registers again and installs build A.
   site.hook = undefined;
@@ -359,7 +364,7 @@ test.skipIf(!runs)('a failing network or a deploy during install never leaves a 
   const kept = await state(page);
   expect(kept.waiting).toBe(null);
   expect(kept.active).toBe('activated');
-  expect(Object.keys(kept.stores)).toEqual([`sky-tonight-${versionOf(a)}`]);
+  expect(kept.stores).toEqual([`sky-tonight-${versionOf(a)}`]);
   expectStoreIsBuild(await storedHashes(page, `sky-tonight-${versionOf(a)}`), a);
 
   // A later update check finds C and stores all of it.
@@ -382,7 +387,7 @@ test.skipIf(!runs)('the kill switch removes an installed worker and its stores',
   site.deploy(off);
   await page.reload();
   await forecastShown(page);
-  await until(async () => { const now = await state(page); return !now.scope && Object.keys(now.stores).length === 0; }, 'the worker and its stores to be gone');
+  await until(async () => { const now = await state(page); return !now.scope && now.stores.length === 0; }, 'the worker and its stores to be gone');
   await page.close();
 
   site.stop();
