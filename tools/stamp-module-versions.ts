@@ -3,15 +3,17 @@
 // the page's inline module. Run after editing any of the modules or any
 // inline script: bun tools/stamp-module-versions.ts
 // Importers contain their imports' hashes, so it repeats until nothing moves.
+// Then it rewrites the offline worker, whose version hashes the stamped files.
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { writeOfflineWorker } from './build-sky-offline.ts';
 
 // Modules only Sky Tonight imports. chrome.js, frame-loop.js and data.js are
 // shared with every page and the common bundle, and keep the site's
 // hand-bumped dates.
-export const VERSIONED_MODULES = ['sky-forecast.js', 'sky-stars.js', 'sky-location.js', 'sky-labels.js', 'tz-coords.js', 'sky-places.js'];
+export const VERSIONED_MODULES = ['sky-forecast.js', 'sky-stars.js', 'sky-location.js', 'sky-labels.js', 'tz-coords.js', 'sky-places.js', 'sky-offline.js'];
 
 // Hash the text as git stores it: a CRLF checkout must stamp what CI and the
 // deploy will serve.
@@ -69,6 +71,8 @@ export function stampVersions(dir: string) {
 }
 
 if (import.meta.main) {
-  stampVersions(fileURLToPath(new URL('../public/', import.meta.url)));
-  console.log('Module versions and inline-script CSP hashes are current.');
+  const dir = fileURLToPath(new URL('../public/', import.meta.url));
+  stampVersions(dir);
+  writeOfflineWorker(dir);
+  console.log('Module versions, inline-script CSP hashes and the offline worker are current.');
 }
