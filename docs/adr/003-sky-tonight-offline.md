@@ -97,6 +97,14 @@ the other pages and the kill switch. It runs in the `test` job of
 `verify.yml`, where Google Chrome is installed, and fails there if no browser
 is found.
 
+Safari has no automated test. On 3 December 2026 it was checked by hand in
+Safari on the iOS 27.2 simulator. The first visit stored the page. With the
+server stopped, `/sky-tonight`, both old addresses and a query string opened,
+and `/seasons` did not. A page opened from the store kept its own build's
+place list after the server came back with another build. A connection cut
+during the first install left no worker and no store, and the next visit
+stored the page.
+
 The store holds 20 files, 1,498 KB, of which the place list is 930 KB.
 `sky-offline.test.ts` keeps it under 1,700 KB.
 
@@ -111,12 +119,22 @@ response, it was 1.4 ms later (135.2 ms to 136.6 ms).
 
 - Browsers may evict the store under storage pressure. The page then needs a
   connection again, and the next online visit stores it again.
+- Safari also deletes a site's stored data, service worker included, when the
+  visitor has not interacted with the site for some time. WebKit gave seven
+  days of Safari use when it announced the rule in 2020, with a separate
+  count for a site added to the Home Screen
+  ([WebKit, 2020](https://webkit.org/blog/10218/full-third-party-cookie-blocking-and-more/),
+  [WebKit, 2023](https://webkit.org/blog/14403/updates-to-storage-policy/)).
 - Private windows and browsers without service workers get no offline copy.
 - The first visit stores the page for the next one; the visit itself is not
   controlled.
 - Scripts that Cloudflare adds at the edge are not in the repository, so they
   are not stored. Offline they fail and the page does not need them.
-- [WebKit bug 291315](https://bugs.webkit.org/show_bug.cgi?id=291315)
-  reports that Safari gives a page a different id from its navigation's.
-  Where that happens the worker treats a page it opened from the store as one
-  it has no record of: network first, store on a failed connection.
+- [WebKit bug 291315](https://bugs.webkit.org/show_bug.cgi?id=291315) was
+  reported against Safari 18.3, seen by others in Safari 16 and 17, and fixed
+  in WebKit in April 2025. After a response with
+  `Cross-Origin-Opener-Policy: same-origin`, which every response here
+  carries, Safari can give a page a different id from its navigation's. Where
+  that happens the worker treats a page it opened from the store as one it
+  has no record of: network first, store on a failed connection. Safari on
+  iOS 27.2 did not show it.
