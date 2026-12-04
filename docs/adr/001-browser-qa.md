@@ -61,6 +61,7 @@ The fixed clock keeps the selected date within the allowed range.
 The [behavior-review workflow](../../.github/workflows/behavior-review.yml)
 asks whether the highest-risk user-visible behavior works in Electron. The
 result is advisory. The saved replays provide the deterministic merge gate.
+[ADR 004](004-main-branch-rules.md) records how a ruleset on `main` enforces it.
 
 1. Infer acceptance criteria from the PR and changed paths. Use its QA or
    How to test section as the criteria when present. Choose one study and its

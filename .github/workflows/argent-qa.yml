@@ -27,6 +27,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # "flows (22)" and "flows (24)" are required status checks on main. Renaming the
+  # job or changing the matrix means updating .github/rulesets/main.json;
+  # branch-rules.test.ts fails until they match.
   flows:
     runs-on: ubuntu-latest
     timeout-minutes: 25
