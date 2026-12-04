@@ -8,7 +8,8 @@ Merging to `main` deploys the public site, because Cloudflare builds from
 `main`. [ADR 001](001-browser-qa.md) makes the saved Argent replays the merge
 gate, but nothing enforced it: the repository had no ruleset and no branch
 protection. Two commits in November 2026 reached `main` without a pull
-request and deployed without any checks.
+request. Their checks ran only after the push, and the site was deployed
+before the browser flows had finished.
 
 ## Decision
 
