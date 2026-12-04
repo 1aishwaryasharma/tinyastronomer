@@ -32,13 +32,14 @@ beforeAll(async () => {
   // Shows in the CI log that the browser tests really ran, and on what.
   const { product } = await chrome.connection.send('Browser.getVersion');
   console.log(`Sky Tonight offline tests: driving ${product} at ${chromePath}`);
-});
+  // A cold Chrome on a CI runner takes longer than Bun's 5 s hook default.
+}, TIMEOUT);
 
 afterAll(async () => {
   await chrome?.close();
   for (const site of sites) site.stop();
   for (const dir of builds) rmSync(dir, { recursive: true, force: true });
-});
+}, TIMEOUT);
 
 // A deploy directory: the files Sky Tonight stores plus the pages and config
 // around it. change() edits it into another build, which is then stamped
