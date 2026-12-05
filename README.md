@@ -67,19 +67,21 @@ Run the repository checks with Bun:
 bun test
 ```
 
-The Argent flows are the pull-request regression suite. CI replays them in
-Electron (`--platform chromium`). On a booted Simulator or emulator, use
-agent-device:
+The Argent e2e tests in `.argent/e2e` are the pull-request regression suite.
+There are four, one per high-risk journey: Light Study into the shared
+Explore navigation, the Missions gallery filter into a deep dive, the London
+Sky Tonight forecast, and Grand Tour booting. CI replays them in Electron
+(`--platform chromium`). On a booted Simulator or emulator, use agent-device:
 
 ```sh
 bun dev-server.ts
-argent flow run qa-home-open-light-study --platform chromium
+argent e2e run .argent/e2e --platform chromium
 .agent-device/run ios
 .agent-device/run android
 ```
 
-See the [browser QA ADR](docs/adr/001-browser-qa.md) for replay policy and
-baseline review.
+See the [browser QA ADR](docs/adr/001-browser-qa.md) for what belongs in the
+suite and the replay policy.
 
 For an additional HTML conformance check:
 

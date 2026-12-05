@@ -1,7 +1,7 @@
 name: Argent QA
 
-# The deterministic flows in .argent/flows are the merge gate. This job runs
-# them in the Electron shell under SwiftShader and posts one per-flow table on
+# The deterministic e2e tests in .argent/e2e are the merge gate. This job runs
+# them in the Electron shell under SwiftShader and posts one per-test table on
 # the pull request (comment marker <!-- argent-qa -->), updated in place on
 # every push. Pushes to main run the flows and keep the artifacts but post
 # nothing. The job runs once, on the active Node LTS.
@@ -11,11 +11,6 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-    inputs:
-      update_baselines:
-        description: Generate candidate visual baselines for human review (not a regression pass)
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -41,23 +36,16 @@ jobs:
       - name: Boot the Argent shell and the site
         uses: ./.github/actions/argent-shell
 
-      - name: Run Argent QA flows
+      - name: Run the Argent e2e tests
         id: flows
-        env:
-          UPDATE_BASELINES: ${{ github.event_name == 'workflow_dispatch' && inputs.update_baselines }}
         run: |
           mkdir -p artifacts
-          options=()
-          if [ "$UPDATE_BASELINES" = 'true' ]; then
-            options+=(--update-baselines)
-            echo 'Baseline generation only; this run is not a visual regression pass.' >> "$GITHUB_STEP_SUMMARY"
-          fi
           set +e
-          argent flow run .argent/flows --platform chromium --output artifacts --json "${options[@]}" > artifacts/flows.json
+          argent e2e run .argent/e2e --platform chromium --output artifacts --json > artifacts/e2e.json
           status=$?
           set -e
           echo "status=$status" >> "$GITHUB_OUTPUT"
-          echo "argent flow run exited with $status"
+          echo "argent e2e run exited with $status"
 
       - name: Write the report
         if: always() && steps.flows.outcome != 'skipped'
@@ -65,7 +53,7 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          bun tools/flow-report.ts artifacts/flows.json \
+          bun tools/flow-report.ts artifacts/e2e.json \
             --sha "$HEAD_SHA" --run-url "$RUN_URL" --artifacts artifacts \
             --platform "chromium (Electron, SwiftShader)" > artifacts/flows.md
           cat artifacts/flows.md
@@ -92,19 +80,8 @@ jobs:
           name: argent-qa
           path: artifacts/
 
-      - name: Upload candidate visual baselines
-        if: >-
-          github.event_name == 'workflow_dispatch' && inputs.update_baselines
-          && steps.flows.outputs.status == '0'
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          if-no-files-found: error
-          name: argent-baselines
-          path: .argent/flows/__baselines__/
-          include-hidden-files: true
-
       - name: Fail the job if any flow failed
         if: steps.flows.outputs.status != '0'
         run: |
-          echo "argent flow run exited with ${{ steps.flows.outputs.status }}; see the report above"
+          echo "argent e2e run exited with ${{ steps.flows.outputs.status }}; see the report above"
           exit 1

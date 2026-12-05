@@ -19,40 +19,50 @@ On Android, relaunch Chrome before diagnosing a replay failure when a previous
 session left tabs open.
 
 Choose replays by reading the routes and assertions in the
-[saved flows](../../.argent/flows). Run the full suite for shared changes
+[saved e2e tests](../../.argent/e2e). Run the full suite for shared changes
 that affect navigation, routing, or the home deck. Update affected flows in
 the same PR when a journey changes. Preserve the strength of each check and
-require two unchanged passing Chromium replays before merging a flow or
-baseline change.
+require two unchanged passing Chromium replays before merging a test change.
 
 Assert on visible leaf text produced by the scene script. A static header can
 pass while the scene fails, and Argent can read an empty string from a wrapper
 with visible child text. Restart the dev server after CSP changes. It reads
 `public/_headers` at startup, so a stale policy can block changed inline scripts.
 
-## Visual baselines
+## Suite scope
 
-Use the [Electron fixture](../../.argent/electron/preload.js) to keep the
-forecast and DOM crops stable. Hiding moving scene pixels and pausing
-continuous redraws stabilizes translucent panel crops. These crops cover
-the controls and panels. The saved flows assert on scene content separately.
+The suite covers the journeys whose failure would hurt most, not every page.
+Each test proves one journey with text that only a running script writes:
 
-Generate candidates with the workflow's `update_baselines` input. Inspect
-both Ubuntu artifacts for complete content, correct controls and spacing,
-and consistent crops. Commit one approved set. Generation does not count
-toward the two regression passes. Local macOS captures can use a different
-pixel ratio, which changes the baseline key. Use Ubuntu captures for the
-committed set.
+- [Light Study, then Next stop](../../.argent/e2e/qa-light-study-next-stop.yaml):
+  the first study and the Explore navigation every scene shares.
+- [Missions, Flyby, Voyager 1](../../.argent/e2e/qa-missions-flyby-voyager.yaml):
+  the gallery's live distance, its type filter and one deep dive.
+- [London forecast](../../.argent/e2e/qa-sky-tonight-manual-location.yaml):
+  the time-zone forecast, manual location and computed times.
+- [Grand Tour](../../.argent/e2e/qa-grand-tour-opens.yaml): the heaviest
+  Three.js scene boots.
 
-Electron 33 can retain Argent's quarter-scale readiness capture and corrupt
-later screenshots. The [capture patch](../../.github/scripts/patch-argent-capture.cjs)
-uses native scale and preserves pixel-idle checks and snapshot tolerances.
-Reassess the patch on an Argent or Electron upgrade. A running Argent server
-must restart to load the patch.
+Unit tests cover each mission's figures, each scene's data and the Sky Tonight
+offline worker, so the suite does not open every mission or study. In December
+2026 it went from eleven flows to these four: the Light Study, Seasons,
+Missions, Voyager and Sky Tonight openings were folded into the journeys
+above, and Scale Walk, Cassini and Webb were dropped. A new test needs a
+journey that no unit test and no existing test can catch.
 
-The [London forecast flow](../../.argent/flows/qa-sky-tonight-manual-location.yaml)
+The suite has no pixel snapshots. Each of the four panel crops had to be
+regenerated on Ubuntu and reviewed by a person after any design change to its
+panel, and they needed a patch to Argent 0.21 for Electron 33's quarter-scale
+capture. Assert on text and visibility instead.
+
+The [Electron fixture](../../.argent/electron/preload.js) freezes the clock at
+8 September 2026 and hides canvas pixels, so dates are fixed and `idle` can
+settle while the scene keeps running. Argent reads rendered text, so a check on
+an element styled `text-transform: uppercase` must expect uppercase.
+
+The [London forecast test](../../.argent/e2e/qa-sky-tonight-manual-location.yaml)
 checks times and phase as text. Its old image crop failed when unrelated
-layout changes moved it by a fraction of a pixel. The flow uses Next day
+layout changes moved it by a fraction of a pixel. The test uses Next day
 because native date controls have different hit targets on macOS and Ubuntu.
 The fixed clock keeps the selected date within the allowed range.
 

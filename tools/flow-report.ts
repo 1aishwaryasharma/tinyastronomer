@@ -1,7 +1,7 @@
-// Renders `argent flow run --json` output as the Markdown that argent-qa.yml
+// Renders `argent e2e run --json` output as the Markdown that argent-qa.yml
 // posts on a pull request and writes to the job summary.
 //
-//   bun tools/flow-report.ts artifacts/flows.json \
+//   bun tools/flow-report.ts artifacts/e2e.json \
 //     --sha "$HEAD_SHA" --run-url "$RUN_URL" --artifacts artifacts
 //
 // Accepts the batch shape (a directory run) and the single-flow shape. It
@@ -26,6 +26,7 @@ export type StepReport = {
 
 export type FlowReport = {
   flow: string;
+  e2eTest?: string;
   ok: boolean;
   passed: number;
   failed: number;
@@ -57,9 +58,12 @@ const WARNING_LIMIT = 160;
 export function normalize(raw: unknown): BatchReport | null {
   if (!raw || typeof raw !== 'object') return null;
   const value = raw as Record<string, unknown>;
-  if (Array.isArray(value.flows)) return value as unknown as BatchReport;
-  if (Array.isArray(value.steps) && typeof value.flow === 'string') {
-    const report = value as unknown as FlowReport;
+  // Argent 0.30 renamed flows to e2e tests and writes both keys for now.
+  const entries = value.e2eTests ?? value.flows;
+  if (Array.isArray(entries)) return { ...(value as unknown as BatchReport), flows: entries as BatchEntry[] };
+  const name = value.e2eTest ?? value.flow;
+  if (Array.isArray(value.steps) && typeof name === 'string') {
+    const report = { ...value, flow: name } as unknown as FlowReport;
     return {
       ok: report.ok,
       total: 1,
@@ -73,7 +77,8 @@ export function normalize(raw: unknown): BatchReport | null {
 }
 
 export function flowName(entry: BatchEntry): string {
-  if (entry.report?.flow) return entry.report.flow;
+  const name = entry.report?.e2eTest ?? entry.report?.flow;
+  if (name) return name;
   const base = entry.path.split('/').pop() ?? entry.path;
   return base.replace(/\.ya?ml$/, '');
 }
@@ -137,7 +142,7 @@ export function renderReport(batch: BatchReport | null, opts: ReportOptions = {}
 
   lines.push('');
   if (opts.runUrl) {
-    lines.push(`Artifacts (\`flows.json\`, failed snapshots) are on the [workflow run](${opts.runUrl}).`, '');
+    lines.push(`Artifacts (\`e2e.json\`, failed-step screenshots) are on the [workflow run](${opts.runUrl}).`, '');
   }
   return lines.join('\n');
 }
@@ -153,7 +158,7 @@ function parseArgs(argv: string[]): { file: string } & ReportOptions {
     else if (!out.file) out.file = arg;
   }
   if (!out.file) {
-    console.error('usage: bun tools/flow-report.ts <flows.json> [--sha SHA] [--run-url URL] [--artifacts DIR]');
+    console.error('usage: bun tools/flow-report.ts <e2e.json> [--sha SHA] [--run-url URL] [--artifacts DIR]');
     process.exit(2);
   }
   return out;

@@ -10,7 +10,7 @@ inputs:
   argent-version:
     description: Argent CLI version to install.
     required: false
-    default: '0.21.0'
+    default: '0.37.1'
   bun-version:
     description: Bun version. Keep in step with verify.yml.
     required: false
@@ -72,7 +72,6 @@ runs:
       shell: bash
       run: |
         npm install -g "@swmansion/argent@${{ inputs.argent-version }}"
-        node .github/scripts/patch-argent-capture.cjs "$(npm root -g)/@swmansion/argent"
 
     - name: Reset the SwiftShader profile
       shell: bash
