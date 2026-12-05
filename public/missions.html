@@ -141,9 +141,9 @@
   .dive-chip[aria-pressed="true"] { color: var(--ink); }
   .dive-chip[aria-pressed="true"]::after { transform: scaleX(1); opacity: 1; }
   .dive-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
+  /* Same face and size as the label, so the digits share its baseline and
+     cap height; a smaller monospace count read as a subscript. */
   .dive-chip-count {
-    font-family: var(--font-mono);
-    font-size: 10.5px;
     color: var(--ink-faint);
     opacity: 0.65;
     font-variant-numeric: tabular-nums;
