@@ -50,6 +50,17 @@ of them (listed in `tools/stamp-module-versions.ts`) or any inline script, run
 `bun tools/stamp-module-versions.ts`; it also refreshes the CSP hashes. See the
 [Sky Tonight forecast ADR](docs/adr/002-sky-tonight-forecast.md).
 
+Sky Tonight opens offline through `public/sw.js`, a service worker generated
+by `tools/build-sky-offline.ts` from the files the page loads. The same stamp
+command rewrites it, so after editing any file Sky Tonight loads, shared ones
+such as `common.css` and `chrome.js` included, run
+`bun tools/stamp-module-versions.ts`; `bun test` names that command when
+`sw.js` is out of date. `sky-offline-browser.test.ts` proves the offline page
+in Chrome, found through `CHROME_PATH` or the usual install paths. Without
+Chrome it skips locally and fails in CI. The
+[offline ADR](docs/adr/003-sky-tonight-offline.md) has the design and the
+kill switch.
+
 Run the repository checks with Bun:
 
 ```sh

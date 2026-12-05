@@ -1133,6 +1133,8 @@ canvas.addEventListener('click', (event) => {
   highlightBody(target.key);
 });
 SPACE.buildNav('sky');
+// Offline support loads after the page, so it never delays the forecast.
+addEventListener('load', () => import('./sky-offline.js?v=bdadd0ffc0').then((offline) => offline.registerOfflineWorker()).catch(() => {}), { once: true });
 </script>
 <dialog class="page-guide" id="page-guide" aria-labelledby="guide-title" tabindex="-1">
   <div class="guide-bar">

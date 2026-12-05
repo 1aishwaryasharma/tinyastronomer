@@ -95,9 +95,10 @@ addressed several findings outside the five plans.
 - Teacher hub page at `public/teachers.html`.
 - Deep links for Light Study presets and Seasons stops. Grand Tour and Scale
   Walk already have them.
-- Installable/offline Sky Tonight: the CSP already declares `manifest-src`
-  and `worker-src`, and the forecast is computed on the device. Needs the
-  `?v=` drift settled first.
+- Installable Sky Tonight: it already opens offline (see the
+  [offline ADR](../docs/adr/003-sky-tonight-offline.md)); a web app manifest
+  and icons would let visitors install it. The CSP already declares
+  `manifest-src`.
 - "Save view" on the other 3D pages (`capture.js` is already parameterized).
 
 ## Findings considered and rejected
