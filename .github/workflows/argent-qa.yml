@@ -4,8 +4,7 @@ name: Argent QA
 # them in the Electron shell under SwiftShader and posts one per-flow table on
 # the pull request (comment marker <!-- argent-qa -->), updated in place on
 # every push. Pushes to main run the flows and keep the artifacts but post
-# nothing. The job runs once per supported Node major (22 and 24); only the
-# Node 24 leg posts the comment.
+# nothing. The job runs once, on the active Node LTS.
 
 on:
   pull_request:
@@ -27,16 +26,12 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # "flows (22)" and "flows (24)" are required status checks on main. Renaming the
-  # job or changing the matrix means updating .github/rulesets/main.json;
-  # branch-rules.test.ts fails until they match.
+  # "flows" is a required status check on main. Renaming the job or adding a
+  # matrix means updating .github/rulesets/main.json; branch-rules.test.ts
+  # fails until they match.
   flows:
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        node: [22, 24]
     steps:
       - name: Check out the repository
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
@@ -45,8 +40,6 @@ jobs:
 
       - name: Boot the Argent shell and the site
         uses: ./.github/actions/argent-shell
-        with:
-          node-version: ${{ matrix.node }}
 
       - name: Run Argent QA flows
         id: flows
@@ -74,17 +67,15 @@ jobs:
         run: |
           bun tools/flow-report.ts artifacts/flows.json \
             --sha "$HEAD_SHA" --run-url "$RUN_URL" --artifacts artifacts \
-            --platform "chromium (Electron, SwiftShader, Node ${{ matrix.node }})" > artifacts/flows.md
+            --platform "chromium (Electron, SwiftShader)" > artifacts/flows.md
           cat artifacts/flows.md
           cat artifacts/flows.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Post the report on the pull request
         # Same-repo pull requests only. A fork's token is read-only, and a
-        # push to main has no pull request to comment on. One leg posts so
-        # the two legs do not race for the same comment.
+        # push to main has no pull request to comment on.
         if: >-
           always() && steps.flows.outcome != 'skipped'
-          && matrix.node == 24
           && github.event_name == 'pull_request'
           && github.event.pull_request.head.repo.full_name == github.repository
         env:
@@ -98,7 +89,7 @@ jobs:
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           if-no-files-found: warn
-          name: argent-qa-node${{ matrix.node }}
+          name: argent-qa
           path: artifacts/
 
       - name: Upload candidate visual baselines
@@ -108,7 +99,7 @@ jobs:
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           if-no-files-found: error
-          name: argent-baselines-node${{ matrix.node }}
+          name: argent-baselines
           path: .argent/flows/__baselines__/
           include-hidden-files: true
 

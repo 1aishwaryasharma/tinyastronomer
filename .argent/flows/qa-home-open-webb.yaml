@@ -6,6 +6,13 @@ steps:
   - await:
       timeout: 20000
       visible:
+        id: dive-filter
+  - echo: The gallery is taller than the 1280x800 shell, so bring the card into view.
+  - scroll-to:
+      target:
+        id: dive-webb
+  - await:
+      visible:
         id: dive-webb
   - tap:
       id: dive-webb
