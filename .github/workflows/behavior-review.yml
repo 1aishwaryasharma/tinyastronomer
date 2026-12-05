@@ -132,8 +132,6 @@ jobs:
         if: needs.select.outputs.runtime_change == 'true' && steps.auth.outputs.configured == 'true'
         continue-on-error: true
         uses: ./.github/actions/argent-shell
-        with:
-          node-version: '24'
 
       - name: Record the ready environment
         if: steps.shell.outcome == 'success'

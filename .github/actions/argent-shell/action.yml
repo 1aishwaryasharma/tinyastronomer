@@ -4,7 +4,7 @@ description: >-
   Node, the Electron system libraries, Xvfb, the vendored Electron shell, the
   pinned Argent CLI, a clean SwiftShader profile, and the tinyastronomer dev
   server. Every job that drives the Electron shell uses it so they boot
-  identically. Needs Node 22 or 24.
+  identically.
 
 inputs:
   argent-version:
@@ -16,9 +16,9 @@ inputs:
     required: false
     default: '1.3.14'
   node-version:
-    description: Node major used to vendor Electron and install Argent. 22 or 24.
+    description: Node major used to vendor Electron and install Argent. Keep it on the active LTS.
     required: false
-    default: '24'
+    default: '26'
   port:
     description: Port for bun dev-server.ts. The Electron shell only accepts 127.0.0.1 or localhost.
     required: false

@@ -23,14 +23,17 @@ rules:
 - `main` cannot be force-pushed.
 - Every change needs a pull request. No approval is required, and the merge
   methods are not restricted.
-- The checks `test` (Verify), `flows (22)` and `flows (24)` (Argent QA) must
-  pass. Each is pinned to the GitHub Actions app (integration id 15368), so a
-  status with the same name from anywhere else does not count. The branch does
-  not have to be up to date with `main` before merging.
+- The checks `test` (Verify) and `flows` (Argent QA) must pass. Each is
+  pinned to the GitHub Actions app (integration id 15368), so a status with
+  the same name from anywhere else does not count. The branch does not have to
+  be up to date with `main` before merging.
 
-These three checks are the deterministic gate: the repository checks and the
-saved replays on both supported Node majors. Both workflows run on every pull
-request with no path filter, so the checks always report.
+These two checks are the deterministic gate: the repository checks and the
+saved replays. The replays run once, on the active Node LTS (Node 26). They
+used to run on Node 22 and 24, but Node only installs and runs the Argent CLI
+and vendors Electron; the site itself is static and served by Bun. A second
+leg doubled the load without testing anything different. Both workflows run
+on every pull request with no path filter, so the checks always report.
 
 Zero approvals, because the repository has one maintainer and GitHub does not
 let the author of a pull request approve it. A required approval would block
@@ -69,7 +72,7 @@ deleted, `--apply` creates it again with a new id; update the commands above.
 
 A required check that never reports blocks every merge. Renaming the `test`
 job in `verify.yml` or the `flows` job in `argent-qa.yml`, giving either a
-`name:`, or changing the Node matrix changes the check names. Change these
+`name:`, or adding a matrix changes the check names. Change these
 together in one pull request:
 
 1. The workflow.
