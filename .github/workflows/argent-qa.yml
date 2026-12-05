@@ -79,6 +79,7 @@ jobs:
           if-no-files-found: warn
           name: argent-qa
           path: artifacts/
+          retention-days: 1
 
       - name: Fail the job if any flow failed
         if: steps.flows.outputs.status != '0'

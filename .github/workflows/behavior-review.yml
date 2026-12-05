@@ -247,6 +247,7 @@ jobs:
           if-no-files-found: error
           name: behavior-review
           path: artifacts/review/
+          retention-days: 1
 
   report:
     needs: [select, review]
