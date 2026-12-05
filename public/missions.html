@@ -29,122 +29,326 @@
      header bar keeps scrolled content from ever colliding with the title. */
   html { height: auto; overflow-x: clip; overflow-y: auto; overscroll-behavior: auto; }
   body { height: auto; overflow: visible; overscroll-behavior: auto; }
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse 72% 48% at 50% -8%, rgba(44, 68, 130, 0.30), transparent 72%),
+      radial-gradient(ellipse 46% 36% at 88% 24%, rgba(244, 197, 96, 0.045), transparent 70%);
+  }
   #bg { position: fixed; inset: 0; z-index: 0; }
   .header {
     padding-bottom: 16px;
-    background: rgba(6, 11, 23, 0.9);
+    background: rgba(5, 8, 16, 0.72);
     backdrop-filter: var(--glass-blur);
     -webkit-backdrop-filter: var(--glass-blur);
-    border-bottom: 1px solid var(--line);
+    border-bottom: 1px solid rgba(180, 208, 255, 0.08);
   }
   .wrap {
-    position: relative; z-index: 1; max-width: 1120px; margin: 0 auto;
-    padding: calc(114px + env(safe-area-inset-top, 0px))
+    position: relative; z-index: 1; max-width: 1200px; margin: 0 auto;
+    padding: calc(136px + env(safe-area-inset-top, 0px))
              calc(28px + env(safe-area-inset-right, 0px))
-             calc(80px + env(safe-area-inset-bottom, 0px))
+             calc(88px + env(safe-area-inset-bottom, 0px))
              calc(28px + env(safe-area-inset-left, 0px));
   }
-  .info-label { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); }
-  /* One heading, its lede beside it, so the nine posters fit one laptop
-     screen under it. */
-  .dives { margin: 0 0 44px; scroll-margin-top: calc(114px + env(safe-area-inset-top, 0px)); }
+  .info-label { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); opacity: 0.92; }
+  /* Editorial masthead: generous scale contrast and quiet negative space
+     above the gallery plates. */
+  .dives { margin: 0 0 64px; scroll-margin-top: calc(114px + env(safe-area-inset-top, 0px)); }
   .guide-inline { scroll-margin-top: calc(114px + env(safe-area-inset-top, 0px)); }
-  .dives-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 8px 40px; align-items: end; margin: 0 0 16px; }
-  .dives-head .info-label { grid-column: 1 / -1; margin: 0; }
-  .dives-head h2 { margin: 0; font-family: var(--font-display); font-size: 34px; font-weight: 400; letter-spacing: -0.015em; line-height: 1.05; text-wrap: balance; }
-  .dives-lede { margin: 0; max-width: 560px; font-family: var(--font-ui); font-size: 14px; line-height: 1.55; color: var(--ink-dim); text-wrap: pretty; }
-  /* Mission-type filter. The chips ship in the markup but stay unseen until
-     missions-index.js wires them; their row is reserved, so the posters never
+  .dives-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    gap: 12px 56px;
+    align-items: end;
+    margin: 0 0 40px;
+  }
+  .dives-head .info-label { grid-column: 1; grid-row: 1; margin: 0; }
+  .dives-head h2 {
+    grid-column: 1;
+    grid-row: 2;
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(2.5rem, 4.4vw, 3.6rem);
+    font-weight: 300;
+    letter-spacing: -0.028em;
+    line-height: 0.98;
+    text-wrap: balance;
+  }
+  .dives-lede {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: end;
+    justify-self: end;
+    margin: 0;
+    max-width: 44ch;
+    font-family: var(--font-ui);
+    font-size: 15px;
+    line-height: 1.65;
+    color: var(--ink-dim);
+    text-wrap: pretty;
+  }
+  /* Mission-type filter. Rendered as a quiet architectural index bar rather
+     than bordered pills. The chips ship in the markup but stay unseen until
+     missions-index.js wires them; their row is reserved, so the plates never
      jump when it does. Without the script every tile simply shows. */
-  .dive-filter { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+  .dive-filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 28px;
+    margin: 0 0 32px;
+    border-bottom: 1px solid var(--line);
+  }
   .dive-filter[hidden] { display: flex; visibility: hidden; }
   .dive-chip {
-    display: inline-flex; align-items: center; gap: 8px; min-height: 34px; padding: 0 13px;
-    border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: rgba(10, 16, 30, 0.62);
-    color: var(--ink-dim); font-family: var(--font-ui); font-size: 13px; font-weight: 500; line-height: 1; white-space: nowrap;
-    cursor: pointer; transition: border-color 0.2s, color 0.2s, background-color 0.2s;
+    position: relative;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    min-height: 40px;
+    padding: 10px 0 13px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--ink-faint);
+    font-family: var(--font-ui);
+    font-size: 13.5px;
+    font-weight: 450;
+    letter-spacing: 0.005em;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color 0.2s ease;
   }
-  .dive-chip:hover { border-color: rgba(180, 208, 255, 0.42); color: var(--ink); }
-  .dive-chip[aria-pressed="true"] { border-color: var(--accent-line); background: var(--accent-soft); color: var(--accent); }
-  .dive-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .dive-chip-count { font-family: var(--font-mono); font-size: 11px; color: var(--ink-faint); font-variant-numeric: tabular-nums; }
-  .dive-chip[aria-pressed="true"] .dive-chip-count { color: inherit; }
+  .dive-chip::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1.5px;
+    background: var(--accent);
+    transform: scaleX(0);
+    transform-origin: left;
+    opacity: 0;
+    transition: transform 0.28s var(--ease-out), opacity 0.2s ease;
+  }
+  .dive-chip:hover { color: var(--ink); }
+  .dive-chip[aria-pressed="true"] { color: var(--ink); }
+  .dive-chip[aria-pressed="true"]::after { transform: scaleX(1); opacity: 1; }
+  .dive-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
+  .dive-chip-count {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--ink-faint);
+    opacity: 0.65;
+    font-variant-numeric: tabular-nums;
+    transition: color 0.2s ease, opacity 0.2s ease;
+  }
+  .dive-chip[aria-pressed="true"] .dive-chip-count { color: var(--accent); opacity: 1; }
   /* Nine missions, each with a 3D story of its own, in the order they left
-     Earth: three rows of three on a wide screen, two columns on a tablet, one
-     on a phone. A tile is its poster with the words laid over the dark sky
-     at the foot of it, so that all nine fit one laptop screen. */
-  .dive-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+     Earth: three columns on a wide screen, two on a tablet, one on a phone.
+     Each plate gives the spacecraft its full 16:10 sky above a calm museum
+     placard, so words never compete with the spacecraft hardware. */
+  .dive-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px 24px; }
   .dive {
-    position: relative; display: block; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-card);
-    background: var(--bg); color: var(--ink); text-decoration: none; aspect-ratio: 11 / 5;
-    transition: transform 0.3s var(--ease-out), border-color 0.3s ease, box-shadow 0.3s ease;
+    position: relative;
+    isolation: isolate;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto auto auto 1fr;
+    align-content: start;
+    overflow: hidden;
+    border: 1px solid rgba(180, 208, 255, 0.10);
+    border-radius: var(--radius-card);
+    background: linear-gradient(180deg, #04070f 0%, #070c18 62%, #0b1224 100%);
+    color: var(--ink);
+    text-decoration: none;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045), 0 10px 28px -18px rgba(2, 6, 16, 0.85);
+    transition: transform 0.35s var(--ease-out), border-color 0.3s ease, box-shadow 0.35s var(--ease-out);
   }
   .dive[hidden] { display: none; }
   .dive:hover, .dive:focus-visible {
-    transform: translateY(-3px); border-color: var(--accent-line);
-    box-shadow: 0 16px 32px -14px rgba(2, 6, 16, 0.9), 0 0 24px -10px rgba(244, 197, 96, 0.28);
+    transform: translateY(-4px);
+    border-color: rgba(244, 197, 96, 0.42);
+    box-shadow:
+      0 24px 48px -22px rgba(2, 6, 16, 0.94),
+      0 0 28px -14px rgba(244, 197, 96, 0.24),
+      inset 0 1px 0 rgba(244, 197, 96, 0.16);
   }
   .dive:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-  /* The posters keep their spacecraft right of centre; a little enlargement
-     from the right-hand edge moves it clear of the words. */
-  .dive img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 42%; transform: scale(1.14); transform-origin: 100% 45%; transition: transform 0.6s var(--ease-out); }
-  .dive:hover img { transform: scale(1.18); }
-  .dive::after {
-    content: ''; position: absolute; inset: 0; pointer-events: none;
-    background: linear-gradient(to top, rgba(5, 8, 16, 0.88) 0%, rgba(5, 8, 16, 0.42) 34%, rgba(5, 8, 16, 0) 58%),
-                linear-gradient(to right, rgba(5, 8, 16, 0.45) 0%, rgba(5, 8, 16, 0) 50%);
+  /* Show each 800×500 spacecraft render in its native 16:10 frame. Anchoring
+     scale at the bottom seam lets the hover zoom breathe cleanly inside the
+     plate without crossing into the placard below. */
+  .dive img {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    height: auto;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    object-position: 50% 50%;
+    background: #04070f;
+    border-bottom: 1px solid rgba(180, 208, 255, 0.08);
+    transform: scale(1);
+    transform-origin: 50% 100%;
+    transition: transform 0.7s var(--ease-out);
   }
+  .dive:hover img, .dive:focus-visible img { transform: scale(1.04); }
   .dive-year {
-    position: absolute; z-index: 1; top: 12px; left: 14px; font-family: var(--font-mono); font-size: 11px;
-    letter-spacing: 0.16em; color: var(--accent); font-variant-numeric: tabular-nums; text-shadow: 0 0 6px rgba(5, 8, 16, 0.9);
+    grid-column: 1;
+    grid-row: 2;
+    align-self: baseline;
+    padding: 16px 0 0 20px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    line-height: 1.2;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
   }
-  .dive-text {
-    position: absolute; z-index: 1; inset: 12px 14px; display: flex; flex-direction: column; justify-content: flex-end;
-    padding-right: 26px; text-shadow: 0 0 8px rgba(5, 8, 16, 0.9);
+  .dive-text { display: contents; }
+  .dive-type {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: end;
+    align-self: baseline;
+    padding: 16px 20px 0 12px;
+    color: var(--ink-faint);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    line-height: 1.2;
+    text-transform: uppercase;
   }
-  .dive-name { display: block; font-family: var(--font-display); font-size: 22px; font-weight: 400; letter-spacing: -0.01em; line-height: 1.1; }
-  .dive-tag { display: block; margin-top: 4px; font-family: var(--font-ui); font-size: 13px; line-height: 1.35; color: var(--ink-dim); }
-  /* A thin-line arrow, drawn by mask so it takes the text colour. */
-  .dive-text::after {
-    content: ''; position: absolute; right: 0; bottom: 2px; width: 16px; height: 16px; background: var(--accent);
+  .dive-name {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    display: block;
+    padding: 8px 20px 0 20px;
+    font-family: var(--font-display);
+    font-size: 24px;
+    font-weight: 400;
+    letter-spacing: -0.015em;
+    line-height: 1.15;
+    color: var(--ink);
+  }
+  .dive-tag {
+    grid-column: 1 / -1;
+    grid-row: 4;
+    display: block;
+    padding: 6px 46px 20px 20px;
+    font-family: var(--font-ui);
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--ink-dim);
+  }
+  /* A whisper-quiet thin-line arrow at rest that illuminates in gold on hover. */
+  .dive::after {
+    content: '';
+    position: absolute;
+    right: 20px;
+    bottom: 20px;
+    width: 16px;
+    height: 16px;
+    background: var(--ink-dim);
+    opacity: 0.32;
     -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14'/%3E%3Cpath d='M13 6l6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat;
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14'/%3E%3Cpath d='M13 6l6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat;
-    transition: transform 0.3s var(--ease-out);
+    transition: transform 0.3s var(--ease-out), opacity 0.25s ease, background-color 0.25s ease;
   }
-  .dive:hover .dive-text::after, .dive:focus-visible .dive-text::after { transform: translateX(3px); }
-  .dive-type {
-    position: absolute; top: 0; right: 0; padding: 4px 9px; border: 1px solid rgba(242, 239, 232, 0.22); border-radius: var(--radius-pill);
-    background: rgba(5, 8, 16, 0.58); color: var(--ink); font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.12em;
-    line-height: 1.2; text-transform: uppercase; text-shadow: none;
+  .dive:hover::after, .dive:focus-visible::after {
+    opacity: 1;
+    background: var(--accent);
+    transform: translateX(3px);
   }
   #dive-voyager-km { font-variant-numeric: tabular-nums; }
-  .dive-foot { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px 32px; align-items: start; margin-top: 16px; }
-  .dive-note { margin: 0; padding-top: 12px; border-top: 1px solid var(--line); font-family: var(--font-ui); font-size: 12.5px; line-height: 1.55; color: var(--ink-dim); }
-  .dive-foot .science-note { margin-top: 0; }
+  .dive-foot {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 16px 48px;
+    align-items: start;
+    margin-top: 40px;
+    padding-top: 24px;
+    border-top: 1px solid var(--line);
+  }
+  .dive-note {
+    margin: 0;
+    max-width: 50ch;
+    font-family: var(--font-ui);
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--ink-faint);
+  }
+  .dive-foot .science-note {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+  .dive-foot .science-note summary {
+    min-height: 24px;
+    gap: 12px;
+    color: var(--ink-dim);
+    transition: color 0.2s ease;
+  }
+  .dive-foot .science-note summary:hover { color: var(--ink); }
+  .dive-foot .science-kind {
+    padding: 0 12px 0 0;
+    border: 0;
+    border-right: 1px solid var(--line-strong);
+    border-radius: 0;
+    color: var(--accent);
+    opacity: 0.85;
+  }
   .visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
   @media (max-width: 900px) { .dive-row { grid-template-columns: repeat(2, 1fr); } }
-  @media (max-width: 900px) { .dives-head, .dive-foot { grid-template-columns: 1fr; } .dives-lede { max-width: none; } }
-  @media (max-width: 560px) { .dive-row { grid-template-columns: 1fr; gap: 12px; } }
-  @media (prefers-reduced-motion: reduce) { .dive, .dive img { transition: none; } .dive:hover, .dive:focus-visible { transform: none; } .dive:hover img { transform: scale(1.14); } .dive-text::after { transition: none; } .dive:hover .dive-text::after, .dive:focus-visible .dive-text::after { transform: none; } }
-  .foot { text-align: center; margin-top: 44px; font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--ink-faint); line-height: 2.2; }
+  @media (max-width: 900px) {
+    .dive-row { gap: 24px 20px; }
+    .dives-head, .dive-foot { grid-template-columns: 1fr; }
+    .dives-head { gap: 12px; margin-bottom: 28px; }
+    .dives-head .info-label, .dives-head h2, .dives-lede { grid-column: auto; grid-row: auto; }
+    .dives-lede { justify-self: start; max-width: 58ch; }
+  }
+  @media (max-width: 560px) { .dive-row { grid-template-columns: 1fr; gap: 20px; } }
+  @media (prefers-reduced-motion: reduce) { .dive, .dive img { transition: none; } .dive:hover, .dive:focus-visible { transform: none; } .dive:hover img { transform: none; } .dive::after, .dive-chip::after { transition: none; } .dive:hover::after, .dive:focus-visible::after { transform: none; } }
+  .foot { text-align: center; margin-top: 56px; font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--ink-faint); line-height: 2.2; }
   .foot-next { color: var(--accent); text-decoration: none; border-bottom: 1px solid transparent; padding-bottom: 2px; transition: color 0.2s, border-color 0.2s; }
   .foot-next:hover { color: #ffd47a; border-color: rgba(244, 197, 96, 0.4); }
   @media (max-width: 620px) {
     .wrap {
-      padding: calc(96px + env(safe-area-inset-top, 0px))
-               calc(16px + env(safe-area-inset-right, 0px))
-               calc(64px + env(safe-area-inset-bottom, 0px))
-               calc(16px + env(safe-area-inset-left, 0px));
+      padding: calc(104px + env(safe-area-inset-top, 0px))
+               calc(18px + env(safe-area-inset-right, 0px))
+               calc(72px + env(safe-area-inset-bottom, 0px))
+               calc(18px + env(safe-area-inset-left, 0px));
     }
     .dives, .guide-inline { scroll-margin-top: calc(96px + env(safe-area-inset-top, 0px)); }
-    .dives-head h2 { font-size: 28px; }
-    /* One swipeable row of chips rather than three wrapped lines. */
+    .dives-head h2 { font-size: clamp(2rem, 8.5vw, 2.5rem); }
+    .dives-lede { font-size: 14px; }
+    /* One swipeable hairline index row rather than wrapped lines. */
     .dive-filter, .dive-filter[hidden] {
-      flex-wrap: nowrap; overflow-x: auto; margin-inline: -16px; padding: 2px 16px; scrollbar-width: none;
-      scroll-padding-inline: 16px;
+      flex-wrap: nowrap;
+      gap: 20px;
+      overflow-x: auto;
+      margin: 0 -18px 24px;
+      padding: 0 18px;
+      scrollbar-width: none;
+      scroll-padding-inline: 18px;
     }
     .dive-filter::-webkit-scrollbar { display: none; }
-    .dive-chip { min-height: 40px; flex: none; }
+    .dive-chip { min-height: 44px; flex: none; padding: 12px 0 14px; }
+    .dive-year { padding: 14px 0 0 16px; }
+    .dive-type { padding: 14px 16px 0 12px; }
+    .dive-name { padding: 6px 16px 0 16px; font-size: 22px; }
+    .dive-tag { padding: 5px 42px 18px 16px; font-size: 13px; }
+    .dive::after { right: 16px; bottom: 18px; }
     .foot-next {
       display: inline-flex;
       align-items: center;
