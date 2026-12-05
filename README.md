@@ -89,6 +89,21 @@ bunx html-validate public/index.html public/solar-system.html \
   public/missions.html
 ```
 
+## How changes reach main
+
+Merging to `main` deploys the site, so every change goes through a pull
+request. A [repository ruleset](.github/rulesets/main.json) blocks direct
+pushes, force pushes and deletion of `main`, and holds the merge until the
+required checks pass: `test` from Verify and `flows (22)` and `flows (24)`
+from Argent QA. Behavior review stays advisory. No approval is needed.
+
+The file is applied with `bun tools/branch-rules.ts --apply`, and
+`bun tools/branch-rules.ts --check` confirms the live ruleset matches it.
+`branch-rules.test.ts` fails if a gate job is renamed or the Node matrix
+changes without the ruleset. See the
+[main branch rules ADR](docs/adr/004-main-branch-rules.md) for the reasons
+and the emergency exit.
+
 ## Mission deep dives
 
 A mission page is a scrolling story over one fixed 3D canvas, kept in

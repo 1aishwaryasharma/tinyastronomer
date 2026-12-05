@@ -9,6 +9,8 @@ permissions:
   contents: read
 
 jobs:
+  # "test" is a required status check on main. Renaming it means updating
+  # .github/rulesets/main.json; branch-rules.test.ts fails until they match.
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 10
