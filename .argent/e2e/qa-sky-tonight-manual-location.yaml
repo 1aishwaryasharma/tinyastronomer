@@ -1,3 +1,6 @@
+version: 2
+requires:
+  platform: chromium
 steps:
   - run: ../fragments/boot-electron.yaml
   - echo: On launch deck. Open Sky Tonight and set a manual London location.
@@ -17,6 +20,12 @@ steps:
       timeout: 10000
       visible:
         id: sky-list
+  - echo: The first forecast uses the time-zone location and never asks for device location. Argent reads the rendered, uppercased text.
+  - assert:
+      text:
+        in:
+          id: location-source
+        matches: '^(FROM YOUR TIME ZONE|USE MY LOCATION TO BE ACCURATE)$'
   - echo: On the local forecast. Open Change and enter London coordinates without
       requesting device location.
   - tap:
@@ -48,7 +57,12 @@ steps:
         in:
           id: location-source
         equals: Manual coordinates · times in London time
-  - echo: Forecast re-rendered for London. Expect the Moon phase line to be filled in.
+  - echo: Forecast re-rendered for London. The Moon line sits low in the panel's own scroller, so bring it into view.
+  - scroll-to:
+      target:
+        id: moon-summary
+      within:
+        id: sky-info-panel
   - assert:
       text:
         in:

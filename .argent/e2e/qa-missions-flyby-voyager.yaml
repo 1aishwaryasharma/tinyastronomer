@@ -1,0 +1,25 @@
+version: 2
+requires:
+  platform: chromium
+steps:
+  - run: ../fragments/boot-electron.yaml
+  - echo: Home deck. Open the Missions gallery.
+  - tap: { id: launch-missions }
+  - await: { visible: { id: missions-header }, timeout: 20000 }
+  - await: { idle: true }
+  - echo: The gallery script works out Voyager 1's distance from the Sun.
+  - assert: { text: { in: { id: dive-voyager-km }, matches: '^\d{2},\d{3},\d{3},\d{3}$' } }
+  - echo: The filter row is hidden until its script runs. Flyby keeps the three flybys and hides the rest.
+  - await: { visible: { id: dive-filter } }
+  - assert: { visible: { id: dive-apollo-11 } }
+  - tap: { text: Flyby, within: { id: dive-filter } }
+  - await: { hidden: { id: dive-apollo-11 } }
+  - assert: { visible: { id: dive-voyager-2 } }
+  - assert: { visible: { id: dive-new-horizons } }
+  - echo: Open the Voyager 1 deep dive from the filtered gallery.
+  - tap: { id: dive-voyager }
+  - await: { visible: { id: mission-header }, timeout: 20000 }
+  - await: { idle: true }
+  - echo: The markup ships hours and minutes; only the mission script adds the live distance and the seconds.
+  - assert: { text: { in: { id: hero-earth-km }, matches: '^\d{2},\d{3},\d{3},\d{3}$' } }
+  - assert: { text: { in: { id: hero-light }, matches: '^\d{2} h \d{2} min \d{2} s$' } }

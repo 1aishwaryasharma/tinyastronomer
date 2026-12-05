@@ -81,6 +81,21 @@ test('a single-flow report is normalized to a one-row batch', () => {
   expect(describeResult(single!.flows[0])).toBe('pass');
 });
 
+test('an e2e report without the old flow keys renders the same rows', () => {
+  const { flow: failingName, ...failingE2e } = failing;
+  const { flow: passingName, ...passingE2e } = passing;
+  const { flows, ...rest } = batch;
+  const e2e = {
+    ...rest,
+    e2eTests: [
+      { ...flows[0], report: { ...failingE2e, e2eTest: failingName } },
+      { ...flows[1], report: { ...passingE2e, e2eTest: passingName } },
+    ],
+  };
+  expect(renderReport(normalize(e2e))).toBe(renderReport(batch));
+  expect(normalize({ ...passingE2e, e2eTest: passingName })?.flows[0].path).toBe('qa-home-open-seasons.yaml');
+});
+
 test('a missing or unparsable report still produces a comment body', () => {
   expect(normalize(null)).toBeNull();
   expect(normalize({ unexpected: true })).toBeNull();

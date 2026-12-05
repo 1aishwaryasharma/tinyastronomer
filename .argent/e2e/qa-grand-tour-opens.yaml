@@ -1,0 +1,12 @@
+version: 2
+requires:
+  platform: chromium
+steps:
+  - run: ../fragments/boot-electron.yaml
+  - echo: Home deck. Open Grand Tour, the heaviest Three.js scene.
+  - tap: { id: launch-grand-tour }
+  - await: { visible: { id: grand-tour-header }, timeout: 20000 }
+  - await: { idle: true }
+  - echo: The overview title is written by the scene script, so it proves the scene started.
+  - assert: { text: { in: { id: info-title }, equals: Meet the neighbourhood } }
+  - assert: { visible: { id: scene-nav-btn } }

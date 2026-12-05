@@ -169,7 +169,7 @@ jobs:
             --model claude-sonnet-5
             --max-turns 40
             --mcp-config '{"mcpServers":{"argent":{"command":"argent","args":["mcp"]}}}'
-            --allowedTools "Read,Glob,Grep,Bash(.github/scripts/save-argent-screenshot.sh:*),mcp__argent__list-devices,mcp__argent__boot-device,mcp__argent__launch-app,mcp__argent__open-url,mcp__argent__describe,mcp__argent__flow-execute,mcp__argent__await-ui-element,mcp__argent__gesture-tap,mcp__argent__gesture-scroll,mcp__argent__keyboard,mcp__argent__screenshot,mcp__argent__run-sequence"
+            --allowedTools "Read,Glob,Grep,Bash(.github/scripts/save-argent-screenshot.sh:*),mcp__argent__list-devices,mcp__argent__boot-device,mcp__argent__launch-app,mcp__argent__open-url,mcp__argent__describe,mcp__argent__e2e-execute,mcp__argent__await-ui-element,mcp__argent__gesture-tap,mcp__argent__gesture-scroll,mcp__argent__keyboard,mcp__argent__screenshot,mcp__argent__run-sequence"
             --disallowedTools "Edit,Write,NotebookEdit,WebSearch,WebFetch"
             --json-schema '{"type":"object","additionalProperties":false,"properties":{"acceptance_criteria":{"type":"string"},"ship_decision":{"type":"string","enum":["yes","no","not on this alone"]},"ship_reason":{"type":"string"},"no_runtime_behavior_change":{"type":"boolean"},"study":{"type":"string"},"saved_flow_failed":{"type":"boolean"},"saved_flows":{"type":"array","items":{"type":"object","additionalProperties":false,"properties":{"flow":{"type":"string"},"result":{"type":"string","enum":["pass","fail","environment failure"]},"time":{"type":"string"},"evidence":{"type":"string"}},"required":["flow","result","time","evidence"]}},"verified":{"type":"array","items":{"type":"object","additionalProperties":false,"properties":{"claim":{"type":"string"},"evidence":{"type":"string"}},"required":["claim","evidence"]}},"failed":{"type":"array","items":{"type":"object","additionalProperties":false,"properties":{"claim":{"type":"string"},"evidence":{"type":"string"}},"required":["claim","evidence"]}},"uncertain":{"type":"array","items":{"type":"object","additionalProperties":false,"properties":{"claim":{"type":"string"},"evidence":{"type":"string"}},"required":["claim","evidence"]}},"uncovered_flow_draft":{"type":"string"},"environment_failure":{"type":"string"}},"required":["acceptance_criteria","ship_decision","ship_reason","no_runtime_behavior_change","study","saved_flow_failed","saved_flows","verified","failed","uncertain","uncovered_flow_draft","environment_failure"]}'
 
@@ -247,6 +247,7 @@ jobs:
           if-no-files-found: error
           name: behavior-review
           path: artifacts/review/
+          retention-days: 1
 
   report:
     needs: [select, review]
