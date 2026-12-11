@@ -986,9 +986,11 @@ test('Grand Tour automatic framing follows viewport changes but preserves manual
 });
 
 test('Earth night shader uses the current Three.js map UV varying', () => {
-  const index = readFileSync('index.html', 'utf8');
-  expect(index).toContain('texture2D(nightMap, vMapUv)');
-  expect(index).not.toContain('texture2D(nightMap, vUv)');
+  for (const file of ['earth-visuals.js', 'tour-textures.js']) {
+    const source = readFileSync(file, 'utf8');
+    expect(source).toContain('texture2D(nightMap, vMapUv)');
+    expect(source).not.toContain('texture2D(nightMap, vUv)');
+  }
 });
 
 test('WebGL scenes preserve their pre-upgrade lighting levels', () => {

@@ -40,6 +40,7 @@
   .info-panel { --info-panel-top: 132px; width: 330px; }
   .info-title { font-size: 26px; line-height: 1.1; }
 
+  .label-layer { transition: opacity 0.32s ease-out; }
   .label-3d.selected { color: var(--accent); border-color: rgba(244,197,96,0.5); }
 
   .scale-note {
@@ -218,10 +219,10 @@
 
 <script type="module">
 // Initialize navigation and mobile controls before requesting the 3D graph.
-import { createViewFraming } from './chrome.js?v=20261201-2';
+import { createViewFraming, sceneInsets } from './chrome.js?v=20261201-2';
 const [THREE, { SPACE }, { SPACE_DATA }, { createEarthGeometry },
   { createTourTextures }, { createPlanetModelLoader },
-  { advanceTrackedCoordinate, relaxedPlanetDistance, sunAndPlanetFrame, updatedAutomaticDistance }
+  { advanceTrackedCoordinate, planetView, portraitDistance, portraitRate, shortestTurn, startArrival, relaxedPlanetDistance, sunAndPlanetFrame, updatedAutomaticDistance }
 ] = await Promise.all([
   import('three'),
   import('./common.bundle.js?v=20261201-2'),
@@ -229,7 +230,7 @@ const [THREE, { SPACE }, { SPACE_DATA }, { createEarthGeometry },
   import('./earth-visuals.js?v=20260907-2'),
   import('./tour-textures.js?v=20261201-2'),
   import('./planet-models.js?v=20261121-1'),
-  import('./tour-camera.js?v=20260815-1'),
+  import('./tour-camera.js?v=20261211-1'),
 ]);
 const clamp = SPACE.clamp;
 SPACE.buildNav('tour');
@@ -381,15 +382,15 @@ const unitSphere = new THREE.SphereGeometry(1, 96, 64);
 const moonSphere = new THREE.SphereGeometry(1, 32, 24);
 const selectable = [{ mesh: sunHit, key: 'sun' }];
 
-function makeOrbitRing(color, opacity) {
+function makeOrbitRing(color) {
   const pts = [], seg = 160;
   for (let i = 0; i <= seg; i++) { const a = (i / seg) * Math.PI * 2; pts.push(new THREE.Vector3(Math.cos(a), 0, Math.sin(a))); }
   return new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),
-    new THREE.LineBasicMaterial({ color: color, transparent: true, opacity: opacity }));
+    new THREE.LineBasicMaterial({ color, transparent: true }));
 }
 
 WORLDS.forEach((w, i) => {
-  w.ring = makeOrbitRing(w.dwarf ? 0x8fa0c0 : 0xffffff, w.dwarf ? 0.07 : 0.10);
+  w.ring = makeOrbitRing(w.dwarf ? 0x8fa0c0 : 0xffffff);
   scene.add(w.ring);
 
   w.holder = new THREE.Group(); scene.add(w.holder);
@@ -472,6 +473,7 @@ WORLDS.forEach((w, i) => {
   // moons orbit in a group centred on the planet (kept in the orbital plane)
   w.moonGroup = new THREE.Group();
   w.holder.add(w.moonGroup);
+  w.portraitRate = portraitRate(w.moonList);
   w.moonObjs = (w.moonList || []).map((m, mi) => {
     const mesh = new THREE.Mesh(moonSphere, new THREE.MeshStandardMaterial({ color: m.color, roughness: 1 }));
     w.moonGroup.add(mesh);
@@ -479,6 +481,7 @@ WORLDS.forEach((w, i) => {
   });
 
   w.phase0 = i * 0.9;
+  w.holder.position.set(Math.cos(w.phase0) * w.teachO, 0, Math.sin(w.phase0) * w.teachO);
   // Prograde = positive Y in Three.js (eastward / CCW from above the north pole).
   w.spinDir = w.retro ? -1 : 1;
   w.spinVisual = clamp(24 / w.rotationHours, 0.08, 2.4);
@@ -547,7 +550,7 @@ const COMET = (() => {
   scene.add(tail);
 
   const orbitLine = new THREE.Line(new THREE.BufferGeometry(),
-    new THREE.LineBasicMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.16 }));
+    new THREE.LineBasicMaterial({ color: 0x9fd8ff, transparent: true }));
   scene.add(orbitLine);
 
   // fixed per-sample geometry of the ellipse (direction + true distance in AU)
@@ -629,25 +632,20 @@ const frameView = createViewFraming(camera);
 const viewPad = SPACE.createViewPad(cam, {
   label: 'Camera controls', minDistance: 1.5, maxDistance: maxDistance, onRecenter: recenterView
 });
-const TAU = Math.PI * 2;
 let homeDistance = 42;
-function azimuthFromHome() {
-  let d = (cam.azimuthTarget - HOME_VIEW.azimuth) % TAU;
-  if (d > Math.PI) d -= TAU;
-  if (d < -Math.PI) d += TAU;
-  return d;
-}
+let homeView = HOME_VIEW;
+let arrival = null;
+let portrait = null;
+
 function viewHasWandered() {
-  return Math.abs(azimuthFromHome()) > 0.05
-    || Math.abs(cam.elevationTarget - HOME_VIEW.elevation) > 0.05
+  if (arrival) return false;
+  return Math.abs(shortestTurn(cam.azimuthTarget - homeView.azimuth)) > 0.05
+    || Math.abs(cam.elevationTarget - homeView.elevation) > 0.05
     || Math.abs(cam.distanceTarget / homeDistance - 1) > 0.08;
 }
 function recenterView() {
-  cam.azimuthTarget -= azimuthFromHome();
-  cam.elevationTarget = HOME_VIEW.elevation;
   const w = WORLDS.find(x => x.key === sim.selected);
-  if (w) automaticPlanetDistance = clampedPlanetFocusDistance(w);
-  cam.distanceTarget = w ? automaticPlanetDistance : homeDistance;
+  setCameraView(w, true);
   setup.accessibility.announce(`View recentred on ${sim.selected ? nameOf(sim.selected) : 'the whole solar system'}.`);
 }
 window.addEventListener('keydown', (e) => {
@@ -712,7 +710,8 @@ toggleScale.addEventListener('click', () => {
   scaleNote.classList.toggle('show', sim.trueScale);
   scaleNote.setAttribute('aria-hidden', String(!sim.trueScale));
   metaScale.textContent = sim.trueScale ? 'Mean distances' : 'Made to fit';
-  if (!sim.follow) cam.distanceTarget = sim.trueScale ? 640 : 42;
+  if (!sim.follow) homeDistance = cam.distanceTarget = sim.trueScale ? 640 : 42;
+  else if (PLANETS.some(w => w.key === sim.selected)) setCameraView(infoByKey(sim.selected));
 });
 
 // ─────────────────────────────────────────────────────────
@@ -808,9 +807,8 @@ function infoByKey(key) {
   return WORLDS.find(w => w.key === key);
 }
 
-// Inner-planet visits keep the Sun in the composition, which preserves a
-// useful sense of place and gives fast-moving Mercury room to cross the view.
-// Other worlds get a relaxed system-wide frame instead of a surface close-up.
+// Distance View keeps the Sun in the inner planets' frame and the
+// outer planets' moons in view. Dwarf planets keep their system framing.
 const INNER_CONTEXT_LIMIT_AU = SPACE_DATA.BODIES.mars.au;
 function usesInnerContext(w) { return w.au <= INNER_CONTEXT_LIMIT_AU; }
 function innerPlanetFrame(w) {
@@ -834,7 +832,17 @@ function outerPlanetDistance(w) {
     verticalFovDegrees: camera.fov
   });
 }
+let stageTop = Infinity;
+const portraitPad = window.matchMedia('(max-width: 820px), (max-height: 520px) and (orientation: landscape)');
 function planetFocusDistance(w) {
+  if (portrait) {
+    const width = window.innerWidth - sceneInsets.left - sceneInsets.right;
+    const bottom = Math.min(stageTop, sceneInsets.bottom || window.innerHeight);
+    // On phones the zoom buttons occupy 52 px along the right edge.
+    const maxWidth = portraitPad.matches ? Math.max(100, width - 112) : width;
+    return portraitDistance(w.key, currentRadius(w), camera.fov, width, window.innerHeight,
+      bottom - window.innerHeight / 2, maxWidth);
+  }
   return usesInnerContext(w)
     ? innerPlanetFrame(w).distance
     : outerPlanetDistance(w);
@@ -843,6 +851,39 @@ function clampedPlanetFocusDistance(w) {
   return clamp(planetFocusDistance(w), 1.5, cam.maxDistance());
 }
 let automaticPlanetDistance = null;
+function orbitAngle(w) {
+  return w.phase0 + sim.timeDays / w.periodDays * Math.PI * 2;
+}
+
+function setCameraView(w, recenter = false) {
+  const wasPortrait = !!portrait;
+  portrait = w && !w.dwarf && !sim.trueScale ? w : null;
+  arrival = null;
+  automaticPlanetDistance = w ? clampedPlanetFocusDistance(w) : null;
+  homeDistance = automaticPlanetDistance ?? (sim.selected === 'sun' ? SUN_DISPLAY_R * 4.2
+    : sim.selected === 'comet' ? 7 : sim.trueScale ? 640 : 42);
+  if (portrait) {
+    const angle = orbitAngle(w);
+    homeView = planetView(w.key, angle);
+    arrival = { angle, advance: startArrival(cam, homeView, w.holder.position, SPACE.prefersReducedMotion) };
+    cam.distanceTarget = cam.distance;
+    cam.azimuthTarget = cam.azimuth;
+    cam.elevationTarget = cam.elevation;
+  } else {
+    homeView = HOME_VIEW;
+    cam.distanceTarget = homeDistance;
+    if (wasPortrait || recenter) {
+      cam.azimuthTarget += shortestTurn(homeView.azimuth - cam.azimuthTarget);
+      cam.elevationTarget = homeView.elevation;
+    }
+    if (SPACE.prefersReducedMotion) {
+      cam.azimuth = cam.azimuthTarget;
+      cam.elevation = cam.elevationTarget;
+      cam.distance = cam.distanceTarget;
+    }
+  }
+}
+
 // The panel follows the selection, except mid-quiz: the facts would give the
 // answer away, so the question stays up until it is answered.
 function renderSelectionPanel(announce = true) {
@@ -870,22 +911,7 @@ function selectBody(key, options = {}) {
   Object.entries(labels).forEach(([k, el]) => el.classList.toggle('selected', k === key));
   renderSelectionPanel();
 
-  if (!key) {
-    automaticPlanetDistance = null;
-    cam.target.set(0, 0, 0);
-    cam.distanceTarget = sim.trueScale ? 640 : 42;
-  } else if (key === 'sun') {
-    automaticPlanetDistance = null;
-    cam.distanceTarget = SUN_DISPLAY_R * 4.2;
-  } else if (key === 'comet') {
-    automaticPlanetDistance = null;
-    cam.distanceTarget = 7;
-  } else {
-    const w = WORLDS.find(pl => pl.key === key);
-    automaticPlanetDistance = clampedPlanetFocusDistance(w);
-    cam.distanceTarget = automaticPlanetDistance;
-  }
-  homeDistance = cam.distanceTarget;
+  setCameraView(WORLDS.find(w => w.key === key));
   syncHistory(key, options.history || 'push');
   syncTitle(key);
 }
@@ -944,8 +970,8 @@ renderer.domElement.addEventListener('pointermove', (e) => {
 // ─────────────────────────────────────────────────────────
 // 14. ANIMATION LOOP
 // ─────────────────────────────────────────────────────────
-const _worldPos = new THREE.Vector3(), _focusTarget = new THREE.Vector3();
-const _previousFocusTarget = new THREE.Vector3(), _origin = new THREE.Vector3();
+const _focusTarget = new THREE.Vector3();
+const _previousFocusTarget = new THREE.Vector3();
 const _earthWorldPos = new THREE.Vector3(), _earthSunDirView = new THREE.Vector3();
 const earthWorld = WORLDS.find(w => w.key === 'earth');
 let previousFocusKey = null;
@@ -958,18 +984,17 @@ function advanceCameraTarget(desiredTarget, previousDesiredTarget, blend, focusC
   );
 }
 
-function selectedObject() {
-  if (sim.selected === 'comet') return COMET.nucleus;
-  if (sim.selected && sim.selected !== 'sun') { const w = WORLDS.find(x => x.key === sim.selected); return w ? w.holder : null; }
-  return null;
-}
-
 function animate(now, frameDt) {
   const rawDt = frameDt;
   const dt = Math.min(rawDt, 0.05);
   quality.frame(rawDt, cam.interacting);
+  // In close-up, even a short moon orbit should take several seconds.
+  // All bodies still share one clock and the visitor's speed multiplier.
+  const rate = portrait && (arrival || cam.distance < homeDistance * 1.7)
+    ? portrait.portraitRate : DAYS_PER_SEC;
+  const days = sim.playing ? dt * rate * sim.speed : 0;
   if (sim.playing) {
-    sim.timeDays += dt * DAYS_PER_SEC * sim.speed;
+    sim.timeDays += days;
     sim.visualTime += dt;
   }
 
@@ -977,7 +1002,7 @@ function animate(now, frameDt) {
 
   WORLDS.forEach(w => {
     const orbitR = currentOrbit(w), dispR = currentRadius(w);
-    const angle = w.phase0 + (sim.timeDays / w.periodDays) * Math.PI * 2;
+    const angle = orbitAngle(w);
     w.holder.position.set(Math.cos(angle) * orbitR, 0, Math.sin(angle) * orbitR);
     w.tilt.scale.setScalar(dispR);
     w.hit.scale.setScalar(Math.max(dispR * 3.2, 0.85));
@@ -997,30 +1022,48 @@ function animate(now, frameDt) {
   COMET.update(scaleMix, sim.timeDays);
 
   // follow
-  const sel = selectedObject();
   const selectedWorld = WORLDS.find(w => w.key === sim.selected);
-  if (selectedWorld) {
-    const desiredDistance = clampedPlanetFocusDistance(selectedWorld);
-    automaticPlanetDistance = updatedAutomaticDistance(
-      cam.distanceTarget,
-      automaticPlanetDistance,
-      desiredDistance
-    );
-    if (automaticPlanetDistance != null) homeDistance = cam.distanceTarget = automaticPlanetDistance;
+  const sel = sim.selected === 'comet' ? COMET.nucleus : selectedWorld?.holder;
+  if (sel) {
+    sel.getWorldPosition(_focusTarget);
+    const targetFraction = !portrait && selectedWorld && usesInnerContext(selectedWorld)
+      ? innerPlanetFrame(selectedWorld).targetFraction : 1;
+    _focusTarget.multiplyScalar(targetFraction);
+  } else _focusTarget.set(0, 0, 0);
+  const focusKey = sim.selected || 'overview';
+  const desiredDistance = selectedWorld && clampedPlanetFocusDistance(selectedWorld);
+
+  // Drag, pinch, wheel, keys and the camera pad all write these same targets.
+  if (arrival && (cam.distanceTarget !== cam.distance || cam.azimuthTarget !== cam.azimuth
+    || cam.elevationTarget !== cam.elevation)) {
+    arrival = null;
+    automaticPlanetDistance = null;
+  }
+  if (arrival) {
+    const travel = orbitAngle(portrait) - arrival.angle;
+    const landed = arrival.advance(rawDt, _focusTarget, desiredDistance, travel);
+    if (landed) {
+      homeView.azimuth = cam.azimuth;
+      homeDistance = automaticPlanetDistance = cam.distanceTarget;
+      arrival = null;
+    }
+  } else {
+    if (selectedWorld) {
+      homeDistance = desiredDistance;
+      automaticPlanetDistance = updatedAutomaticDistance(cam.distanceTarget, automaticPlanetDistance, desiredDistance);
+      if (automaticPlanetDistance != null) cam.distanceTarget = automaticPlanetDistance;
+    }
+    if (portrait && !viewHasWandered()) {
+      // Keep the phase of fast inner planets steady until the visitor takes over.
+      const travel = days / portrait.periodDays * Math.PI * 2;
+      homeView.azimuth -= travel;
+      cam.azimuthTarget -= travel;
+      cam.azimuth -= travel;
+    }
+    const followDamping = SPACE.prefersReducedMotion ? 1 : 1 - Math.exp(-dt * 12);
+    advanceCameraTarget(_focusTarget, _previousFocusTarget, followDamping, focusKey !== previousFocusKey);
   }
   syncRecenter();
-  const followDamping = 1 - Math.exp(-dt * 12);
-  if (sel) {
-    sel.getWorldPosition(_worldPos);
-    const targetFraction = selectedWorld && usesInnerContext(selectedWorld)
-      ? innerPlanetFrame(selectedWorld).targetFraction
-      : 1;
-    _focusTarget.copy(_worldPos).multiplyScalar(targetFraction);
-  }
-  else if (sim.selected === 'sun' || !sim.selected) _focusTarget.copy(_origin.set(0, 0, 0));
-  const focusKey = sim.selected || 'overview';
-  const focusChanged = focusKey !== previousFocusKey;
-  advanceCameraTarget(_focusTarget, _previousFocusTarget, followDamping, focusChanged);
   _previousFocusTarget.copy(_focusTarget);
   previousFocusKey = focusKey;
 
@@ -1040,10 +1083,23 @@ function animate(now, frameDt) {
   starUniforms.uTime.value = t;
   SUN.corona.scale.setScalar(1 + Math.sin(t * 1.5) * 0.015);
 
-  SPACE.projectToScreen(SUN.group, labels.sun, camera, -SUN_DISPLAY_R * 14, sim.showLabels);
-  WORLDS.forEach(w => SPACE.projectToScreen(w.holder, labels[w.key], camera, -currentRadius(w) * 14 - 14, sim.showLabels));
-  SPACE.projectToScreen(COMET.nucleus, labels.comet, camera, -18, sim.showLabels);
-
+  const context = portrait ? THREE.MathUtils.smoothstep(cam.distance / homeDistance, 1.1, 2.3) : 1;
+  const close = portrait && cam.distance < homeDistance * 1.7;
+  const orbitOpacity = 0.24 + 0.76 * context;
+  COMET.orbitLine.material.opacity = 0.16 * orbitOpacity;
+  labelLayer.style.opacity = arrival ? '0' : '1';
+  const showContext = sim.showLabels && !close;
+  const pixelsPerUnit = window.innerHeight / (2 * cam.distance * Math.tan(camera.fov * Math.PI / 360));
+  SPACE.projectToScreen(SUN.group, labels.sun, camera, -SUN_DISPLAY_R * 14, showContext);
+  WORLDS.forEach(w => {
+    w.ring.material.opacity = (w.dwarf ? 0.07 : 0.10) * orbitOpacity;
+    const featured = close && w === portrait;
+    const offset = featured
+      ? pixelsPerUnit * currentRadius(w) * (w.rings ? 1.9 : 1.1) + 24
+      : currentRadius(w) * 14 + 14;
+    SPACE.projectToScreen(w.holder, labels[w.key], camera, -offset, showContext || (featured && sim.showLabels));
+  });
+  SPACE.projectToScreen(COMET.nucleus, labels.comet, camera, -18, showContext);
 
   setup.render();
 }
@@ -1058,6 +1114,11 @@ SPACE.createLoader(loadingManager);
 // ─────────────────────────────────────────────────────────
 const stageEl = $('stage'), stageText = $('stage-text'), stageNext = $('stage-next'), stageStop = $('stage-stop');
 const btnTour = $('btn-tour'), btnQuiz = $('btn-quiz');
+function measureStage() {
+  stageTop = stageEl.offsetHeight ? stageEl.getBoundingClientRect().top : Infinity;
+}
+new ResizeObserver(measureStage).observe(stageEl);
+window.addEventListener('space:scene-metrics', measureStage);
 
 const TOUR = [
   { key: 'sun',     text: "Welcome aboard! Let's begin at the <b>Sun</b> — the star at the centre of our planetary system." },

@@ -324,10 +324,10 @@ const [THREE, { SPACE }, { bindSaveViewControl }, { SPACE_DATA }, earthVisuals, 
   import('./common.bundle.js?v=20261201-2'),
   import('./capture.js?v=20261201-2'),
   import('./data.js'),
-  import('./earth-visuals.js?v=20260907-2'),
+  import('./earth-visuals.js?v=20261211-1'),
   import('./chrome.js?v=20261201-2')
 ]);
-const { createEarthGeometry, createEarthClouds, createEarthAtmosphere, EARTH_SHAPE, loadEarthTextureSet,
+const { createEarthGeometry, createEarthSurface, createEarthClouds, createEarthAtmosphere, EARTH_SHAPE, loadEarthTextureSet,
   prefersCompactTextures, MOON_TEXTURE_PATHS, COMPACT_MOON_TEXTURE_PATHS } = earthVisuals;
 
 // Build navigation and wire explanations/facts independently of WebGL so a
@@ -489,10 +489,6 @@ const loadingManager = new THREE.LoadingManager();
 // Phones take the 1K maps (about 0.9 MB for the whole study instead of 2 MB).
 const compact = prefersCompactTextures();
 const earthTextures = loadEarthTextureSet(renderer, loadingManager, ['day', 'normal', 'specular', 'lights', 'clouds'], { compact });
-const earthTexture = earthTextures.day;
-const earthNormalTexture = earthTextures.normal;
-const earthSpecularTexture = earthTextures.specular;
-const nightTexture = earthTextures.lights;
 const moonLoader = new THREE.TextureLoader(loadingManager);
 const moonPaths = compact ? COMPACT_MOON_TEXTURE_PATHS : MOON_TEXTURE_PATHS;
 const moonTextures = {
@@ -508,38 +504,11 @@ Object.values(moonTextures).forEach(texture => {
   texture.offset.x = 0.25;
 });
 
-// Earth: phong base (keeps shadow support for eclipses) + injected
-// night-lights pass that fades in as each region rotates into darkness
-const earthNightUniforms = {
-  nightMap: { value: nightTexture },
-  sunDirView: { value: new THREE.Vector3(-1, 0, 0) }  // sun dir in view space, updated per frame
-};
-
-const earthMaterial = new THREE.MeshPhongMaterial({
-  map: earthTexture,
-  normalMap: earthNormalTexture,
-  normalScale: new THREE.Vector2(0.22, 0.22),
-  specularMap: earthSpecularTexture,
-  specular: new THREE.Color(0x364c68),
-  shininess: 28
-});
-earthMaterial.onBeforeCompile = (shader) => {
-  shader.uniforms.nightMap = earthNightUniforms.nightMap;
-  shader.uniforms.sunDirView = earthNightUniforms.sunDirView;
-  shader.fragmentShader =
-    'uniform sampler2D nightMap;\nuniform vec3 sunDirView;\n' +
-    shader.fragmentShader.replace(
-      '#include <emissivemap_fragment>',
-      `#include <emissivemap_fragment>
-      float dayMix = smoothstep(-0.08, 0.22, dot(normalize(vNormal), sunDirView));
-      vec3 cityLights = texture2D(nightMap, vMapUv).rgb;
-      totalEmissiveRadiance += cityLights * (1.0 - dayMix) * 1.6;`
-    );
-};
-
+const earthSunDir = { value: new THREE.Vector3(-1, 0, 0) };
+const cloudDrift = { value: 0 };
 const earth = new THREE.Mesh(
   createEarthGeometry(EARTH_RADIUS, 96, 96),
-  earthMaterial
+  createEarthSurface(earthTextures, earthSunDir, cloudDrift)
 );
 earth.castShadow = true;
 earth.receiveShadow = true;
@@ -552,9 +521,9 @@ earthGroup.add(earth);
 earthGroup.rotation.x = -EARTH_TILT;
 scene.add(earthGroup);
 
-const clouds = createEarthClouds(EARTH_RADIUS, earthTextures.clouds);
+const clouds = createEarthClouds(EARTH_RADIUS, earthTextures.clouds, earthSunDir);
 earthGroup.add(clouds);
-const atmosphere = createEarthAtmosphere(EARTH_RADIUS);
+const atmosphere = createEarthAtmosphere(EARTH_RADIUS, earthSunDir);
 earthGroup.add(atmosphere);
 
 // Off unless the Polar Lights preset (or the toggle) asks for it: the oval
@@ -1269,7 +1238,7 @@ function describePhase(moonPos, sunPos) {
   return 'Waning Crescent';
 }
 
-const _sunDirWorld = new THREE.Vector3();
+const _sunDirWorld = earthSunDir.value;
 const _moonDir = new THREE.Vector3();
 
 // ─────────────────────────────────────────────────────────
@@ -1282,7 +1251,6 @@ window.addEventListener('light-study-open', () => {
   cam.azimuthTarget = -0.3;
   cam.elevationTarget = 0.2;
 });
-const _sunDirView = new THREE.Vector3();
 const _orbitNodeAxis = new THREE.Vector3();
 const _orbitTiltQuat = new THREE.Quaternion();
 const _orbitNormal = new THREE.Vector3();
@@ -1312,7 +1280,8 @@ function animate(now, frameDt) {
   // east. Do not negate this sign.
   const homeVisible = !homeDeck.hidden;
   earth.rotation.y = sim.earthRotation;
-  clouds.rotation.y = sim.earthRotation + sim.time * 0.008;
+  cloudDrift.value = sim.time * 0.008;
+  clouds.rotation.y = sim.earthRotation + cloudDrift.value;
   // The landing preview holds the sunlight steady while Earth rotates slowly.
   // Study mode retains the astronomical day/month/year timing relationships.
   sunGroup.visible = !homeVisible;
@@ -1375,12 +1344,7 @@ function animate(now, frameDt) {
   // Subtle sun "breath" — corona shimmer
   sunCorona.scale.setScalar(1 + Math.sin(t * 1.5) * 0.015);
 
-  // Night-lights shader needs the sun direction in view space
-  _sunDirView.copy(sunGroup.position).normalize()
-    .transformDirection(camera.matrixWorldInverse);
-  earthNightUniforms.sunDirView.value.copy(_sunDirView);
   _sunDirWorld.copy(sunGroup.position).normalize();
-  atmosphere.material.uniforms.sunDir.value.copy(_sunDirWorld);
   AURORA.uniforms.uSunDir.value.copy(_sunDirWorld);
 
   // In totality the Moon is very dim; filtered sunlight adds only a restrained
