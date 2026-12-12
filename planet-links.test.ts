@@ -143,10 +143,10 @@ function tourHarness() {
   };
   const selected: (string | null)[] = [];
   const api = new Function('document', 'setTimeout', 'clearTimeout', 'SPACE', 'selectBody',
-    'stageEl', 'stageText', 'stageNext', 'btnTour', 'btnQuiz', 'quiz', 'renderSelectionPanel',
+    'stageEl', 'stageText', 'stageNext', 'btnTour', 'btnQuiz', 'quiz', 'renderSelectionPanel', 'cinema',
     source + ';return { startTour, tour };')(
     document, setTimeout, clearTimeout, { prefersReducedMotion: false }, (key: string | null) => selected.push(key),
-    el(), el(), el(), el(), el(), { active: false, timer: null }, () => {});
+    el(), el(), el(), el(), el(), { active: false, timer: null }, () => {}, { exit() {} });
   const setHidden = (hidden: boolean) => { document.hidden = hidden; listeners.visibilitychange?.(); };
   return { ...api, advance, setHidden, selected };
 }
