@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { SUN_SLOPE } from './eclipse.js?v=20261211-1';
+import { SUN_SLOPE } from './eclipse.js?v=20261211-2';
 
 // In a surface view the sky sits behind the real Moon or replaces the
 // distant Sun. Use projection offsets so wallpaper captures centre it too.

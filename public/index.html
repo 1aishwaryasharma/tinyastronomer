@@ -79,7 +79,7 @@
     background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-card);
     backdrop-filter: var(--glass-blur); font: 13px var(--font-ui);
   }
-  #eclipse-panel > div { display: flex; align-items: center; gap: 6px; }
+  #eclipse-panel > div:not([hidden]) { display: flex; align-items: center; gap: 6px; }
   #eclipse-panel button {
     border: 1px solid transparent; color: var(--ink-dim); border-radius: var(--radius-control);
     background: transparent; font: inherit; min-height: 36px; padding: 0 9px; cursor: pointer;
@@ -270,7 +270,7 @@
   </div>
   <details class="science-note">
     <summary><span class="science-kind">Teaching model</span><span>Accuracy &amp; sources</span></summary>
-    <p>Earth’s tilt, the Moon’s orbital timing, and eclipse alignment use measured values. Body sizes and distances use separate display scales. Eclipse replay slows near solar totality. The magnified skies, shadow widths and paths are illustrations. They do not predict an eclipse at your location. The tide and aurora overlays explain the main forces, but they are not forecasts.</p>
+    <p>Earth’s tilt, the Moon’s orbital timing, and eclipse alignment use measured values. Body sizes and distances use separate display scales. We exaggerate crater depth to show how the shadows change. Eclipse replay slows near solar totality. The magnified skies, shadow widths and paths are illustrations. They do not predict an eclipse at your location. The tide and aurora overlays explain the main forces, but they are not forecasts.</p>
     <p class="science-sources"><span>Sources</span>
       <a href="https://science.nasa.gov/earth/facts/">NASA Earth</a>
       <a href="https://science.nasa.gov/moon/facts/">NASA Moon</a>
@@ -368,11 +368,11 @@ async function startLightStudy() {
   try {
 const [THREE, { SPACE }, { bindSaveViewControl }, { SPACE_DATA }, earthVisuals, { createEclipseStudy }, { createViewFraming, sceneInsets }, { openObservatory }] = await Promise.all([
   import('three'),
-  import('./common.bundle.js?v=20261211-1'),
+  import('./common.bundle.js?v=20261211-2'),
   import('./capture.js?v=20261201-2'),
   import('./data.js'),
-  import('./earth-visuals.js?v=20261211-1'),
-  import('./eclipse-study.js?v=20261211-1'),
+  import('./earth-visuals.js?v=20261211-2'),
+  import('./eclipse-study.js?v=20261211-2'),
   import('./chrome.js?v=20261201-2'),
   import('./home-sky.js?v=20261211-1')
 ]);
@@ -403,7 +403,7 @@ const presetCopy = {
   phases: {
     label: '— Phenomenon 02 —',
     title: 'Lunar Phases',
-    body: 'The Moon doesn\'t make its own light — it reflects sunlight. Half is always lit, but we see different fractions as it moves. The Moon orbits relative to the stars in <strong>27.3 days</strong>; because Earth also travels around the Sun, the phase cycle takes <strong>29.5 days</strong>.',
+    body: 'The Moon reflects sunlight. Choose <strong>Earth</strong> to watch long shadows stretch across craters where day meets night. Choose <strong>Space</strong> to see why the lit part looks different as the Moon moves. One orbit takes <strong>27.3 days</strong> relative to the stars. Because Earth also travels around the Sun, the phase cycle takes <strong>29.5 days</strong>.',
     fact: 'The Moon rotates once per orbit, keeping nearly the same face toward Earth. Small real wobbles called libration are omitted here.'
   },
   tides: {
@@ -918,13 +918,7 @@ earthGroup.add(axisLine);
 // ─────────────────────────────────────────────────────────
 // 5. MOON
 // ─────────────────────────────────────────────────────────
-const moonMaterial = new THREE.MeshPhongMaterial({
-  map: moonTextures.color,
-  bumpMap: moonTextures.bump,
-  bumpScale: 0.0025,
-  specular: new THREE.Color(0x111111),
-  shininess: 1
-});
+const moonMaterial = earthVisuals.createMoonSurface(moonTextures, earthSunDir);
 const moon = new THREE.Mesh(
   new THREE.SphereGeometry(MOON_RADIUS, 64, 64),
   moonMaterial
@@ -1135,6 +1129,7 @@ const presetData = {
     ...presetCopy.phases,
     apply: () => {
       setPlaying(!SPACE.prefersReducedMotion);
+      sim.moonPhaseAngle = sim.sunLongitude - Math.PI / 2;
       sim.moonNodeLongitude = THREE.MathUtils.degToRad(32);
       sim.speed = 1.5;
       speedSlider.value = Math.log2(1.5).toFixed(2);
@@ -1224,24 +1219,6 @@ function solveEccentricAnomaly(meanAnomaly) {
   return eccentricAnomaly;
 }
 
-function describePhase(moonPos, sunPos) {
-  const moonLongitude = Math.atan2(moonPos.z, moonPos.x);
-  const sunLongitude = Math.atan2(sunPos.z, sunPos.x);
-  const relative = (
-    (moonLongitude - sunLongitude) % (Math.PI * 2) + Math.PI * 2
-  ) % (Math.PI * 2);
-  const deg = THREE.MathUtils.radToDeg(relative);
-
-  if (deg < 22.5 || deg >= 337.5) return 'New';
-  if (deg < 67.5) return 'Waxing Crescent';
-  if (deg < 112.5) return 'First Quarter';
-  if (deg < 157.5) return 'Waxing Gibbous';
-  if (deg < 202.5) return 'Full';
-  if (deg < 247.5) return 'Waning Gibbous';
-  if (deg < 292.5) return 'Last Quarter';
-  return 'Waning Crescent';
-}
-
 const _sunDirWorld = earthSunDir.value;
 
 // ─────────────────────────────────────────────────────────
@@ -1268,9 +1245,10 @@ function animate(now, frameDt) {
     // solar-weather timeline and free orbit camera continue to animate.
     const earthSpinRate = sim.preset === 'aurora' ? 0 : sim.earthSpinSpeed * (homeDeck.hidden ? 1 : 0.045);
     sim.earthRotation += dt * sim.speed * earthSpinRate;
-    sim.moonPhaseAngle += dt * sim.speed * sim.moonOrbitSpeed;
-    if (homeDeck.hidden) sim.sunLongitude += dt * sim.speed * sim.sunYearSpeed;
-    sim.moonNodeLongitude += dt * sim.speed * sim.nodePrecessionSpeed;
+    // In the XZ plane, eastward motion about +Y runs from +X toward -Z.
+    sim.moonPhaseAngle -= dt * sim.speed * sim.moonOrbitSpeed;
+    if (homeDeck.hidden) sim.sunLongitude -= dt * sim.speed * sim.sunYearSpeed;
+    sim.moonNodeLongitude -= dt * sim.speed * sim.nodePrecessionSpeed;
   }
 
   // Earth rotates eastward (CCW from above the north pole). Three.js +rotation.y
@@ -1328,7 +1306,7 @@ function animate(now, frameDt) {
   if (arrival?.active) arrival.frame(rawDt);
   else {
     if (!eclipse.fixed) cam.update();
-    if (eclipse.active) eclipse.frame();
+    if (eclipse.active || eclipse.fixed) eclipse.frame();
   }
   if (!arrival?.active) frameView(rawDt, !homeVisible);
 
@@ -1336,9 +1314,6 @@ function animate(now, frameDt) {
   const t = SPACE.prefersReducedMotion ? 0 : sim.visualTime;
   sunUniforms.uOutputScale.value = setup.bloomPass && setup.bloomPass.enabled ? Math.PI : 1;
   sunUniforms.uTime.value = t;
-
-  // Subtle sun "breath" — corona shimmer
-  sunCorona.scale.setScalar(1 + Math.sin(t * 1.5) * 0.015);
 
   _sunDirWorld.copy(sunGroup.position).normalize();
   AURORA.uniforms.uSunDir.value.copy(_sunDirWorld);
@@ -1353,7 +1328,7 @@ function animate(now, frameDt) {
   SPACE.projectToScreen(moon, labelMoon, camera, moonOffset, labels && moon.visible);
 
   // Telemetry
-  SPACE.setText(metaPhase, describePhase(moon.position, sunGroup.position));
+  SPACE.setText(metaPhase, eclipse.phaseName);
 
   setup.render();
 }
@@ -1417,7 +1392,7 @@ if (document.body.classList.contains('is-study-open')) startLightStudy();
       <li>Last quarter</li>
       <li>Waning crescent</li>
     </ol>
-    <p>Phases are <strong>not</strong> caused by Earth’s shadow. That only happens during a lunar eclipse. Try the <strong>Lunar Phases</strong> preset.</p>
+    <p>Phases are <strong>not</strong> caused by Earth’s shadow. That only happens during a lunar eclipse. In <strong>Lunar Phases</strong>, switch between <strong>Earth</strong> and <strong>Space</strong> to see both views of the same phase.</p>
 
     <h3>What causes ocean tides?</h3>
     <p>The Moon’s gravity pulls a little harder on the side of Earth nearest to it and a little less on the far side. That difference stretches the oceans into two bulges, so many coasts get two high tides and two low tides about every 24 hours and 50 minutes. The Sun adds a smaller pull. When the Sun and Moon line up at new and full moon, tides are extra large; these are called <strong>spring tides</strong>. Try the <strong>Ocean Tides</strong> preset.</p>

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { eclipseAngle, eclipseStage } from './public/eclipse.js';
+import { applyShadow, eclipseAngle, eclipseStage, moonPhase } from './public/eclipse.js';
 
 test('each replay sweeps forward through exact alignment halfway through', () => {
   for (const solar of [true, false]) {
@@ -29,4 +29,29 @@ test('a central lunar observer loses sight of the Sun before the whole Moon turn
   expect(stages('earth')).toEqual(['Clear', 'Penumbral', 'Penumbral', 'Partial', 'Partial', 'Totality']);
   expect(stages('space')).toEqual(stages('earth'));
   expect(stages('moon')).toEqual(['Clear', 'Clear', 'Partial', 'Partial', 'Totality', 'Totality']);
+});
+
+test('phase labels follow the lit side of the Moon through a north-up orbit', () => {
+  for (const angle of [0, 1.2, Math.PI, 5.75]) {
+    const direction = (a: number) => ({ x: Math.cos(a), z: -Math.sin(a) });
+    const sun = direction(angle);
+    const cycle = Array.from({ length: 9 }, (_, i) => moonPhase(direction(angle + i * Math.PI / 4), sun));
+    expect(cycle).toEqual(['New', 'Waxing Crescent', 'First Quarter', 'Waxing Gibbous',
+      'Full', 'Waning Gibbous', 'Last Quarter', 'Waning Crescent', 'New']);
+  }
+});
+
+test('replays can switch shadows off again without losing the lunar terrain shader', () => {
+  const replay = { value: false };
+  const shader = { uniforms: {} as Record<string, { value: boolean }>, fragmentShader: '#include <opaque_fragment>' };
+  const surface = {
+    onBeforeCompile(program: typeof shader) { program.fragmentShader = 'terrain\n' + program.fragmentShader; }
+  };
+  applyShadow(surface, {}, {}, 1, replay, true);
+  surface.onBeforeCompile(shader);
+  expect(shader.fragmentShader).toContain('terrain');
+  for (const enabled of [false, true, false]) {
+    replay.value = enabled;
+    expect(shader.uniforms.eclipseEnabled.value).toBe(enabled);
+  }
 });

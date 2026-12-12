@@ -23,7 +23,7 @@ test('each arrival shows a sunlit hemisphere and approaches Saturn from the lit 
 
 test('portrait framing fits the desktop columns, phone camera pad and guided tour card', () => {
   for (const [width, height, below, available] of [[712, 800, 274, 712], [375, 667, 92, 263]]) {
-    for (const {key, rings} of SPACE_DATA.planets()) {
+    for (const {key, rings} of [...SPACE_DATA.planets(), { key: 'sun', rings: false }]) {
       const distance = portraitDistance(key, 1, 45, width, height, below, available);
       const extent = rings ? 2.4 : 1;
       const pixels = height * Math.tan(Math.asin(extent / distance)) / Math.tan(Math.PI / 8);

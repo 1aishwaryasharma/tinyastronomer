@@ -1,13 +1,16 @@
-import { applyShadow, eclipseAngle, eclipseStage, ECLIPSE_SECONDS } from './eclipse.js?v=20261211-1';
-import { createEclipseSky } from './eclipse-sky.js?v=20261211-1';
+import { applyShadow, eclipseAngle, eclipseStage, moonPhase, ECLIPSE_SECONDS } from './eclipse.js?v=20261211-2';
+import { createEclipseSky } from './eclipse-sky.js?v=20261211-2';
 
 export function createEclipseStudy({
   scene, camera, cam, sim, sunDir, stars, earth, clouds, earthGroup, moon, moonRadius,
   canvas, setPlaying, sceneInsets, reducedMotion
 }) {
-  applyShadow(earth.material, sunDir, moon.position, moonRadius);
-  applyShadow(clouds.material, sunDir, moon.position, moonRadius);
-  applyShadow(moon.material, sunDir, earthGroup.position, 1, true);
+  // With the teaching model's compressed distances, every full Moon
+  // would enter Earth's shadow. Only the two replays model eclipses.
+  const replay = { value: false };
+  applyShadow(earth.material, sunDir, moon.position, moonRadius, replay);
+  applyShadow(clouds.material, sunDir, moon.position, moonRadius, replay);
+  applyShadow(moon.material, sunDir, earthGroup.position, 1, replay, true);
   const sky = createEclipseSky();
   scene.add(sky.mesh);
 
@@ -18,6 +21,7 @@ export function createEclipseStudy({
   const originalLabel = canvas.getAttribute('aria-label');
   let observer = 'space';
   let solar = false;
+  let phases = false;
   let position = 0;
   let rotation = 0;
   let fittedDistance = null;
@@ -37,6 +41,10 @@ export function createEclipseStudy({
     const top = rect.right < width / 2 ? rect.top : rect.bottom;
     const room = Math.max(45, Math.min(height / 2 - top, bottom - height / 2, openWidth / 2) - 14);
     const focalLength = height / (2 * Math.tan(camera.fov * Math.PI / 360));
+    if (phases) {
+      closeDistance = Math.max(4.2, Math.hypot(1, focalLength / room));
+      return;
+    }
     closeDistance = Math.max(5.5, 3.2 * height / width, Math.hypot(1, focalLength / room));
     viewScale = Math.min(1, room / (Math.min(width, height) * 0.18));
     // Include both ends of the Moon's path in the initial orbital view.
@@ -54,23 +62,29 @@ export function createEclipseStudy({
     observer = name;
     const fixed = name !== 'space';
     const onEarth = name === 'earth';
-    sky.mesh.visible = fixed && (onEarth || !solar);
+    sky.mesh.visible = fixed && !phases && (onEarth || !solar);
     stars.visible = !sky.mesh.visible;
     earthGroup.visible = !fixed || (solar && !onEarth);
     document.body.classList.toggle('surface-view', fixed);
     for (const button of buttons) {
       button.setAttribute('aria-pressed', String(button.dataset.observer === name));
     }
-    canvas.setAttribute('aria-label', fixed
-      ? (solar ? 'Solar' : 'Lunar') + ' eclipse seen from ' + (name === 'earth' ? 'Earth' : 'the Moon')
-      : originalLabel);
+    const description = phases ? 'The Moon seen from Earth'
+      : (solar ? 'Solar' : 'Lunar') + ' eclipse seen from ' + (onEarth ? 'Earth' : 'the Moon');
+    canvas.setAttribute('aria-label', fixed ? description : originalLabel);
   }
 
   function selectPreset(name) {
-    panel.hidden = name !== 'solar' && name !== 'lunar';
+    phases = name === 'phases';
+    replay.value = name === 'solar' || name === 'lunar';
+    panel.hidden = !phases && !replay.value;
+    panel.setAttribute('aria-label', phases ? 'Lunar phases viewer' : 'Eclipse viewer');
+    panel.querySelector('[data-observer="moon"]').hidden = phases;
+    progress.parentNode.hidden = phases;
     solar = name === 'solar';
     selectView('space');
     if (panel.hidden) return;
+    if (phases) { fitView(); return; }
 
     position = reducedMotion ? 0.5 : 0;
     rotation = sim.earthRotation;
@@ -104,7 +118,7 @@ export function createEclipseStudy({
       position = Math.min(1, position + dt * sim.speed / ECLIPSE_SECONDS);
       if (position === 1) setPlaying(false);
     }
-    sim.moonPhaseAngle = eclipseAngle(solar, position);
+    sim.moonPhaseAngle = -eclipseAngle(solar, position);
     sim.earthRotation = rotation + (position - 0.5) * 0.58;
   }
 
@@ -112,6 +126,10 @@ export function createEclipseStudy({
     const fixed = observer !== 'space';
     const onEarth = observer === 'earth';
     moon.visible = !fixed || (!solar && onEarth);
+    if (phases) {
+      if (fixed) aimAtBody(onEarth);
+      return;
+    }
     const offset = Math.hypot(moon.position.y, moon.position.z);
     const stage = eclipseStage(solar, offset, Math.abs(moon.position.x), moonRadius, observer);
     if (phase.textContent !== stage) phase.textContent = stage;
@@ -122,6 +140,10 @@ export function createEclipseStudy({
     if (!fixed) return;
 
     if (sky.mesh.visible) sky.update(solar, onEarth, moon.position, moonRadius, viewScale);
+    aimAtBody(onEarth);
+  }
+
+  function aimAtBody(onEarth) {
     // Magnify the body along the actual line of sight without changing
     // the shared camera's field of view or the visitor's orbital pose.
     const target = onEarth ? moon.position : earthGroup.position;
@@ -133,7 +155,8 @@ export function createEclipseStudy({
 
   return {
     selectPreset, advance, frame,
-    get active() { return !panel.hidden; },
+    get phaseName() { return moonPhase(moon.position, sunDir.value); },
+    get active() { return replay.value; },
     get fixed() { return observer !== 'space'; }
   };
 }

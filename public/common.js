@@ -19,6 +19,7 @@ import {
   setText
 } from './chrome.js?v=20261201-2';
 import * as THREE from 'three';
+import { buildCorona } from './solar-plasma.js';
 import { buildStarfield } from './starfield.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { FXAAPass } from 'three/addons/postprocessing/FXAAPass.js';
@@ -159,7 +160,7 @@ float fbm(vec3 p) {
     );
   }
 
-  // ── The Sun: turbulent granulating core + two glow shells ──
+  // ── The Sun ──
   function createSun(radius) {
     const group = new THREE.Group();
     const uniforms = {
@@ -167,37 +168,43 @@ float fbm(vec3 p) {
       uTime: { value: 0 }
     };
     const core = new THREE.Mesh(
-      new THREE.SphereGeometry(radius, 64, 64),
+      new THREE.SphereGeometry(radius, 128, 96),
       new THREE.ShaderMaterial({
         uniforms,
         vertexShader: `
-          varying vec3 vPos; varying vec3 vN;
+          varying vec3 vPos, vN, vView;
           void main() {
-            vPos = position; vN = normalize(normalMatrix * normal);
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            vec4 mv = modelViewMatrix * vec4(position, 1.0);
+            vPos = position;
+            vN = normalMatrix * normal;
+            vView = -mv.xyz;
+            gl_Position = projectionMatrix * mv;
           }`,
         fragmentShader: GLSL_NOISE + `
-          varying vec3 vPos; varying vec3 vN; uniform float uOutputScale; uniform float uTime;
+          varying vec3 vPos, vN, vView;
+          uniform float uOutputScale, uTime;
           void main() {
             vec3 p = normalize(vPos);
-            float n1 = fbm(p * 3.5 + vec3(uTime * 0.04, uTime * 0.03, -uTime * 0.02));
-            float n2 = fbm(p * 9.0 - vec3(uTime * 0.06, 0.0, uTime * 0.05));
-            float v = clamp(0.5 + n1 * 0.55 + n2 * 0.35, 0.0, 1.0);
-            vec3 deep = vec3(0.82, 0.28, 0.02);
-            vec3 mid  = vec3(1.00, 0.62, 0.12);
-            vec3 hot  = vec3(1.00, 0.95, 0.74);
-            vec3 col = mix(deep, mid, smoothstep(0.18, 0.55, v));
-            col = mix(col, hot, smoothstep(0.55, 0.92, v));
-            float limb = clamp(dot(normalize(vN), vec3(0.0, 0.0, 1.0)), 0.0, 1.0);
-            col *= 0.5 + 0.7 * limb;
-            // Keep this custom emissive shader in the same HDR range as the
-            // r155-migrated direct lights so its hottest regions still bloom.
+            vec3 drift = uTime * vec3(0.036, 0.02, -0.03);
+            float field = fbm(p * 5.2 + drift);
+            float curl = snoise(p * 22.0 - drift + field);
+            // Fade granules as they get smaller than a pixel, including at the limb.
+            float pixel = length(fwidth(p));
+            float cells = snoise(p * 86.0 + drift * 4.0 + curl * 0.45);
+            float grain = snoise(p * 192.0 - drift * 6.0);
+            float heat = 0.46 + 0.63 * field + 0.17 * curl;
+            heat += cells * 0.205 * (1.0 - smoothstep(0.009, 0.03, pixel));
+            heat += grain * 0.125 * (1.0 - smoothstep(0.004, 0.013, pixel));
+            vec3 col = mix(vec3(0.46, 0.032, 0.002), vec3(0.99, 0.253, 0.016), smoothstep(0.07, 0.56, heat));
+            col = mix(col, vec3(1.52, 0.99, 0.32), smoothstep(0.55, 0.98, heat));
+            float limb = max(dot(normalize(vN), normalize(vView)), 0.0);
+            col *= 0.36 + 0.64 * pow(limb, 0.6);
             gl_FragColor = vec4(col * 1.45 * uOutputScale, 1.0);
           }`
       })
     );
-    const inner  = glowShell(radius * 1.08, 0xffba50, 0.7, 2.0, 1.0);
-    const corona = glowShell(radius * 1.45, 0xff8a30, 0.55, 3.0, 0.6);
+    const inner = glowShell(radius * 1.014, 0xff9747, 0.7, 2.0, 0.65);
+    const corona = buildCorona(THREE, radius, uniforms, GLSL_NOISE);
     group.add(core, inner, corona);
     return { group, core, inner, corona, uniforms };
   }

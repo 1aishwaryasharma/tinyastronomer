@@ -3,6 +3,18 @@
 export const SUN_SLOPE = 0.069;
 export const ECLIPSE_SECONDS = 22;
 
+const PHASES = [
+  'New', 'Waxing Crescent', 'First Quarter', 'Waxing Gibbous',
+  'Full', 'Waning Gibbous', 'Last Quarter', 'Waning Crescent'
+];
+
+export function moonPhase(moon, sun) {
+  // Looking down from +Y, prograde motion runs from +X toward -Z.
+  const elongation = Math.atan2(sun.z, sun.x) - Math.atan2(moon.z, moon.x);
+  const eighths = Math.round(elongation * 4 / Math.PI);
+  return PHASES[(eighths + 8) % 8];
+}
+
 export function eclipseAngle(solar, progress) {
   const t = 2 * progress - 1;
   // Linger near the short solar totality. The timeline represents a
@@ -32,20 +44,22 @@ export function eclipseStage(solar, offset, distance, radius, observer) {
 
 // Shadow cross sections are evaluated per surface point. The umbra tapers
 // with distance, while the penumbra grows by the same amount.
-export function applyShadow(material, sunDir, blocker, radius, lunar = false) {
+export function applyShadow(material, sunDir, blocker, radius, enabled, lunar = false) {
   const prepare = material.onBeforeCompile;
   material.onBeforeCompile = function (shader, renderer) {
     prepare.call(this, shader, renderer);
     shader.uniforms.eclipseSun = sunDir;
+    shader.uniforms.eclipseEnabled = enabled;
     shader.uniforms.blocker = { value: blocker };
     shader.fragmentShader = `
       uniform vec3 eclipseSun;
+      uniform bool eclipseEnabled;
       uniform vec3 blocker;
     ` + shader.fragmentShader.replace('#include <opaque_fragment>', `
       vec3 point = cameraPosition - (vec4(vViewPosition, 0.0) * viewMatrix).xyz;
       vec3 delta = blocker - point;
       float along = dot(delta, eclipseSun);
-      if (along > 0.0) {
+      if (eclipseEnabled && along > 0.0) {
         float offset = length(delta - along * eclipseSun);
         float spread = max(0.0001, along * ${SUN_SLOPE});
         float light = smoothstep(${radius.toFixed(5)} - spread, ${radius.toFixed(5)} + spread, offset);

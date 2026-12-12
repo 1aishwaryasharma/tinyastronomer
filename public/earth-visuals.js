@@ -203,3 +203,52 @@ export function loadEarthTextureSet(renderer, loadingManager, keys, { compact = 
     return [key, texture];
   }));
 }
+
+// Use the same LOLA elevations for the local slope and the sunward horizon.
+// Vertical relief is exaggerated so a crater remains legible at study scale.
+export function createMoonSurface(textures, sunDir) {
+  const material = new THREE.MeshPhongMaterial({
+    map: textures.color, bumpMap: textures.bump,
+    specular: new THREE.Color(0x080808), shininess: 1
+  });
+  material.onBeforeCompile = shader => {
+    shader.uniforms.moonSun = sunDir;
+    shader.vertexShader = 'varying vec3 eastward;\n' + shader.vertexShader.replace('#include <beginnormal_vertex>', `
+      #include <beginnormal_vertex>
+      eastward = normalMatrix * vec3(position.z, 0.0, -position.x) / length(position);
+    `);
+    shader.fragmentShader = `
+      uniform vec3 moonSun;
+      varying vec3 eastward;
+    ` + shader.fragmentShader.replace('#include <normal_fragment_maps>', `
+      vec3 up = normalize(vNormal);
+      float latitudeScale = max(0.05, length(eastward));
+      vec3 east = eastward / latitudeScale;
+      vec3 north = cross(up, east);
+      vec2 anglePerUV = vec2(2.0 * PI * latitudeScale, PI);
+      vec2 duv = max(1.0 / vec2(textureSize(bumpMap, 0)), fwidth(vBumpMapUv));
+      const float relief = 0.015;
+      vec2 gradient = vec2(
+        texture2D(bumpMap, vBumpMapUv + vec2(duv.x, 0.0)).r - texture2D(bumpMap, vBumpMapUv - vec2(duv.x, 0.0)).r,
+        texture2D(bumpMap, vBumpMapUv + vec2(0.0, duv.y)).r - texture2D(bumpMap, vBumpMapUv - vec2(0.0, duv.y)).r
+      ) * relief / (2.0 * anglePerUV * duv);
+      normal = normalize(up - gradient.x * east - gradient.y * north);
+    `).replace('#include <lights_fragment_end>', `
+      #include <lights_fragment_end>
+      vec3 sunlight = mat3(viewMatrix) * moonSun;
+      float altitude = dot(sunlight, up);
+      float start = texture2D(bumpMap, vBumpMapUv).r;
+      vec2 towardSun = vec2(dot(sunlight, east), dot(sunlight, north)) / anglePerUV;
+      float horizon = -1.0;
+      for (int i = 0; i < 4; ++i) {
+        float stepSize = max(0.006, PI * duv.y) * exp2(float(i));
+        float hill = texture2D(bumpMap, vBumpMapUv + towardSun * stepSize).r;
+        horizon = max(horizon, relief * (hill - start) / stepSize - 0.5 * stepSize);
+      }
+      float light = smoothstep(horizon - 0.025, horizon + 0.025, altitude);
+      reflectedLight.directDiffuse *= light;
+      reflectedLight.directSpecular *= light;
+    `);
+  };
+  return material;
+}

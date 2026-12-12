@@ -93,7 +93,7 @@ export function portraitDistance(key, radius, fov, width, height, roomBelow, max
   const rings = key === 'saturn';
   const extent = radius * (rings ? 2.4 : 1);
   const diameter = Math.min(
-    height * PORTRAITS[key].height,
+    height * (key === 'sun' ? 0.59 : PORTRAITS[key].height),
     maxWidth,
     width * (rings ? 0.84 : 0.67),
     Math.max(45, roomBelow - 16) * (rings ? 2.5 : 2)

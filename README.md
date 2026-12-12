@@ -229,7 +229,12 @@ complete system legible on one screen. That model uses:
 - Earth's WGS 84 equatorial and polar radii, normalized to its volumetric mean radius
 - The Moon's 27.321661-day sidereal period, 5.145° orbital inclination,
   0.0549 eccentricity, synchronous rotation, and 18.6-year node precession
-- Angular eclipse tests that are independent of the compressed display scale
+- Solar and lunar eclipse replays with matching shadow geometry in each view.
+  Shadows between bodies appear only in these replays because compressed
+  distances would otherwise put every full Moon inside Earth's shadow.
+
+The Sun's granules, plasma loops and corona are procedural illustrations.
+Saturn's rings and their shadows share the NASA model's opacity map.
 
 Small effects such as lunar libration, nutation, and short-period orbital
 perturbations are intentionally omitted from the Light Study. Sky Tonight uses
@@ -273,7 +278,7 @@ in the repository; one-off audit notes and personal IDE settings do not.
 - The 3D sky combines [6,681 HYG stars](public/assets/stars/README.md) with a diffuse Milky Way derived from Ernie Wright’s [Deep Star Maps 2020](https://svs.gsfc.nasa.gov/4851/) at NASA’s Scientific Visualization Studio.
 - Earth textures: [three.js example planet textures](https://github.com/mrdoob/three.js/tree/dev/examples/textures/planets),
   derived from NASA [Visible Earth — Blue Marble](https://visibleearth.nasa.gov/collection/1484/planet-textures)
-- Moon imagery: NASA’s Scientific Visualization Studio, Ernie Wright — [CGI Moon Kit](https://svs.gsfc.nasa.gov/4720/). The elevation map supplies subtle bump shading; it does not change the lunar silhouette.
+- Moon imagery: NASA’s Scientific Visualization Studio, Ernie Wright — [CGI Moon Kit](https://svs.gsfc.nasa.gov/4720/). The elevation map drives crater shading and local shadows. The model exaggerates relief while keeping a spherical outline.
 - Grand Tour planet models: NASA Visualization Technology Applications and
   Development, via NASA [3D Resources](https://science.nasa.gov/3d-resources/)
 - Reference data: NASA [Solar System](https://science.nasa.gov/solar-system/),

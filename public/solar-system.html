@@ -219,7 +219,7 @@
   </div>
   <details class="science-note">
     <summary><span class="science-kind">Teaching model</span><span>Accuracy &amp; sources</span></summary>
-    <p>Planet facts use published reference values. The animation uses simplified circular mean orbits; starting positions are illustrative, spin is not time-scaled, and moon sizes and distances are visual aids. The default view compresses sizes and distances. In Distance View, planet sizes are proportional to one another and mean orbital spacing is proportional, but size and distance still use different scales. Haumea is drawn with its measured stretched shape and the 61° tilt of its ring plane; its spin is drawn in the direction its moons orbit, which is assumed, not measured. Haumea, Makemake and Eris are plain-colour globes, because no spacecraft has mapped their surfaces.</p>
+    <p>Planet facts use published reference values. The animation uses simplified circular mean orbits; starting positions are illustrative, spin is not time-scaled, and moon sizes and distances are visual aids. The Sun’s moving surface and loops of plasma are illustrations. The default view compresses sizes and distances. In Distance View, planet sizes are proportional to one another and mean orbital spacing is proportional, but size and distance still use different scales. Haumea is drawn with its measured stretched shape and the 61° tilt of its ring plane; its spin is drawn in the direction its moons orbit, which is assumed, not measured. Haumea, Makemake and Eris are plain-colour globes, because no spacecraft has mapped their surfaces.</p>
     <p class="science-sources"><span>Sources</span>
       <a href="https://science.nasa.gov/solar-system/">NASA Solar System</a>
       <a href="https://science.nasa.gov/solar-system/moons/facts/">NASA Moon counts</a>
@@ -318,13 +318,13 @@ const [THREE, { SPACE }, { SPACE_DATA }, { createEarthGeometry },
   { advanceTrackedCoordinate, planetView, portraitDistance, portraitRate, shortestTurn, startArrival, relaxedPlanetDistance, sunAndPlanetFrame, updatedAutomaticDistance }
 ] = await Promise.all([
   import('three'),
-  import('./common.bundle.js?v=20261211-1'),
+  import('./common.bundle.js?v=20261211-2'),
   import('./data.js'),
-  import('./earth-visuals.js?v=20260907-2'),
-  import('./tour-textures.js?v=20261211-1'),
-  import('./planet-models.js?v=20261121-1'),
+  import('./earth-visuals.js?v=20261211-2'),
+  import('./tour-textures.js?v=20261211-2'),
+  import('./planet-models.js?v=20261211-2'),
   import('./tour-cinema.js?v=20261211-1'),
-  import('./tour-camera.js?v=20261211-1'),
+  import('./tour-camera.js?v=20261211-2'),
 ]);
 const clamp = SPACE.clamp;
 SPACE.buildNav('tour');
@@ -926,21 +926,22 @@ function outerPlanetDistance(w) {
 }
 let stageTop = Infinity;
 const portraitPad = window.matchMedia('(max-width: 820px), (max-height: 520px) and (orientation: landscape)');
-function planetFocusDistance(w) {
-  if (portrait) {
+function focusDistance(w) {
+  if (portrait || sim.selected === 'sun') {
     const width = window.innerWidth - sceneInsets.left - sceneInsets.right;
     const bottom = Math.min(stageTop, sceneInsets.bottom || window.innerHeight);
     // On phones the zoom buttons occupy 52 px along the right edge.
     const maxWidth = portraitPad.matches ? Math.max(100, width - 112) : width;
-    return portraitDistance(w.key, currentRadius(w), camera.fov, width, window.innerHeight,
+    return portraitDistance(sim.selected, w ? currentRadius(w) : SUN_DISPLAY_R, camera.fov, width, window.innerHeight,
       bottom - window.innerHeight / 2, maxWidth);
   }
   return usesInnerContext(w)
     ? innerPlanetFrame(w).distance
     : outerPlanetDistance(w);
 }
-function clampedPlanetFocusDistance(w) {
-  return clamp(planetFocusDistance(w), 1.5, cam.maxDistance());
+function selectionDistance(w) {
+  if (!w && sim.selected !== 'sun') return null;
+  return clamp(focusDistance(w), 1.5, cam.maxDistance());
 }
 let automaticPlanetDistance = null;
 function orbitAngle(w) {
@@ -951,9 +952,8 @@ function setCameraView(w, recenter = false) {
   const wasPortrait = !!portrait;
   portrait = w && !w.dwarf && !sim.trueScale ? w : null;
   arrival = null;
-  automaticPlanetDistance = w ? clampedPlanetFocusDistance(w) : null;
-  homeDistance = automaticPlanetDistance ?? (sim.selected === 'sun' ? SUN_DISPLAY_R * 4.2
-    : sim.selected === 'comet' ? 7 : sim.trueScale ? 640 : 42);
+  automaticPlanetDistance = selectionDistance(w);
+  homeDistance = automaticPlanetDistance ?? (sim.selected === 'comet' ? 7 : sim.trueScale ? 640 : 42);
   if (portrait) {
     const angle = orbitAngle(w);
     homeView = planetView(w.key, angle);
@@ -1146,7 +1146,7 @@ function updateSystem(rawDt, dt) {
     _focusTarget.multiplyScalar(targetFraction);
   } else _focusTarget.set(0, 0, 0);
   const focusKey = sim.selected || 'overview';
-  const desiredDistance = selectedWorld && clampedPlanetFocusDistance(selectedWorld);
+  const desiredDistance = selectionDistance(selectedWorld);
 
   // Drag, pinch, wheel, keys and the camera pad all write these same targets.
   if (arrival && (cam.distanceTarget !== cam.distance || cam.azimuthTarget !== cam.azimuth
@@ -1163,7 +1163,7 @@ function updateSystem(rawDt, dt) {
       arrival = null;
     }
   } else {
-    if (selectedWorld) {
+    if (desiredDistance !== null) {
       homeDistance = desiredDistance;
       automaticPlanetDistance = updatedAutomaticDistance(cam.distanceTarget, automaticPlanetDistance, desiredDistance);
       if (automaticPlanetDistance != null) cam.distanceTarget = automaticPlanetDistance;
@@ -1202,10 +1202,10 @@ function animate(now, rawDt) {
   const t = SPACE.prefersReducedMotion ? 0 : sim.visualTime;
   sunUniforms.uOutputScale.value = setup.bloomPass && setup.bloomPass.enabled ? Math.PI : 1;
   sunUniforms.uTime.value = t;
-  SUN.corona.scale.setScalar(1 + Math.sin(t * 1.5) * 0.015);
 
-  const context = portrait ? THREE.MathUtils.smoothstep(cam.distance / homeDistance, 1.1, 2.3) : 1;
-  const close = portrait && cam.distance < homeDistance * 1.7;
+  const framed = portrait || sim.selected === 'sun';
+  const context = framed ? THREE.MathUtils.smoothstep(cam.distance / homeDistance, 1.1, 2.3) : 1;
+  const close = framed && cam.distance < homeDistance * 1.7;
   const orbitOpacity = 0.24 + 0.76 * context;
   COMET.orbitLine.material.opacity = 0.16 * orbitOpacity;
   labelLayer.style.opacity = arrival ? '0' : '1';
