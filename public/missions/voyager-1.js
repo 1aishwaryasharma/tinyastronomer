@@ -5,12 +5,12 @@
    Scroll position picks the chapter and its progress (mission-story.js);
    each chapter turns progress into a mission date and a camera pose. Every
    position Voyager takes comes from trajectory.json (JPL Horizons). */
-import { SPACE } from '/common.bundle.js?v=20261201-2';
+import { SPACE } from '/common.bundle.js?v=20261211-1';
 import { PLANETS, clockTime, formatDate, formatLightTime, lerp, smooth } from '/mission-orbits.js?v=20261121-2';
-import { createMissionKit } from '/mission-scene.js?v=20261201-2';
+import { createMissionKit } from '/mission-scene.js?v=20261211-1';
 import { mountMissionSound } from '/mission-audio.js?v=20261201-2';
 import { createChart, createPartPicker } from '/mission-story.js?v=20261201-2';
-import { buildHeliosphere } from '/mission-heliosphere.js?v=20261201-2';
+import { buildHeliosphere } from '/mission-heliosphere.js?v=20261211-1';
 import { PARTS, RECORDINGS, createFlight } from '/missions/voyager-1-mission.js?v=20261201-2';
 
 const ASSETS = '/assets/missions/voyager-1/';

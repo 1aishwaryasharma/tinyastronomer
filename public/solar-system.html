@@ -225,10 +225,10 @@ const [THREE, { SPACE }, { SPACE_DATA }, { createEarthGeometry },
   { advanceTrackedCoordinate, planetView, portraitDistance, portraitRate, shortestTurn, startArrival, relaxedPlanetDistance, sunAndPlanetFrame, updatedAutomaticDistance }
 ] = await Promise.all([
   import('three'),
-  import('./common.bundle.js?v=20261201-2'),
+  import('./common.bundle.js?v=20261211-1'),
   import('./data.js'),
   import('./earth-visuals.js?v=20260907-2'),
-  import('./tour-textures.js?v=20261201-2'),
+  import('./tour-textures.js?v=20261211-1'),
   import('./planet-models.js?v=20261121-1'),
   import('./tour-camera.js?v=20261211-1'),
 ]);
@@ -315,10 +315,6 @@ const renderer = setup.renderer;
 const composer = setup.composer;
 const quality = setup.quality;
 
-const starLayer = SPACE.createStarfield({ count: 5000, innerR: 1400, outerR: 2300 });
-scene.add(starLayer.points);
-const starUniforms = starLayer.uniforms;
-
 // ─────────────────────────────────────────────────────────
 // 2. WORLD DATA — one catalog in data.js (SPACE_DATA)
 // ─────────────────────────────────────────────────────────
@@ -359,6 +355,7 @@ sunHit.userData.key = 'sun';
 sunHit.scale.setScalar(Math.max(SUN_DISPLAY_R * 1.4, 1.2));
 SUN.group.add(sunHit);
 scene.add(SUN.group);
+scene.add(SPACE.createStarfield(SUN.group).points);
 const sunUniforms = SUN.uniforms;
 
 const sunLight = new THREE.PointLight(0xfff2e0, 2.6 * Math.PI, 0, 0);
@@ -1080,7 +1077,6 @@ function animate(now, frameDt) {
   const t = SPACE.prefersReducedMotion ? 0 : sim.visualTime;
   sunUniforms.uOutputScale.value = setup.bloomPass && setup.bloomPass.enabled ? Math.PI : 1;
   sunUniforms.uTime.value = t;
-  starUniforms.uTime.value = t;
   SUN.corona.scale.setScalar(1 + Math.sin(t * 1.5) * 0.015);
 
   const context = portrait ? THREE.MathUtils.smoothstep(cam.distance / homeDistance, 1.1, 2.3) : 1;

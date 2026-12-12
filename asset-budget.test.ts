@@ -25,7 +25,8 @@ test('the Light Study payload has a compact tier for phones', () => {
   }
   // three.module.min.js imports three.core.min.js, which the review's 2.49 MB
   // figure left out; the study really downloaded about 2.88 MB before.
-  const runtime = size('vendor/three/three.module.min.js') + size('vendor/three/three.core.min.js') + size('common.bundle.js');
+  const runtime = size('vendor/three/three.module.min.js') + size('vendor/three/three.core.min.js') + size('common.bundle.js')
+    + size('assets/stars/field.bin') + size('assets/stars/milky-way.webp');
   const compactTotal = compact.reduce((sum, path) => sum + size(`assets/${path}`), 0);
   const fullTotal = full.reduce((sum, path) => sum + size(`assets/${path}`), 0);
   expect(compactTotal, 'phone textures').toBeLessThan(560 * KB);

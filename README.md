@@ -267,6 +267,7 @@ in the repository; one-off audit notes and personal IDE settings do not.
 ## Credits
 
 - 3D rendering: [three.js](https://github.com/mrdoob/three.js) (MIT License)
+- The 3D sky combines [6,681 HYG stars](public/assets/stars/README.md) with a diffuse Milky Way derived from Ernie Wright’s [Deep Star Maps 2020](https://svs.gsfc.nasa.gov/4851/) at NASA’s Scientific Visualization Studio.
 - Earth textures: [three.js example planet textures](https://github.com/mrdoob/three.js/tree/dev/examples/textures/planets),
   derived from NASA [Visible Earth — Blue Marble](https://visibleearth.nasa.gov/collection/1484/planet-textures)
 - Moon imagery: NASA’s Scientific Visualization Studio, Ernie Wright — [CGI Moon Kit](https://svs.gsfc.nasa.gov/4720/). The elevation map supplies subtle bump shading; it does not change the lunar silhouette.

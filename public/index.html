@@ -368,7 +368,7 @@ async function startLightStudy() {
   try {
 const [THREE, { SPACE }, { bindSaveViewControl }, { SPACE_DATA }, earthVisuals, { createEclipseStudy }, { createViewFraming, sceneInsets }] = await Promise.all([
   import('three'),
-  import('./common.bundle.js?v=20261201-2'),
+  import('./common.bundle.js?v=20261211-1'),
   import('./capture.js?v=20261201-2'),
   import('./data.js'),
   import('./earth-visuals.js?v=20261211-1'),
@@ -495,16 +495,14 @@ const NODE_PRECESSION_YEARS = 18.6;
 // ─────────────────────────────────────────────────────────
 // 3. STARFIELD AND SUN (shared SPACE primitives)
 // ─────────────────────────────────────────────────────────
-const starLayer = SPACE.createStarfield();
-scene.add(starLayer.points);
-const starUniforms = starLayer.uniforms;
-
 const SUN = SPACE.createSun(SUN_RADIUS);
 const sunGroup = SUN.group;
 const sunUniforms = SUN.uniforms;
 const sunCorona = SUN.corona;
 sunGroup.position.set(-SUN_DISTANCE, 0, 0);
 scene.add(sunGroup);
+const starLayer = SPACE.createStarfield(sunGroup);
+scene.add(starLayer.points);
 
 // directional light from the sun (parallel rays — realistic for distant star)
 const sunLight = new THREE.DirectionalLight(0xffeacc, 2.2 * Math.PI);
@@ -1346,7 +1344,6 @@ function animate(now, frameDt) {
   const t = SPACE.prefersReducedMotion ? 0 : sim.visualTime;
   sunUniforms.uOutputScale.value = setup.bloomPass && setup.bloomPass.enabled ? Math.PI : 1;
   sunUniforms.uTime.value = t;
-  starUniforms.uTime.value = t;
 
   // Subtle sun "breath" — corona shimmer
   sunCorona.scale.setScalar(1 + Math.sin(t * 1.5) * 0.015);

@@ -141,7 +141,7 @@
 
 <script type="module">
 import * as THREE from 'three';
-import { SPACE } from './common.bundle.js?v=20261201-2';
+import { SPACE } from './common.bundle.js?v=20261211-1';
 import { createViewFraming } from './chrome.js?v=20261201-2';
 import { SPACE_DATA } from './data.js';
 import { createEarthGeometry, EARTH_SHAPE, loadEarthTextureSet } from './earth-visuals.js?v=20260907-2';
@@ -242,14 +242,11 @@ const renderer = setup.renderer;
 const composer = setup.composer;
 const quality = setup.quality;
 
-const starfield = SPACE.createStarfield({ count: 3500, innerR: 400, outerR: 900 });
-scene.add(starfield.points);
-const starU = starfield.uniforms;
-
 // Sun at centre
 const ORBIT_R = 9, EARTH_R = 0.85;
 const SUN = SPACE.createSun(1.7);
 scene.add(SUN.group);
+scene.add(SPACE.createStarfield(SUN.group).points);
 const sunLight = new THREE.PointLight(0xfff2e0, 2.4 * Math.PI, 0, 0);
 scene.add(sunLight);
 
@@ -409,7 +406,6 @@ function animate(now, rawDt){
 
   SUN.uniforms.uOutputScale.value = setup.bloomPass && setup.bloomPass.enabled ? Math.PI : 1;
   SUN.uniforms.uTime.value = motionTime;
-  if (starU) starU.uTime.value = motionTime;
 
   // labels
   MARKERS.forEach(m=>{

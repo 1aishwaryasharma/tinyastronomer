@@ -19,6 +19,7 @@ import {
   setText
 } from './chrome.js?v=20261201-2';
 import * as THREE from 'three';
+import { buildStarfield } from './starfield.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { FXAAPass } from 'three/addons/postprocessing/FXAAPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
@@ -135,60 +136,6 @@ float fbm(vec3 p) {
       n += m * m * (px * cx + py * cy + pz * cz);
     }
     return 42 * n;
-  }
-
-  // ── Twinkling starfield ──
-  function createStarfield(opts) {
-    opts = opts || {};
-    const count = opts.count || 4500;
-    const innerR = opts.innerR || 600;
-    const outerR = opts.outerR || 1000;
-    const uniforms = { uTime: { value: 0 } };
-
-    const geometry = new THREE.BufferGeometry();
-    const positions = new Float32Array(count * 3);
-    const colors = new Float32Array(count * 3);
-    const sizes = new Float32Array(count);
-    const phases = new Float32Array(count);
-    for (let i = 0; i < count; i++) {
-      const r = innerR + Math.random() * (outerR - innerR);
-      const theta = Math.random() * Math.PI * 2;
-      const phi = Math.acos(2 * Math.random() - 1);
-      positions[i*3]     = r * Math.sin(phi) * Math.cos(theta);
-      positions[i*3 + 1] = r * Math.sin(phi) * Math.sin(theta);
-      positions[i*3 + 2] = r * Math.cos(phi);
-      const t = Math.random();
-      const tint = t < 0.7 ? [1, 1, 1] : t < 0.85 ? [1, 0.92, 0.78] : [0.78, 0.86, 1];
-      colors[i*3] = tint[0]; colors[i*3+1] = tint[1]; colors[i*3+2] = tint[2];
-      sizes[i] = Math.random() < 0.05 ? 5.5 : (1.5 + Math.random() * 2.0);
-      phases[i] = Math.random() * Math.PI * 2;
-    }
-    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-    geometry.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
-    geometry.setAttribute('phase', new THREE.BufferAttribute(phases, 1));
-
-    const material = new THREE.ShaderMaterial({
-      uniforms, vertexColors: true, transparent: true,
-      depthWrite: false, blending: THREE.AdditiveBlending,
-      vertexShader: `
-        attribute float size; attribute float phase;
-        uniform float uTime; varying vec3 vColor; varying float vTwinkle;
-        void main() {
-          vColor = color;
-          vTwinkle = 0.65 + 0.35 * sin(uTime * 1.7 + phase);
-          gl_PointSize = size * (0.85 + 0.3 * sin(uTime * 2.3 + phase * 1.7));
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-        }`,
-      fragmentShader: `
-        varying vec3 vColor; varying float vTwinkle;
-        void main() {
-          float d = length(gl_PointCoord - 0.5);
-          float a = (1.0 - smoothstep(0.0, 0.5, d)) * vTwinkle * 0.9;
-          gl_FragColor = vec4(vColor, a);
-        }`
-    });
-    return { points: new THREE.Points(geometry, material), uniforms };
   }
 
   // ── A back-side additive glow shell (sun halo / corona) ──
@@ -1166,7 +1113,7 @@ float fbm(vec3 p) {
     createQualityGovernor,
     createRenderer,
     createScene,
-    createStarfield,
+    createStarfield: sun => buildStarfield(THREE, sun, seededRandom(537)),
     createSun,
     createViewPad,
     failWebGL,

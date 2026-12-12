@@ -174,10 +174,10 @@
 
 <script type="module">
 import * as THREE from 'three';
-import { SPACE } from './common.bundle.js?v=20261201-2';
+import { SPACE } from './common.bundle.js?v=20261211-1';
 import { createViewFraming } from './chrome.js?v=20261201-2';
 import { SPACE_DATA } from './data.js';
-import { createTourTextures } from './tour-textures.js?v=20261201-2';
+import { createTourTextures } from './tour-textures.js?v=20261211-1';
 const clamp = SPACE.clamp;
 
 const AU = 40; // display units per AU (distances are honest, sizes gently enlarged)
@@ -367,12 +367,10 @@ const camera = setup.camera;
 const renderer = setup.renderer;
 const quality = setup.quality;
 
-const starfield = SPACE.createStarfield({ count: 6000, innerR: 1500, outerR: 3000 });
-scene.add(starfield.points);
-
 // Sun at origin
 const SUN = SPACE.createSun(3.2);
 scene.add(SUN.group);
+scene.add(SPACE.createStarfield(SUN.group).points);
 scene.add(new THREE.PointLight(0xfff2e0, 2.6 * Math.PI, 0, 0));
 scene.add(new THREE.AmbientLight(0x334466, 0.35));
 
@@ -481,7 +479,6 @@ function animate(now, rawDt) {
   frameView(rawDt);
   SUN.uniforms.uOutputScale.value = setup.bloomPass && setup.bloomPass.enabled ? Math.PI : 1;
   SUN.uniforms.uTime.value = motionNow * 0.001;
-  starfield.uniforms.uTime.value = motionNow * 0.001;
   if (!SPACE.prefersReducedMotion) {
     const spin = rawDt * 0.18;
     PLANETS.forEach(p => { p.mesh.rotation.y += spin; });
