@@ -3,6 +3,14 @@ const launchStudies = document.querySelectorAll('[data-launch-study]');
 const canvasContainer = document.querySelector('#canvas-container');
 const earthViewport = document.querySelector('#home-earth-viewport');
 earthViewport.append(canvasContainer);
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const directStudy = window.location.hash === '#light-study';
+const sky = new AbortController();
+function stopSky() {
+  sky.abort();
+  earthViewport.querySelector('.home-sky')?.remove();
+}
+reducedMotion.addEventListener('change', stopSky, { once: true });
 const isSceneNode = (node) => (
   node.nodeType === Node.ELEMENT_NODE
   && node !== deck
@@ -23,14 +31,23 @@ function setSceneAvailable(available) {
 
 function showLightStudy() {
   const wasOpen = document.body.classList.contains('is-study-open');
+  const rect = earthViewport.getBoundingClientRect();
+  sky.abort();
   document.body.classList.add('is-study-open');
   document.body.append(canvasContainer);
   deck.hidden = true;
+  if (!directStudy && !wasOpen && !reducedMotion.matches && !window.taVisualBaselines
+      && rect.bottom > 0 && rect.top < window.innerHeight && earthViewport.querySelector('img').naturalWidth) {
+    Object.assign(earthViewport.style, {
+      left: rect.left + 'px', top: rect.top + 'px', width: rect.width + 'px', height: rect.height + 'px'
+    });
+    document.getElementById('loader').append(earthViewport);
+  }
   setSceneAvailable(true);
   if (window.location.hash !== '#light-study') {
     window.history.replaceState(null, '', '#light-study');
   }
-  requestAnimationFrame(() => document.querySelector('canvas')?.focus());
+  requestAnimationFrame(() => canvasContainer.querySelector('canvas')?.focus());
   if (!wasOpen) window.dispatchEvent(new Event('light-study-open'));
 }
 
@@ -54,6 +71,12 @@ const sceneObserver = new MutationObserver((entries) => {
 });
 sceneObserver.observe(document.body, { childList: true });
 
-if (window.location.hash === '#light-study') {
+if (directStudy) {
   showLightStudy();
+} else if (!reducedMotion.matches && !navigator.connection?.saveData && !window.taVisualBaselines) {
+  // Keep the captured Earth as the first paint and the fallback if maps fail.
+  earthViewport.querySelector('img').decode()
+    .then(() => import('./home-sky.js?v=20261211-1'))
+    .then(({ animateHome }) => !sky.signal.aborted && animateHome(earthViewport, sky.signal))
+    .catch(stopSky);
 }

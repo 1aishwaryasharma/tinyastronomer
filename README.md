@@ -248,8 +248,11 @@ checklist are recorded in [the scientific audit](docs/scientific-audit.md).
 
 ## Performance
 
-The home deck uses a captured Earth preview and loads the interactive Light
-Study on demand (including direct `#light-study` links). Grand Tour loads NASA
+The home deck paints a captured Earth first. A small canvas adds drifting
+clouds, auroras and a Moon using the compact study maps. Its orbit and timing
+are illustrative. Reduced motion and data saver keep the still preview.
+The interactive Light Study loads on demand (including direct `#light-study`
+links). Grand Tour loads NASA
 models when a planet is selected, except Saturn: its small model loads in the
 overview too, preserving its flattened globe and ring geometry. Other overview
 globes use neutral fallbacks. Earth's normal, specular, and night maps also load only when Earth is

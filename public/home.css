@@ -885,3 +885,33 @@ body {
   object-fit: contain;
   mask-image: radial-gradient(circle closest-side, #000 88%, transparent 100%);
 }
+.home-sky {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+#loader .observatory-viewport {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  pointer-events: none;
+}
+#loader.loader-failed .observatory-viewport { display: none; }
+#loader:has(.observatory-viewport):not(.hidden) { transition: none; }
+#loader:has(.observatory-viewport):not(.loader-failed) .loader-inner {
+  position: absolute;
+  bottom: 7%;
+}
+#loader.hidden:has(.observatory-viewport) { transition-duration: 0.35s; }
+body.is-arriving #canvas-container::after { display: none; }
+body.is-arriving :is(.header, .scene-nav, .info-panel, .desktop-info-toggle, .side-rail, .controls, .hint, .label-3d) {
+  opacity: 0 !important;
+}
+@media (prefers-reduced-motion: no-preference) {
+  body.study-arrived :is(.header, .scene-nav, .info-panel, .desktop-info-toggle, .side-rail, .controls, .hint, .label-3d) {
+    animation: reveal-study 0.45s ease-out;
+  }
+  @keyframes reveal-study { from { opacity: 0; } }
+}

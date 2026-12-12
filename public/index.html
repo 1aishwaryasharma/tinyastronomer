@@ -43,7 +43,7 @@
 <link rel="preload" href="assets/fonts/newsreader-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/fragment-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="common.css?v=20261201-2">
-<link rel="stylesheet" href="home.css?v=20261201-2">
+<link rel="stylesheet" href="home.css?v=20261211-1">
 <style>
   /* Shared design tokens & component styles live in common.css.
      Only page-specific rules for the light study remain here. */
@@ -359,21 +359,22 @@
 </div>
 
 
-<script type="module" src="home-launch.js?v=20260927-1"></script>
+<script type="module" src="home-launch.js?v=20261211-1"></script>
 <script type="module">
 let sceneStarted = false;
 async function startLightStudy() {
   if (sceneStarted) return;
   sceneStarted = true;
   try {
-const [THREE, { SPACE }, { bindSaveViewControl }, { SPACE_DATA }, earthVisuals, { createEclipseStudy }, { createViewFraming, sceneInsets }] = await Promise.all([
+const [THREE, { SPACE }, { bindSaveViewControl }, { SPACE_DATA }, earthVisuals, { createEclipseStudy }, { createViewFraming, sceneInsets }, { openObservatory }] = await Promise.all([
   import('three'),
   import('./common.bundle.js?v=20261211-1'),
   import('./capture.js?v=20261201-2'),
   import('./data.js'),
   import('./earth-visuals.js?v=20261211-1'),
   import('./eclipse-study.js?v=20261211-1'),
-  import('./chrome.js?v=20261201-2')
+  import('./chrome.js?v=20261201-2'),
+  import('./home-sky.js?v=20261211-1')
 ]);
 const { createEarthGeometry, createEarthSurface, createEarthClouds, createEarthAtmosphere, EARTH_SHAPE, loadEarthTextureSet,
   prefersCompactTextures, MOON_TEXTURE_PATHS, COMPACT_MOON_TEXTURE_PATHS } = earthVisuals;
@@ -1246,13 +1247,7 @@ const _sunDirWorld = earthSunDir.value;
 // ─────────────────────────────────────────────────────────
 // 12. ANIMATION LOOP
 // ─────────────────────────────────────────────────────────
-let homeAspect = null;
-window.addEventListener('light-study-open', () => {
-  setup.resize();
-  cam.distanceTarget = 8.5;
-  cam.azimuthTarget = -0.3;
-  cam.elevationTarget = 0.2;
-});
+const arrival = openObservatory(cam, camera, moon, sim, sceneInsets);
 const _orbitNodeAxis = new THREE.Vector3();
 const _orbitTiltQuat = new THREE.Quaternion();
 const _orbitNormal = new THREE.Vector3();
@@ -1260,7 +1255,7 @@ const _moonBasePosition = new THREE.Vector3();
 
 function animate(now, frameDt) {
   const rawDt = frameDt;
-  const dt = Math.min(rawDt, 0.05);
+  const dt = arrival?.active ? 0 : Math.min(rawDt, 0.05);
   quality.frame(rawDt, cam.interacting);
 
   if (eclipse.active) {
@@ -1290,7 +1285,7 @@ function animate(now, frameDt) {
   // The eclipse presets use their own compressed replay timeline.
   sunGroup.visible = !homeVisible && !eclipse.fixed;
   if (!eclipse.active) moon.visible = !homeVisible && sim.preset !== 'aurora';
-  moonOrbitFrame.visible = !homeVisible && !eclipse.fixed && sim.showOrbits && sim.preset !== 'aurora';
+  moonOrbitFrame.visible = !homeVisible && !arrival?.active && !eclipse.fixed && sim.showOrbits && sim.preset !== 'aurora';
 
   // The Sun's apparent annual path in this explicitly Earth-centered frame.
   sunGroup.position.set(
@@ -1330,15 +1325,12 @@ function animate(now, frameDt) {
   // directions while the camera remains free to orbit the model.
   updateTides(dt);
 
-  // Fit Earth within its own responsive opening instead of behind the copy.
-  if (homeVisible && camera.aspect !== homeAspect) {
-    homeAspect = camera.aspect;
-    const halfFov = Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * Math.min(1, homeAspect));
-    cam.distance = cam.distanceTarget = 1.18 / Math.sin(halfFov);
+  if (arrival?.active) arrival.frame(rawDt);
+  else {
+    if (!eclipse.fixed) cam.update();
+    if (eclipse.active) eclipse.frame();
   }
-  if (!eclipse.fixed) cam.update();
-  if (eclipse.active) eclipse.frame();
-  frameView(rawDt, !homeVisible);
+  if (!arrival?.active) frameView(rawDt, !homeVisible);
 
   // Animated shader clocks
   const t = SPACE.prefersReducedMotion ? 0 : sim.visualTime;
