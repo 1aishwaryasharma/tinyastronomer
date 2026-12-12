@@ -1,12 +1,15 @@
+import { reducedMotion } from './motion.js?v=20261211-3';
+
 const deck = document.querySelector('#launch-deck');
 const launchStudies = document.querySelectorAll('[data-launch-study]');
 const canvasContainer = document.querySelector('#canvas-container');
 const earthViewport = document.querySelector('#home-earth-viewport');
 earthViewport.append(canvasContainer);
-const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+let moonPose;
 const directStudy = window.location.hash === '#light-study';
 const sky = new AbortController();
 function stopSky() {
+  moonPose = null;
   sky.abort();
   earthViewport.querySelector('.home-sky')?.remove();
 }
@@ -48,7 +51,7 @@ function showLightStudy() {
     window.history.replaceState(null, '', '#light-study');
   }
   requestAnimationFrame(() => canvasContainer.querySelector('canvas')?.focus());
-  if (!wasOpen) window.dispatchEvent(new Event('light-study-open'));
+  if (!wasOpen) window.dispatchEvent(new CustomEvent('light-study-open', { detail: { moonPose } }));
 }
 
 function openLightStudy(event) {
@@ -76,7 +79,7 @@ if (directStudy) {
 } else if (!reducedMotion.matches && !navigator.connection?.saveData && !window.taVisualBaselines) {
   // Keep the captured Earth as the first paint and the fallback if maps fail.
   earthViewport.querySelector('img').decode()
-    .then(() => import('./home-sky.js?v=20261211-1'))
-    .then(({ animateHome }) => !sky.signal.aborted && animateHome(earthViewport, sky.signal))
+    .then(() => import('./home-sky.js?v=20261211-3'))
+    .then(({ animateHome }) => !sky.signal.aborted && animateHome(earthViewport, sky.signal, pose => { moonPose = pose; }))
     .catch(stopSky);
 }

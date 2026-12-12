@@ -12,7 +12,7 @@ Sky Tonight advances tangential proper motion from J2000, rotates into the obser
 
 ### 3D background
 
-`field.bin` contains 6,681 stars through visual magnitude 6.25 in source order. Each six-byte record uses little-endian integers.
+`field.bin` contains 6,681 stars through visual magnitude 6.25 in source order. The file has no header or padding. The builder writes each six-byte record with Python’s little-endian `struct` format `<HHbB`. The decoder in [starfield.js](../../starfield.js) reads record `i` at byte offset `6 * i`.
 
 | Bytes | Type | Decoded value |
 | --- | --- | --- |

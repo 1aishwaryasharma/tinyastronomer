@@ -7,7 +7,7 @@ const result = await Bun.build({
   naming: 'common.bundle.js',
   target: 'browser',
   minify: true,
-  external: ['three', './chrome.js?v=20261201-2'],
+  external: ['three', './chrome.js?v=20261211-3'],
   plugins: [{
     name: 'three-addons',
     setup(build) {

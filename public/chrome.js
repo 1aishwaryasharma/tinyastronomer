@@ -1,3 +1,4 @@
+import { reducedMotion } from './motion.js?v=20261211-3';
 import { createFrameLoop } from './frame-loop.js?v=20260910-1';
 /* ─────────────────────────────────────────────────────────
    Chrome helpers shared by every page — navigation, mobile
@@ -6,7 +7,6 @@ import { createFrameLoop } from './frame-loop.js?v=20260910-1';
    ───────────────────────────────────────────────────────── */
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const MOBILE_HINT_KEY = 'ta-mobile-hint-seen';
 
 function initSceneAccessibility() {
@@ -47,7 +47,7 @@ function revealRailButton(btn) {
   btn.scrollIntoView({
     inline: 'center',
     block: 'nearest',
-    behavior: prefersReducedMotion ? 'auto' : 'smooth'
+    behavior: reducedMotion.matches ? 'auto' : 'smooth'
   });
 }
 
@@ -401,7 +401,7 @@ function buildClassroomTools(navApi = {}) {
         // brings it up first, so there is somewhere to scroll to.
         inlineGuide.dispatchEvent(new CustomEvent('space:guide-reveal', { bubbles: true, detail: { opener } }));
         if (!inlineGuide.hasAttribute('tabindex')) inlineGuide.setAttribute('tabindex', '-1');
-        inlineGuide.scrollIntoView({ block: 'start', behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+        inlineGuide.scrollIntoView({ block: 'start', behavior: reducedMotion.matches ? 'auto' : 'smooth' });
         inlineGuide.focus({ preventScroll: true });
       });
     }
@@ -577,7 +577,7 @@ function createViewFraming(camera) {
   return function frame(dt, active = true) {
     const width = window.innerWidth, height = window.innerHeight;
     const target = active ? (sceneInsets.left - sceneInsets.right) / 2 : 0;
-    const jump = !active || prefersReducedMotion || applied === null;
+    const jump = !active || reducedMotion.matches || applied === null;
     shift += (target - shift) * (jump ? 1 : 1 - Math.exp(-Math.min(dt, 0.1) * 7));
     if (Math.abs(target - shift) < 0.5) shift = target;
     const key = shift === 0 ? 'none' : `${width}x${height}:${shift.toFixed(2)}`;
@@ -669,7 +669,7 @@ const SPACE = {
   initMobileHints,
   initMobileInfoPanels,
   initRailOverflow,
-  prefersReducedMotion,
+  get prefersReducedMotion() { return reducedMotion.matches; },
   initSceneAccessibility,
   revealRailButton,
   sceneInsets,
@@ -689,7 +689,7 @@ export {
   initMobileInfoPanels,
   initRailOverflow,
   initSceneAccessibility,
-  prefersReducedMotion,
+  reducedMotion,
   revealRailButton,
   sceneInsets,
   setText

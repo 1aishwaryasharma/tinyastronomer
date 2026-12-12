@@ -16,8 +16,8 @@ function framingKit(opts: { phone?: boolean; projector?: boolean; reduced?: bool
   const window = { innerWidth: 1280, innerHeight: 800, matchMedia: () => ({ matches: Boolean(opts.phone) }) };
   const document = { documentElement: { classList: { contains: () => Boolean(opts.projector) } } };
   const sceneInsets = { top: 0, bottom: 0, left: 0, right: 0 };
-  const kit = new Function('window', 'document', 'sceneInsets', 'PROJECTOR_CLASS', 'prefersReducedMotion',
-    source + ';return { sideInsets, createViewFraming };')(window, document, sceneInsets, 'is-projector-mode', Boolean(opts.reduced));
+  const kit = new Function('window', 'document', 'sceneInsets', 'PROJECTOR_CLASS', 'reducedMotion',
+    source + ';return { sideInsets, createViewFraming };')(window, document, sceneInsets, 'is-projector-mode', { matches: Boolean(opts.reduced) });
   return { ...kit, window, sceneInsets };
 }
 const box = (left: number, width: number, classes: string[] = []) => ({

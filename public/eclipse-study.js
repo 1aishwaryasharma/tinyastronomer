@@ -1,5 +1,5 @@
-import { applyShadow, eclipseAngle, eclipseStage, moonPhase, ECLIPSE_SECONDS } from './eclipse.js?v=20261211-2';
-import { createEclipseSky } from './eclipse-sky.js?v=20261211-2';
+import { applyShadow, eclipseAngle, eclipseStage, moonPhase, ECLIPSE_SECONDS } from './eclipse.js?v=20261211-3';
+import { createEclipseSky } from './eclipse-sky.js?v=20261211-3';
 
 export function createEclipseStudy({
   scene, camera, cam, sim, sunDir, stars, earth, clouds, earthGroup, moon, moonRadius,
@@ -52,7 +52,7 @@ export function createEclipseStudy({
     const next = Math.max(fit, (solar ? 1.84 : 1.63) * height / room);
     if (fittedDistance === null || cam.distanceTarget === fittedDistance) {
       cam.distanceTarget = next;
-      if (reducedMotion) cam.distance = next;
+      if (reducedMotion.matches) cam.distance = next;
     }
     fittedDistance = next;
   }
@@ -86,17 +86,17 @@ export function createEclipseStudy({
     if (panel.hidden) return;
     if (phases) { fitView(); return; }
 
-    position = reducedMotion ? 0.5 : 0;
+    position = reducedMotion.matches ? 0.5 : 0;
     rotation = sim.earthRotation;
     sim.sunLongitude = Math.PI;
     sim.moonNodeLongitude = 0;
-    setPlaying(!reducedMotion);
+    setPlaying(!reducedMotion.matches);
     cam.azimuthTarget = solar ? -1.33 : -0.73;
     cam.elevationTarget = solar ? 0.36 : 0.24;
     fittedDistance = null;
     fitView();
     cam.target.set(solar ? -2.4 : 1.25, 0, 0);
-    if (reducedMotion) {
+    if (reducedMotion.matches) {
       cam.azimuth = cam.azimuthTarget;
       cam.elevation = cam.elevationTarget;
     }

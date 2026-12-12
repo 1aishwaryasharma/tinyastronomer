@@ -34,3 +34,23 @@ test('opening the study matches the captured Earth then smoothly reaches the fre
     expect(end.azimuth).toBeCloseTo(-0.3);
   }
 });
+
+test('the study receives the last painted Moon pose even with a fresh sky module', async () => {
+  const source = await Bun.file(new URL('./public/home-sky.js', import.meta.url)).text();
+  const launch = await Bun.file(new URL('./public/home-launch.js', import.meta.url)).text();
+  const study = await Bun.file(new URL('./public/index.html', import.meta.url)).text();
+  expect(launch).toContain("new CustomEvent('light-study-open', { detail: { moonPose } })");
+  expect(study).toContain('event?.detail?.moonPose');
+
+  const preview = { getBoundingClientRect: () => ({ width: 300, height: 300 }) };
+  const document = { querySelector: () => preview, body: { classList: { add() {} } } };
+  const open = new Function('window', 'document',
+    source.replace(/^import .*;$/gm, '').replaceAll('export ', '') + ';return openObservatory;')(
+    new EventTarget(), document
+  );
+  for (const [time, angle] of [[0, -1.6], [38, -0.7]]) {
+    const sim = { moonPhaseAngle: 0 };
+    open({}, {}, {}, sim, {}, moonPass(time, true), new EventTarget());
+    expect(sim.moonPhaseAngle).toBe(angle);
+  }
+});

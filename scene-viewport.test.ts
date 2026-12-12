@@ -34,14 +34,15 @@ function loadSpace() {
   const body = source
     .slice(source.indexOf("'use strict';"))
     .replace(/window\.SPACE = SPACE;[\s\S]*$/, 'return SPACE;');
+  const reducedMotion = Object.assign(new EventTarget(), { matches: false });
   const chrome = ['createFrameLoop', 'buildNav', 'clamp', 'initMobileHints', 'initMobileInfoPanels',
-    'initSceneAccessibility', 'prefersReducedMotion', 'revealRailButton', 'setText'];
+    'initSceneAccessibility', 'reducedMotion', 'revealRailButton', 'setText'];
   const SPACE = new Function('window', 'document', 'THREE', ...chrome, body)(
-    window, document, THREE, ...chrome.map((name) => name === 'clamp'
+    window, document, THREE, ...chrome.map((name) => name === 'reducedMotion' ? reducedMotion : name === 'clamp'
       ? (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
       : () => {}),
   );
-  return { SPACE, THREE, window, resize() { listeners.resize?.forEach((fn) => fn()); } };
+  return { SPACE, THREE, window, reducedMotion, resize() { listeners.resize?.forEach((fn) => fn()); } };
 }
 
 test('labels stay on their objects when a small height change keeps the canvas size', () => {
@@ -64,4 +65,45 @@ test('labels stay on their objects when a small height change keeps the canvas s
   // A quality change must not slip the skipped size past resize().
   setup.quality.setShadowLight(null);
   expect([setup.renderer.width, setup.renderer.height]).toEqual([400, 800]);
+});
+
+test('orbit controls preserve the target object and only restore pose fields', () => {
+  const { SPACE, THREE } = loadSpace();
+  const canvas = new EventTarget();
+  let inputs = 0;
+  const cam = SPACE.createOrbitControls(new THREE.PerspectiveCamera(), canvas, { onInput() { inputs++; } });
+  const target = cam.target;
+  cam.distanceTarget = 20;
+  cam.azimuthTarget = 2;
+  cam.elevationTarget = 1;
+  const pose = cam.pose();
+  expect(Object.keys(pose).sort()).toEqual([
+    'azimuth', 'azimuthTarget', 'distance', 'distanceTarget', 'elevation', 'elevationTarget', 'target'
+  ]);
+  cam.target.set(10, 20, 30);
+  cam.interacting = true;
+  cam.update();
+  cam.setPose(pose);
+  expect(cam.target).toBe(target);
+  expect(cam.target).not.toBe(pose.target);
+  expect(cam.target.length()).toBe(0);
+  expect(cam.pose()).toEqual(pose);
+  expect(cam.interacting).toBe(true);
+  expect(inputs).toBe(0);
+  canvas.dispatchEvent(Object.assign(new Event('wheel'), { deltaY: 80 }));
+  expect(inputs).toBe(1);
+});
+
+test('a live motion preference change pauses playback and leaves manual play available', () => {
+  const { SPACE, reducedMotion } = loadSpace();
+  const sim = { playing: true };
+  const button = Object.assign(new EventTarget(), { setAttribute() {} });
+  SPACE.wirePlayPause(button, {}, sim);
+  expect(SPACE.prefersReducedMotion).toBe(false);
+  reducedMotion.matches = true;
+  reducedMotion.dispatchEvent(new Event('change'));
+  expect(SPACE.prefersReducedMotion).toBe(true);
+  expect(sim.playing).toBe(false);
+  button.dispatchEvent(new Event('click'));
+  expect(sim.playing).toBe(true);
 });

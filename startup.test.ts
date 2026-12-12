@@ -146,27 +146,33 @@ test('Grand Tour defers Earth detail maps until selection and updates the existi
     MeshPhongMaterial: class { constructor(options: object) { Object.assign(this, options); } },
   };
   const source = read('tour-textures.js').replace(/^import .*;$/gm, '').replace('export function', 'function');
-  const factory = new Function('THREE', 'SPACE', 'loadEarthTextureSet', 'prefersCompactTextures', 'window',
+  const visuals = read('earth-visuals.js').replace(/^import .*;$/gm, '').replaceAll('export ', '');
+  const createEarthSurface = new Function('THREE', visuals + ';return createEarthSurface;')(THREE);
+  const factory = new Function('THREE', 'SPACE', 'loadEarthTextureSet', 'prefersCompactTextures', 'window', 'createEarthSurface',
     source + ';return createTourTextures;')(
     THREE, {}, (_renderer: unknown, _manager: unknown, keys: string[], option: object) => {
       batches.push(keys);
       options.push(option);
       return Object.fromEntries(keys.map(key => [key, { key }]));
-    }, () => true, {}
+    }, () => true, {}, createEarthSurface
   );
   const textures = factory({}, { earthDetails: false });
   const material = textures.planetMaterial({ type: 'earth' });
   expect(batches).toEqual([['day']]);
-  expect(material.onBeforeCompile).toBeUndefined();
+  const overview = { uniforms: {} };
+  material.onBeforeCompile(overview);
+  expect(overview.uniforms).toEqual({});
   textures.loadEarthDetails();
   expect(batches).toEqual([['day'], ['normal', 'specular', 'lights']]);
   expect(options[1]).toEqual({ compact: true });
   expect(material.normalMap.key).toBe('normal');
   expect(material.specularMap.key).toBe('specular');
   expect(material.needsUpdate).toBe(true);
-  const shader = { uniforms: {}, fragmentShader: '#include <emissivemap_fragment>' };
+  const shader = { uniforms: {}, fragmentShader: '#include <lights_fragment_end>' };
   material.onBeforeCompile(shader);
   expect(shader.uniforms.nightMap.value.key).toBe('lights');
+  expect(shader.uniforms.sunDir).toBe(textures.earthSunDir);
+  expect(shader.fragmentShader).not.toContain('cloudMap');
   textures.loadEarthDetails();
   expect(batches).toHaveLength(2);
 });

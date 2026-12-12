@@ -20,13 +20,20 @@ export function updatedAutomaticDistance(
     : null;
 }
 
-export function limitingHalfFov(verticalFovDegrees, aspect) {
-  const verticalHalfFov = verticalFovDegrees * Math.PI / 360;
-  return Math.atan(Math.tan(verticalHalfFov) * Math.min(aspect, 1));
+export function fitSphereDistance(extent, fov, diameterFraction) {
+  return extent / Math.sin(Math.atan(diameterFraction * Math.tan(fov * Math.PI / 360)));
 }
 
-export function fitSphereDistance(radius, verticalFovDegrees, aspect, padding) {
-  return radius * padding / Math.sin(limitingHalfFov(verticalFovDegrees, aspect));
+// Extents in globe radii. The body sets the apparent size, while the
+// outer edge of the satellite system sets a safe camera clearance.
+export function worldExtent(world) {
+  const body = world.rings ? 2.4 : world.axesKm ? Math.max(...world.axesKm) / world.radiusKm : 1;
+  let system = body, largestMoon = 0;
+  for (const moon of world.moonList ?? []) {
+    system = Math.max(system, moon.orbit + moon.size);
+    largestMoon = Math.max(largestMoon, moon.size);
+  }
+  return { body, system, largestMoon };
 }
 
 export function sunAndPlanetFrame({
@@ -39,10 +46,9 @@ export function sunAndPlanetFrame({
   const centerFromSun = (separation + planetRadius - sunRadius) * 0.5;
   return {
     distance: fitSphereDistance(
-      (separation + planetRadius + sunRadius) * 0.5,
+      (separation + planetRadius + sunRadius) * 0.5 * INNER_FRAME_PADDING,
       verticalFovDegrees,
-      aspect,
-      INNER_FRAME_PADDING
+      Math.min(aspect, 1)
     ),
     targetFraction: Math.max(0, Math.min(centerFromSun / separation, 1))
   };
@@ -50,17 +56,12 @@ export function sunAndPlanetFrame({
 
 export function relaxedPlanetDistance({
   aspect,
-  hasRings,
-  moonExtent,
+  extent,
   planetRadius,
   verticalFovDegrees
 }) {
-  const systemExtent = planetRadius * Math.max(
-    RELAXED_SYSTEM_RADII,
-    hasRings ? 2.4 : 0,
-    moonExtent
-  );
-  const fitted = fitSphereDistance(systemExtent, verticalFovDegrees, aspect, 1.08);
+  const systemExtent = planetRadius * Math.max(RELAXED_SYSTEM_RADII, extent);
+  const fitted = fitSphereDistance(systemExtent * 1.08, verticalFovDegrees, Math.min(aspect, 1));
   return Math.max(7, Math.min(fitted, 80));
 }
 
@@ -77,29 +78,32 @@ const PORTRAITS = {
   neptune: { longitude: 0.64, elevation: 0.25, height: 0.45 }
 };
 
-export function planetView(key, orbitalAngle) {
-  const pose = PORTRAITS[key];
-  const sun = -Math.PI / 2 - orbitalAngle;
-  if (key !== 'saturn') return { azimuth: sun + pose.longitude, elevation: pose.elevation };
-
-  // The ring pole tilts toward -X. Approach the illuminated face and
-  // turn away from the line of nodes to keep the gap around Saturn visible.
-  const side = Math.cos(orbitalAngle) >= 0 ? 1 : -1;
-  const turn = Math.cos(sun) >= 0 ? -side : side;
-  return { azimuth: sun + turn * pose.longitude, elevation: side * pose.elevation };
+export function planetView(world, orbitAngle) {
+  let { longitude, elevation } = world.dwarf ? { longitude: 0.7, elevation: 0.25 } : PORTRAITS[world.key];
+  const sun = () => -Math.PI / 2 - orbitAngle();
+  if (world.rings) {
+    // Choose a lit face once on approach, so crossing the line of nodes
+    // during the shot cannot flip the camera to the other side.
+    const side = Math.cos(orbitAngle()) >= 0 ? 1 : -1;
+    longitude *= Math.cos(sun()) >= 0 ? -side : side;
+    elevation *= side;
+  }
+  return { get azimuth() { return sun() + longitude; }, elevation };
 }
 
-export function portraitDistance(key, radius, fov, width, height, roomBelow, maxWidth = width) {
-  const rings = key === 'saturn';
-  const extent = radius * (rings ? 2.4 : 1);
+export function portraitDistance(world, radius, fov, width, height, roomBelow, maxWidth = width) {
+  const { key, rings } = world;
+  const { body, system, largestMoon } = worldExtent(world);
   const diameter = Math.min(
     height * (key === 'sun' ? 0.59 : PORTRAITS[key].height),
     maxWidth,
     width * (rings ? 0.84 : 0.67),
     Math.max(45, roomBelow - 16) * (rings ? 2.5 : 2)
   );
-  const halfAngle = Math.atan(diameter / height * Math.tan(fov * Math.PI / 360));
-  return extent / Math.sin(halfAngle);
+  // Even on the near side, a moon should occupy less than a fifth of the
+  // screen height. Keep the outermost orbit out of the near foreground too.
+  const clearance = fitSphereDistance(largestMoon, fov, 0.19);
+  return radius * Math.max(fitSphereDistance(body, fov, diameter / height), system + clearance, system / 0.6);
 }
 
 export function shortestTurn(angle) {
@@ -114,7 +118,7 @@ function ease(t) {
 export function startArrival(cam, view, world, reducedMotion) {
   const origin = cam.target.clone();
   const azimuth = cam.azimuth;
-  const turn = shortestTurn(view.azimuth - azimuth);
+  const start = view.azimuth - shortestTurn(view.azimuth - azimuth);
   const elevation = cam.elevation;
   const distance = cam.distance;
   const crossing = origin.distanceTo(world);
@@ -124,16 +128,16 @@ export function startArrival(cam, view, world, reducedMotion) {
   const overhead = Math.sign(elevation || 1) * 0.76;
   const lift = ease(crossing / 10);
   let elapsed = 0;
-  return (dt, destination, endDistance, orbitTravel) => {
+  return (dt, destination, endDistance) => {
     elapsed += dt;
-    const t = reducedMotion ? 1 : Math.min(1, elapsed / 1.9);
+    const t = reducedMotion.matches ? 1 : Math.min(1, elapsed / 1.9);
     // Acquire the moving planet before the final push in. Logarithmic
     // distance makes the apparent diameter change smoothly across scales.
     const focus = ease(t / 0.72);
     const arc = Math.sin(Math.PI * t) ** 2;
     const approach = ease((t - 0.12) / 0.88);
     cam.target.lerpVectors(origin, destination, focus);
-    cam.azimuth = cam.azimuthTarget = azimuth + turn * ease(t) - orbitTravel * focus;
+    cam.azimuth = cam.azimuthTarget = start + (view.azimuth - start) * ease(t);
     const pitch = elevation + (view.elevation - elevation) * ease(t);
     const clearance = lift * ease(t / 0.25) * (1 - ease((t - 0.55) / 0.45));
     cam.elevation = cam.elevationTarget = pitch + (overhead - pitch) * clearance;

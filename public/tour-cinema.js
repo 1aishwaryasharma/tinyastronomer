@@ -1,12 +1,13 @@
+import { fitSphereDistance, worldExtent } from './tour-camera.js?v=20261211-3';
+
 // The portrait uses a unit globe regardless of the tour's distance scale.
 // Allow more vertical space for Saturn's oblique rings than for a globe.
 export function cinemaDistance(world, fov, aspect, height = Infinity) {
   const rings = world.rings;
-  const extent = rings ? 2.4 : world.axesKm ? world.axesKm[0] / world.radiusKm : 1;
   // Reserve 80 px below the globe for the controls on landscape phones.
   const globe = Math.max(0.48, Math.min(0.68, 1 - 160 / height));
   const diameter = Math.min(aspect * (rings ? 0.94 : 0.82), rings ? globe * 1.56 : globe);
-  return extent / Math.sin(Math.atan(diameter * Math.tan(fov * Math.PI / 360)));
+  return fitSphereDistance(worldExtent(world).body, fov, diameter);
 }
 
 export function createCinemaShot(cam, camera, world, pose) {
@@ -70,14 +71,13 @@ function ambientSound() {
   };
 }
 
-export function createCinema({ cam, camera, canvas, showWorld, announce }) {
+export function createCinema({ cam, camera, canvas, showWorld, announce, reducedMotion }) {
   const byId = id => document.getElementById(id);
   const launch = byId('btn-cinema');
   const panel = byId('cinema');
   const play = byId('cinema-play');
   const sound = byId('cinema-sound');
   const full = byId('cinema-full');
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const classes = document.body.classList;
   let worlds, current, shot, savedCamera, events, idleTimer, music, playing;
   let nextIndex, fade;
@@ -171,7 +171,7 @@ export function createCinema({ cam, camera, canvas, showWorld, announce }) {
   function enter(collection, selected) {
     worlds = collection;
     nextIndex = worlds.indexOf(selected);
-    savedCamera = { ...cam, target: cam.target.clone() };
+    savedCamera = cam.pose();
     classes.add('is-cinematic');
     launch.setAttribute('aria-pressed', 'true');
     panel.hidden = false;
@@ -203,8 +203,7 @@ export function createCinema({ cam, camera, canvas, showWorld, announce }) {
     if (document.fullscreenElement === document.body) document.exitFullscreen();
     setSound(false);
     current = null;
-    showWorld(null);
-    Object.assign(cam, savedCamera);
+    cam.setPose(savedCamera);
     classes.remove('is-cinematic', 'cinema-idle');
     panel.hidden = true;
     launch.setAttribute('aria-pressed', 'false');
@@ -230,6 +229,7 @@ export function createCinema({ cam, camera, canvas, showWorld, announce }) {
 
   return {
     get active() { return !!current; },
+    get world() { return current; },
     enter, exit,
     recenter() { frame(current); },
     update(dt) { shot(playing ? dt : 0); }

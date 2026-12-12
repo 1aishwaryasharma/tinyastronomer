@@ -8,12 +8,12 @@
    each chapter turns progress into a mission date and a camera pose. Every
    position Voyager 2, its twin or a moon takes comes from trajectory.json
    (JPL Horizons). */
-import { SPACE } from '/common.bundle.js?v=20261211-2';
+import { SPACE } from '/common.bundle.js?v=20261211-3';
 import { AU_KM, PLANETS, clockTime, formatDate, formatLightTime, lerp, smooth } from '/mission-orbits.js?v=20261121-2';
-import { createMissionKit } from '/mission-scene.js?v=20261211-2';
+import { createMissionKit } from '/mission-scene.js?v=20261211-3';
 import { mountMissionSound } from '/mission-audio.js?v=20261201-2';
 import { createChart, createPartPicker } from '/mission-story.js?v=20261201-2';
-import { buildHeliosphere } from '/mission-heliosphere.js?v=20261211-2';
+import { buildHeliosphere } from '/mission-heliosphere.js?v=20261211-3';
 import { GIANTS, GIANT_NAMES, PARTS, RECORDINGS, createFlight } from '/missions/voyager-2-mission.js?v=20261201-2';
 
 const ASSETS = '/assets/missions/voyager-2/';

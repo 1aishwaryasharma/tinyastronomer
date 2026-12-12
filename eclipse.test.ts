@@ -55,3 +55,16 @@ test('replays can switch shadows off again without losing the lunar terrain shad
     expect(shader.uniforms.eclipseEnabled.value).toBe(enabled);
   }
 });
+
+test('shadow program keys include the underlying surface, blocker radius and lunar shading', () => {
+  function key(base: string, radius: number, lunar: boolean) {
+    const material = { onBeforeCompile() {}, customProgramCacheKey: () => base };
+    applyShadow(material, {}, {}, radius, {}, lunar);
+    return material.customProgramCacheKey();
+  }
+  const earth = key('earth', 0.2727, false);
+  expect(key('earth', 0.2727, false)).toBe(earth);
+  expect(key('cloud', 0.2727, false)).not.toBe(earth);
+  expect(key('earth', 1, false)).not.toBe(earth);
+  expect(key('earth', 0.2727, true)).not.toBe(earth);
+});

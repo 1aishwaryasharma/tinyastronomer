@@ -119,9 +119,7 @@ function polarLights(ctx, time) {
   ctx.restore();
 }
 
-let moonPose;
-export async function animateHome(viewport, signal) {
-  moonPose = null;
+export async function animateHome(viewport, signal, reportPose) {
   const [lunar, clouds] = await Promise.all([
     pixels('assets/moon/color-1k.webp', 512),
     pixels('assets/earth/clouds-512.webp', 512)
@@ -150,7 +148,8 @@ export async function animateHome(viewport, signal) {
     time += dt;
     ctx.setTransform(radius, 0, 0, radius, layer.width/2, layer.height/2);
     ctx.clearRect(-2, -2, 4, 4);
-    moonPose = moonPass(time, wide);
+    const moonPose = moonPass(time, wide);
+    reportPose(moonPose);
     const { x, y, z, radius: r } = moonPose;
     function drawMoon() { ctx.drawImage(moon, x-r, -y-r, 2*r, 2*r); }
     if (z < 0) {
@@ -182,9 +181,13 @@ export function openingView(progress, initialScale) {
   return { t, distance, zoom, azimuth: HOME_VIEW.azimuth + (-0.3 - HOME_VIEW.azimuth) * t };
 }
 
-export function openObservatory(cam, camera, moon, sim, insets) {
+export function openObservatory(cam, camera, moon, sim, insets, moonPose, reducedMotion) {
   const preview = document.querySelector('#loader .observatory-viewport');
   if (!preview) return null;
+  if (reducedMotion.matches) {
+    preview.remove();
+    return null;
+  }
   const box = preview.getBoundingClientRect();
   const loader = preview.parentNode;
   const events = new AbortController();
@@ -208,7 +211,7 @@ export function openObservatory(cam, camera, moon, sim, insets) {
   for (const type of ['resize', 'pointerdown', 'keydown', 'wheel']) {
     window.addEventListener(type, finish, { signal: events.signal, passive: true });
   }
-  window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', finish, { signal: events.signal });
+  reducedMotion.addEventListener('change', finish, { signal: events.signal });
 
   return {
     get active() { return !events.signal.aborted; },

@@ -73,44 +73,49 @@ const sunlight = `
 export function createEarthSurface(textures, sunDir, cloudDrift) {
   const material = new THREE.MeshPhongMaterial({
     map: textures.day,
-    normalMap: textures.normal,
+    normalMap: textures.normal ?? null,
     normalScale: new THREE.Vector2(0.22, 0.22),
-    specularMap: textures.specular,
+    specularMap: textures.specular ?? null,
     specular: new THREE.Color(0x17191c),
     shininess: 180
   });
+  material.customProgramCacheKey = () => 'earth-surface:' + Boolean(textures.lights) + ':' + Boolean(cloudDrift);
   material.onBeforeCompile = shader => {
+    if (!textures.lights) return;
     shader.uniforms.sunDir = sunDir;
-    shader.uniforms.cloudDrift = cloudDrift;
-    shader.uniforms.cloudMap = { value: textures.clouds };
     shader.uniforms.nightMap = { value: textures.lights };
 
-    // Trace toward the Sun to the drifting cloud shell. Offset longitude
-    // relative to the mesh UV so triangles at the date line stay continuous.
-    shader.vertexShader = `
-      uniform vec3 sunDir;
-      uniform float cloudDrift;
-      varying vec2 vCloudUv;
-    ` + shader.vertexShader.replace('#include <uv_vertex>', `
-      #include <uv_vertex>
-      vec3 up = normalize(position);
-      vec3 toSun = inverseTransformDirection(sunDir, modelMatrix);
-      float mu = max(dot(up, toSun), 0.0);
-      float travel = sqrt(mu * mu + ${(1 + CLOUD_HEIGHT) ** 2 - 1}) - mu;
-      vec3 cloud = normalize(up + toSun * travel);
-      float turn = length(up.xz) < 0.001 ? 0.0 : atan(up.z * cloud.x - up.x * cloud.z, dot(up.xz, cloud.xz));
-      vCloudUv = vec2(uv.x + (turn - cloudDrift) / (2.0 * PI), 0.5 + asin(clamp(cloud.y, -1.0, 1.0)) / PI);
-    `);
+    if (cloudDrift) {
+      shader.uniforms.cloudDrift = cloudDrift;
+      shader.uniforms.cloudMap = { value: textures.clouds };
+      // Trace toward the Sun to the drifting cloud shell. Offset longitude
+      // relative to the mesh UV so triangles at the date line stay continuous.
+      shader.vertexShader = `
+        uniform vec3 sunDir;
+        uniform float cloudDrift;
+        varying vec2 vCloudUv;
+      ` + shader.vertexShader.replace('#include <uv_vertex>', `
+        #include <uv_vertex>
+        vec3 up = normalize(position);
+        vec3 toSun = inverseTransformDirection(sunDir, modelMatrix);
+        float mu = max(dot(up, toSun), 0.0);
+        float travel = sqrt(mu * mu + ${(1 + CLOUD_HEIGHT) ** 2 - 1}) - mu;
+        vec3 cloud = normalize(up + toSun * travel);
+        float turn = length(up.xz) < 0.001 ? 0.0 : atan(up.z * cloud.x - up.x * cloud.z, dot(up.xz, cloud.xz));
+        vCloudUv = vec2(uv.x + (turn - cloudDrift) / (2.0 * PI), 0.5 + asin(clamp(cloud.y, -1.0, 1.0)) / PI);
+      `);
+    }
     shader.fragmentShader = `
       uniform vec3 sunDir;
-      uniform sampler2D cloudMap;
       uniform sampler2D nightMap;
-      varying vec2 vCloudUv;
+      ${cloudDrift ? 'uniform sampler2D cloudMap; varying vec2 vCloudUv;' : ''}
     ` + shader.fragmentShader.replace('#include <lights_fragment_end>', `
       ${sunlight}
-      float shade = 1.0 - 0.62 * texture2D(cloudMap, vCloudUv).a;
-      reflectedLight.directDiffuse *= shade;
-      reflectedLight.directSpecular *= shade * shade;
+      ${cloudDrift ? `
+        float shade = 1.0 - 0.62 * texture2D(cloudMap, vCloudUv).a;
+        reflectedLight.directDiffuse *= shade;
+        reflectedLight.directSpecular *= shade * shade;
+      ` : ''}
       float night = 1.0 - smoothstep(-0.12, 0.12, sunHeight);
       totalEmissiveRadiance += texture2D(nightMap, vMapUv).rgb * night * 1.6;
     `);

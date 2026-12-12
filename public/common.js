@@ -14,10 +14,10 @@ import {
   initMobileHints,
   initMobileInfoPanels,
   initSceneAccessibility,
-  prefersReducedMotion,
+  reducedMotion,
   revealRailButton,
   setText
-} from './chrome.js?v=20261201-2';
+} from './chrome.js?v=20261211-3';
 import * as THREE from 'three';
 import { buildCorona } from './solar-plasma.js';
 import { buildStarfield } from './starfield.js';
@@ -371,6 +371,7 @@ float fbm(vec3 p) {
       azimuth: opts.azimuth != null ? opts.azimuth : 0.3,
       elevation: opts.elevation != null ? opts.elevation : 0.2,
       distance: opts.distance != null ? opts.distance : 11,
+      onInput: opts.onInput,
       interacting: false
     };
     cam.azimuthTarget = cam.azimuth;
@@ -409,6 +410,7 @@ float fbm(vec3 p) {
     window.addEventListener('mousemove', (e) => {
       if (!dragging) return;
       const dx = e.clientX - lastX, dy = e.clientY - lastY;
+      if (dx || dy) cam.onInput?.();
       dragDist += Math.abs(dx) + Math.abs(dy);
       cam.azimuthTarget   -= dx * 0.005;
       cam.elevationTarget += dy * 0.005;
@@ -425,6 +427,7 @@ float fbm(vec3 p) {
       cam.interacting = false;
     });
     dom.addEventListener('wheel', (e) => {
+      cam.onInput?.();
       cam.distanceTarget += e.deltaY * zoomSpeed * (1 + cam.distance * zoomScale);
       cam.distanceTarget = clamp(cam.distanceTarget, minD, maxDFn());
       e.preventDefault();
@@ -447,6 +450,7 @@ float fbm(vec3 p) {
     dom.addEventListener('touchmove', (e) => {
       if (e.touches.length === 1 && touchPrev) {
         const dx = e.touches[0].clientX - touchPrev.x, dy = e.touches[0].clientY - touchPrev.y;
+        if (dx || dy) cam.onInput?.();
         touchMoved += Math.abs(dx) + Math.abs(dy);
         cam.azimuthTarget   -= dx * 0.005;
         cam.elevationTarget += dy * 0.005;
@@ -456,6 +460,7 @@ float fbm(vec3 p) {
       } else if (e.touches.length === 2 && pinchPrev) {
         const dx = e.touches[0].clientX - e.touches[1].clientX, dy = e.touches[0].clientY - e.touches[1].clientY;
         const d = Math.hypot(dx, dy);
+        cam.onInput?.();
         cam.distanceTarget *= pinchPrev / d;
         cam.distanceTarget = clamp(cam.distanceTarget, minD, maxDFn());
         pinchPrev = d;
@@ -478,6 +483,21 @@ float fbm(vec3 p) {
       cam.interacting = false;
     });
 
+    cam.pose = () => ({
+      target: cam.target.clone(),
+      azimuth: cam.azimuth, azimuthTarget: cam.azimuthTarget,
+      elevation: cam.elevation, elevationTarget: cam.elevationTarget,
+      distance: cam.distance, distanceTarget: cam.distanceTarget
+    });
+    cam.setPose = pose => {
+      cam.target.copy(pose.target);
+      cam.azimuth = pose.azimuth;
+      cam.azimuthTarget = pose.azimuthTarget;
+      cam.elevation = pose.elevation;
+      cam.elevationTarget = pose.elevationTarget;
+      cam.distance = pose.distance;
+      cam.distanceTarget = pose.distanceTarget;
+    };
     cam.maxDistance = maxDFn;
     cam.update = function () {
       cam.azimuth   += (cam.azimuthTarget   - cam.azimuth)   * damp;
@@ -648,7 +668,7 @@ float fbm(vec3 p) {
         case '-': case '_': cam.distanceTarget = clamp(cam.distanceTarget * 1.12, minD, maxDFn()); break;
         default: handled = false;
       }
-      if (handled) e.preventDefault();
+      if (handled) { cam.onInput?.(); e.preventDefault(); }
     });
   }
 
@@ -1009,6 +1029,9 @@ float fbm(vec3 p) {
       playIcon.innerHTML = sim.playing ? PAUSE_ICON : PLAY_ICON;
       playBtn.setAttribute('aria-label', sim.playing ? 'Pause simulation' : 'Play simulation');
     }
+    reducedMotion.addEventListener('change', () => {
+      if (reducedMotion.matches) { sim.playing = false; update(); }
+    });
     playBtn.addEventListener('click', () => { sim.playing = !sim.playing; update(); });
     update();
     return update;
@@ -1077,7 +1100,10 @@ float fbm(vec3 p) {
       btn.className = 'view-pad-btn ' + className;
       btn.setAttribute('aria-label', label);
       btn.innerHTML = '<svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + PAD_ICONS[iconKey] + '</svg>';
-      btn.addEventListener('click', action);
+      btn.addEventListener('click', () => {
+        if (action !== opts.onRecenter) cam.onInput?.();
+        action();
+      });
       pad.appendChild(btn);
       return btn;
     }
@@ -1130,7 +1156,7 @@ float fbm(vec3 p) {
     initMobileHints,
     initMobileInfoPanels,
     initSceneAccessibility,
-    prefersReducedMotion,
+    get prefersReducedMotion() { return reducedMotion.matches; },
     projectToScreen,
     revealRailButton,
     seededRandom,

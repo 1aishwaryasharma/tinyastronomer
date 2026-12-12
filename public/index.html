@@ -359,22 +359,22 @@
 </div>
 
 
-<script type="module" src="home-launch.js?v=20261211-1"></script>
+<script type="module" src="home-launch.js?v=20261211-3"></script>
 <script type="module">
 let sceneStarted = false;
-async function startLightStudy() {
+async function startLightStudy(event) {
   if (sceneStarted) return;
   sceneStarted = true;
   try {
-const [THREE, { SPACE }, { bindSaveViewControl }, { SPACE_DATA }, earthVisuals, { createEclipseStudy }, { createViewFraming, sceneInsets }, { openObservatory }] = await Promise.all([
+const [THREE, { SPACE }, { bindSaveViewControl }, { SPACE_DATA }, earthVisuals, { createEclipseStudy }, { createViewFraming, sceneInsets, reducedMotion }, { openObservatory }] = await Promise.all([
   import('three'),
-  import('./common.bundle.js?v=20261211-2'),
+  import('./common.bundle.js?v=20261211-3'),
   import('./capture.js?v=20261201-2'),
   import('./data.js'),
-  import('./earth-visuals.js?v=20261211-2'),
-  import('./eclipse-study.js?v=20261211-2'),
-  import('./chrome.js?v=20261201-2'),
-  import('./home-sky.js?v=20261211-1')
+  import('./earth-visuals.js?v=20261211-3'),
+  import('./eclipse-study.js?v=20261211-3'),
+  import('./chrome.js?v=20261211-3'),
+  import('./home-sky.js?v=20261211-3')
 ]);
 const { createEarthGeometry, createEarthSurface, createEarthClouds, createEarthAtmosphere, EARTH_SHAPE, loadEarthTextureSet,
   prefersCompactTextures, MOON_TEXTURE_PATHS, COMPACT_MOON_TEXTURE_PATHS } = earthVisuals;
@@ -1100,7 +1100,7 @@ function updateTides(dt) {
 // ─────────────────────────────────────────────────────────
 const eclipse = createEclipseStudy({
   scene, camera, cam, sim, sunDir: earthSunDir, stars: starLayer.points, earth, clouds, earthGroup, moon,
-  moonRadius: MOON_RADIUS, canvas: renderer.domElement, setPlaying, sceneInsets, reducedMotion: SPACE.prefersReducedMotion
+  moonRadius: MOON_RADIUS, canvas: renderer.domElement, setPlaying, sceneInsets, reducedMotion
 });
 const presetData = {
   free: {
@@ -1219,12 +1219,11 @@ function solveEccentricAnomaly(meanAnomaly) {
   return eccentricAnomaly;
 }
 
-const _sunDirWorld = earthSunDir.value;
 
 // ─────────────────────────────────────────────────────────
 // 12. ANIMATION LOOP
 // ─────────────────────────────────────────────────────────
-const arrival = openObservatory(cam, camera, moon, sim, sceneInsets);
+const arrival = openObservatory(cam, camera, moon, sim, sceneInsets, event?.detail?.moonPose, reducedMotion);
 const _orbitNodeAxis = new THREE.Vector3();
 const _orbitTiltQuat = new THREE.Quaternion();
 const _orbitNormal = new THREE.Vector3();
@@ -1315,8 +1314,8 @@ function animate(now, frameDt) {
   sunUniforms.uOutputScale.value = setup.bloomPass && setup.bloomPass.enabled ? Math.PI : 1;
   sunUniforms.uTime.value = t;
 
-  _sunDirWorld.copy(sunGroup.position).normalize();
-  AURORA.uniforms.uSunDir.value.copy(_sunDirWorld);
+  earthSunDir.value.copy(sunGroup.position).normalize();
+  AURORA.uniforms.uSunDir.value.copy(earthSunDir.value);
 
   // Labels
   const labels = sim.showLabels && !eclipse.fixed;

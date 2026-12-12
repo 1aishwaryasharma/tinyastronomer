@@ -46,6 +46,8 @@ export function eclipseStage(solar, offset, distance, radius, observer) {
 // with distance, while the penumbra grows by the same amount.
 export function applyShadow(material, sunDir, blocker, radius, enabled, lunar = false) {
   const prepare = material.onBeforeCompile;
+  const baseKey = material.customProgramCacheKey?.() ?? prepare.toString();
+  material.customProgramCacheKey = () => `${baseKey}:eclipse:${radius.toFixed(5)}:${lunar}`;
   material.onBeforeCompile = function (shader, renderer) {
     prepare.call(this, shader, renderer);
     shader.uniforms.eclipseSun = sunDir;
