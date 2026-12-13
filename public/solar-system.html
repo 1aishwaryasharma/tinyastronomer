@@ -1240,7 +1240,13 @@ function applyBodyHash() {
 }
 window.addEventListener('hashchange', applyBodyHash);
 applyBodyHash();
-if (quizRequested) startQuiz();
+if (quizRequested) {
+  // The invitation starts one round. Later planet links should open the facts.
+  const url = new URL(window.location.href);
+  url.searchParams.delete('quiz');
+  window.history.replaceState(window.history.state, '', url);
+  startQuiz();
+}
 
 SPACE.buildNav('tour');
 // Match the composer's render target so the first frame reuses these programs.

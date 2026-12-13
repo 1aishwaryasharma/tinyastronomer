@@ -76,6 +76,10 @@ browserTest('quizzes work on a phone, keep progress across visits and tolerate b
     await page.waitFor('document.querySelector("#planets")?.offsetWidth');
     expect(await page.evaluate('document.documentElement.scrollWidth <= innerWidth')).toBe(true);
     expect(await page.evaluate('document.querySelectorAll(".scene-journey-meter span").length')).toBe(6);
+    expect(await page.evaluate('[...document.querySelectorAll("#scene-menu a:has(.step)")].map(a => a.id)')).toEqual([
+      'scene-link-light', 'scene-link-seasons', 'scene-link-tour', 'scene-link-scale', 'scene-link-missions', 'scene-link-sky',
+    ]);
+    expect(await page.evaluate('document.querySelector("#scene-link-quizzes").getAttribute("aria-current")')).toBe('page');
     await page.evaluate('document.querySelector("#planets").click()');
     await playRound(page);
     await page.reload();
@@ -171,7 +175,7 @@ browserTest('a Space Passport prints on one page, keeps a name only for the prev
   }
 }, 60_000);
 
-browserTest('all four model challenges accept the study controls and award stamps', async () => {
+async function checkModelChallenges(disableWebGL: boolean) {
   const chrome = await Chrome.launch(path!);
   const server = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: handleRequest });
   const origin = server.url.origin;
@@ -179,14 +183,21 @@ browserTest('all four model challenges accept the study controls and award stamp
     const page = await chrome.open(origin + '/quizzes', () => origin);
     const links = await page.evaluate<string[]>('[...document.querySelectorAll(".expeditions a")].map(a => a.href)');
     expect(links).toHaveLength(4);
+    if (disableWebGL) {
+      await page.send('Page.addScriptToEvaluateOnNewDocument', { source: `
+        const getContext = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function(kind, ...args) {
+          return kind.startsWith('webgl') ? null : getContext.call(this, kind, ...args);
+        };
+      ` });
+    }
     for (const link of links) {
       await page.goto(link);
       await page.waitFor('document.querySelector(".rail-btn") && document.querySelector(".scene-challenge, .stage.show")');
-      const planets = await page.evaluate('Boolean(document.querySelector(".stage.show"))');
-      const text = planets ? '#stage-text' : '.scene-challenge p';
-      const next = planets ? '#stage-next' : '.scene-challenge button';
-      const read = () => page.evaluate<string>('document.querySelector("' + text + '").textContent');
-      for (let i = 0; i < (planets ? 8 : 5); i++) {
+      if (disableWebGL) await page.waitFor('document.documentElement.classList.contains("no-webgl")');
+      const length = new URL(link).pathname === '/solar-system' ? 8 : 5;
+      const read = () => page.evaluate<string>('document.querySelector(".stage.show #stage-text, .scene-challenge p").textContent');
+      for (let i = 0; i < length; i++) {
         const clue = await read();
         const item = questions.find(q => clue.includes(q.prompt));
         expect(item, clue).toBeDefined();
@@ -200,9 +211,16 @@ browserTest('all four model challenges accept the study controls and award stamp
         }
         await page.evaluate('document.querySelector(' + JSON.stringify(selector) + ').click()');
         expect(await read()).toContain(item!.why);
-        await page.evaluate('document.querySelector("' + next + '").click()');
+        await page.evaluate('document.querySelector(".stage.show #stage-next, .scene-challenge button").click()');
       }
       expect(await read()).toContain('stamp');
+      if (await page.evaluate('Boolean(document.querySelector(".stage.show"))')) {
+        await page.evaluate('document.querySelector("#stage-stop").click();document.querySelector("[data-key=mars]").click()');
+        expect(await page.evaluate('location.search')).toBe('?planet=mars');
+        await page.reload();
+        await page.waitFor('document.querySelector("#info-title").textContent === "Mars"');
+        expect(await page.evaluate('document.querySelector(".stage.show")')).toBeNull();
+      }
     }
     await page.goto(origin + '/quizzes');
     expect(await page.evaluate('document.querySelector("#count").textContent')).toBe('4 / 6');
@@ -211,4 +229,7 @@ browserTest('all four model challenges accept the study controls and award stamp
     server.stop(true);
     await chrome.close();
   }
-}, 60_000);
+}
+
+browserTest('all four model challenges accept the study controls and award stamps', () => checkModelChallenges(false), 60_000);
+browserTest('all four challenges work without WebGL', () => checkModelChallenges(true), 60_000);
