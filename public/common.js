@@ -657,7 +657,7 @@ float fbm(vec3 p) {
       ? opts.maxDistance : (() => (opts.maxDistance != null ? opts.maxDistance : 100));
     const EL = Math.PI / 2 - 0.05;
     window.addEventListener('keydown', (e) => {
-      if (ignoresSceneKeys(e)) return;
+      if (ignoresSceneKeys(e) || opts.enabled?.() === false) return;
       let handled = true;
       switch (e.key) {
         case 'ArrowLeft':  cam.azimuthTarget += rotStep; break;

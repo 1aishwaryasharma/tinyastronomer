@@ -956,7 +956,6 @@ const cam = SPACE.createOrbitControls(camera, renderer.domElement, {
   maxDistance: 100,
   minDistance: 3
 });
-SPACE.bindCameraKeys(cam, { maxDistance: 100, minDistance: 3 });
 // The Earth-Moon system sits in the open sky between the panel and the
 // presets. The home deck frames its own Earth, and a wallpaper capture clears
 // the offset (capture.js), so both stay centred.
@@ -1102,6 +1101,7 @@ const eclipse = createEclipseStudy({
   scene, camera, cam, sim, sunDir: earthSunDir, stars: starLayer.points, earth, clouds, earthGroup, moon,
   moonRadius: MOON_RADIUS, canvas: renderer.domElement, setPlaying, sceneInsets, reducedMotion
 });
+SPACE.bindCameraKeys(cam, { maxDistance: 100, minDistance: 3, enabled: () => !eclipse.fixed });
 const presetData = {
   free: {
     ...presetCopy.free,

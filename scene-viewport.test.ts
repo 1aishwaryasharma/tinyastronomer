@@ -3,14 +3,12 @@ import { readFileSync } from 'node:fs';
 import * as REAL_THREE from './public/vendor/three/three.module.min.js';
 
 function loadSpace() {
-  const listeners: Record<string, (() => void)[]> = {};
-  const window = {
+  const window = Object.assign(new EventTarget(), {
     innerWidth: 400,
     innerHeight: 800,
     devicePixelRatio: 1,
     location: { search: '' },
-    addEventListener(type: string, fn: () => void) { (listeners[type] ||= []).push(fn); },
-  };
+  });
   const element = () => ({
     style: {} as Record<string, unknown>,
     setAttribute() {},
@@ -42,7 +40,7 @@ function loadSpace() {
       ? (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
       : () => {}),
   );
-  return { SPACE, THREE, window, reducedMotion, resize() { listeners.resize?.forEach((fn) => fn()); } };
+  return { SPACE, THREE, window, reducedMotion, resize() { window.dispatchEvent(new Event('resize')); } };
 }
 
 test('labels stay on their objects when a small height change keeps the canvas size', () => {
@@ -92,6 +90,22 @@ test('orbit controls preserve the target object and only restore pose fields', (
   expect(inputs).toBe(0);
   canvas.dispatchEvent(Object.assign(new Event('wheel'), { deltaY: 80 }));
   expect(inputs).toBe(1);
+});
+
+test('fixed observer views leave orbit shortcuts and camera targets untouched', () => {
+  const { SPACE, window } = loadSpace();
+  const cam = { azimuthTarget: 0, distanceTarget: 10 };
+  let fixed = true;
+  SPACE.bindCameraKeys(cam, { enabled: () => !fixed });
+  const keydown = (key: string) => window.dispatchEvent(Object.assign(new Event('keydown', { cancelable: true }), { key }));
+  expect(keydown('+')).toBe(true);
+  expect(keydown('ArrowRight')).toBe(true);
+  expect(cam).toEqual({ azimuthTarget: 0, distanceTarget: 10 });
+  fixed = false;
+  expect(keydown('+')).toBe(false);
+  expect(keydown('ArrowRight')).toBe(false);
+  expect(cam.distanceTarget).toBeLessThan(10);
+  expect(cam.azimuthTarget).toBeLessThan(0);
 });
 
 test('a live motion preference change pauses playback and leaves manual play available', () => {

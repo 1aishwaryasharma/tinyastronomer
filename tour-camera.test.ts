@@ -94,7 +94,8 @@ function tourScene() {
   const belts = [node(), node()];
   const sim = { showLabels: true, showBelts: true, showOrbits: true, timeDays: 0, trueScale: false, selected: '' };
   const cam = {
-    target: new Vector3(), azimuth: 0.5, elevation: 0.5, distance: 42, distanceTarget: 42, maxDistance: () => 70
+    target: new Vector3(), azimuth: 0.5, azimuthTarget: 0.5, elevation: 0.5, elevationTarget: 0.5,
+    distance: 42, distanceTarget: 42, maxDistance: () => 70
   };
   const controller = createTourController({
     cam, sim, comet, camera: { fov: 45, aspect: 2000 / 880 },
@@ -183,6 +184,29 @@ test('portrait picks skip hidden targets and Cinema exit and zoom restore the ri
   expect(belts.some(b => b.visible) || comet.orbitLine.visible || worlds.some(w => w.ring.visible)).toBe(false);
 });
 
+test('slow drags accumulate after arrival and recenter restores sunlit tracking', () => {
+  const { worlds, controller, sim, cam } = tourScene();
+  const earth = worlds.find(w => w.key === 'earth');
+  sim.selected = earth.key;
+  controller.select(earth);
+  controller.update(2);
+  const start = cam.azimuthTarget;
+  for (let frame = 1; frame <= 12; frame++) {
+    controller.manualInput();
+    cam.azimuthTarget -= 0.015;
+    controller.update(1 / 60);
+    expect(cam.azimuthTarget).toBeCloseTo(start - 0.015 * frame, 8);
+    if (frame === 1) expect(controller.hasWandered()).toBe(false);
+  }
+  expect(controller.hasWandered()).toBe(true);
+  controller.select(earth, true);
+  controller.update(2);
+  sim.timeDays += 1;
+  controller.update(1 / 60);
+  expect(cam.azimuthTarget).toBeCloseTo(controller.viewFor(earth).azimuth, 8);
+  expect(controller.hasWandered()).toBe(false);
+});
+
 test('arrival survives programmatic targets, yields to manual zoom, and stays off in Distance View', () => {
   const { worlds, controller, sim, cam } = tourScene();
   const earth = worlds.find(w => w.key === 'earth');
@@ -192,7 +216,7 @@ test('arrival survives programmatic targets, yields to manual zoom, and stays of
   cam.distanceTarget = 12;
   controller.update(0.5);
   expect(controller.arriving).toBe(true);
-  controller.cancelArrival();
+  controller.manualInput();
   cam.distanceTarget = 8;
   controller.update(2);
   expect(controller.arriving).toBe(false);

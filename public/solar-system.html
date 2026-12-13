@@ -329,7 +329,7 @@ const [THREE, { SPACE }, { SPACE_DATA }, { createEarthGeometry },
   import('./tour-cinema.js?v=20261211-3'),
   import('./tour-visibility.js?v=20261211-3'),
   import('./tour-scale.js?v=20261211-3'),
-  import('./tour-controller.js?v=20261211-3'),
+  import('./tour-controller.js?v=20261212-2'),
   import('./tour-camera.js?v=20261211-3'),
 ]);
 const clamp = SPACE.clamp;
@@ -712,7 +712,7 @@ const cam = SPACE.createOrbitControls(camera, renderer.domElement, {
   minDistance: 1.5, maxDistance: maxDistance,
   zoomDistanceScale: 0.05, damping: 0.10, distanceDamping: 0.08,
   onPick: handlePick,
-  onInput() { if (!cinema.active) controller.cancelArrival(); }
+  onInput() { if (!cinema.active) controller.manualInput(); }
 });
 SPACE.bindCameraKeys(cam, { maxDistance: maxDistance, minDistance: 1.5 });
 // Buttons for turning and zooming, so dragging is never the only way to move

@@ -16,6 +16,7 @@ export function createTourController({
   const previous = cam.target.clone();
   let stageTop = Infinity;
   let selected, portrait, view, arrival, automaticDistance;
+  let followAzimuth = false;
   let focusChanged = true;
   let homeDistance = 42;
 
@@ -79,6 +80,7 @@ export function createTourController({
     focusChanged = true;
     portrait = world && !world.dwarf && !sim.trueScale ? world : null;
     view = portrait ? viewFor(portrait) : null;
+    followAzimuth = !!portrait;
     automaticDistance = boundedDistance(selectionFrame().distance);
     homeDistance = automaticDistance ?? (sim.selected === 'comet' ? 7 : sim.trueScale ? 640 : 42);
     if (portrait) {
@@ -119,7 +121,7 @@ export function createTourController({
         automaticDistance = updatedAutomaticDistance(cam.distanceTarget, automaticDistance, desired);
         if (automaticDistance != null) cam.distanceTarget = automaticDistance;
       }
-      if (view && !hasWandered()) cam.azimuth = cam.azimuthTarget = view.azimuth;
+      if (followAzimuth) cam.azimuth = cam.azimuthTarget = view.azimuth;
       const blend = reducedMotion.matches ? 1 : 1 - Math.exp(-dt * 12);
       for (const axis of ['x', 'y', 'z']) {
         cam.target[axis] = advanceTrackedCoordinate(cam.target[axis], target[axis], previous[axis], blend, focusChanged);
@@ -132,7 +134,8 @@ export function createTourController({
   return {
     select, update, hasWandered, orbitAngle, viewFor,
     setStageTop(top) { stageTop = top; },
-    cancelArrival() {
+    manualInput() {
+      followAzimuth = false;
       if (!arrival) return;
       arrival = null;
       automaticDistance = null;
