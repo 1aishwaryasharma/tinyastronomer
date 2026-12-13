@@ -4,7 +4,7 @@
    scene orchestration, not canvas paint routines.
    ───────────────────────────────────────────────────────── */
 import * as THREE from 'three';
-import { SPACE } from './common.bundle.js?v=20261211-3';
+import { SPACE } from './common.bundle.js?v=20261212-4';
 import { createEarthSurface, createEarthClouds, createEarthAtmosphere, loadEarthTextureSet, prefersCompactTextures } from './earth-visuals.js?v=20261212-1';
 
 export function createTourTextures(renderer) {

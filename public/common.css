@@ -727,7 +727,7 @@ html.no-webgl .hint { display: none !important; }
   background: none; border: 0; border-radius: 0; box-shadow: none;
 }
 .scene-nav.is-inline .scene-menu > a {
-  min-height: 34px; padding: 0 12px;
+  min-height: 34px; padding: 0 7px;
   border-radius: var(--radius-pill);
   font-size: 13px;
 }
@@ -1667,3 +1667,29 @@ html.is-projector-mode .scene-label {
   .guide a { color: #000; }
   .guide-teach { border-color: #999; background: none; break-inside: avoid; }
 }
+
+/* Opt-in challenges take the place of the facts so the study controls
+   remain the answers on both a wide display and a phone. */
+body:has(.scene-challenge) .info-panel { visibility: hidden; }
+body:has(.scene-challenge) :is(.desktop-info-toggle, .hint) { display: none; }
+.scene-challenge {
+  position: fixed; bottom: calc(var(--dock-top, 110px) + 12px); left: 24px;
+  z-index: 11; width: min(330px, 38vw);
+  padding: 16px 18px 6px; border: 1px solid var(--accent-line);
+  background: var(--panel-bright); color: var(--ink);
+  border-radius: var(--radius-card); font: 16px/1.5 var(--font-ui);
+}
+.scene-challenge div { display: flex; align-items: center; flex-wrap: wrap; gap: 0 12px; margin-top: 6px; }
+.scene-challenge button, .scene-challenge a {
+  font: 500 14px/1.25 var(--font-ui); padding: 12px 0; min-height: 44px; color: var(--accent-cool);
+}
+.scene-challenge button { cursor: pointer; border: none; background: none; color: var(--accent); }
+@media (max-width: 820px), (max-height: 520px) and (orientation: landscape) {
+  .scene-challenge {
+    bottom: calc(var(--dock-height, 112px) + 20px + env(safe-area-inset-bottom, 0px));
+    left: 10px; right: 64px; width: auto; padding: 10px 12px 2px; font-size: 14px;
+    max-height: max(96px, calc(100dvh - var(--scene-top, 112px) - var(--dock-height, 112px) - 32px));
+    overflow: auto;
+  }
+}
+html.is-projector-mode .scene-challenge { display: none; }

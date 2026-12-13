@@ -1,0 +1,128 @@
+#passport-sheet svg {
+  display: block;
+  width: 100%;
+  background: white;
+  color: #142e49;
+  font-family: var(--font-display);
+}
+#passport-sheet .engraving { font-family: var(--font-mono); }
+#passport-sheet .seal { font-family: var(--font-ui); font-weight: 700; }
+#passport-sheet .holder { unicode-bidi: plaintext; }
+
+@media screen {
+  html:has(#passport-preview[open]) { overflow: hidden; }
+  #passport-preview[open] {
+    display: grid;
+    grid-template:
+      "sheet close" 1fr
+      "sheet title" auto
+      "sheet options" auto
+      "sheet ." 1fr / minmax(0, 1fr) 268px;
+    align-items: center;
+    column-gap: clamp(24px, 4vw, 44px);
+    width: min(94vw, clamp(694px, 75dvh + 300px, 940px));
+    max-width: none;
+    max-height: 94dvh;
+    padding: 18px 36px 18px 18px;
+    margin: auto;
+    overflow: auto;
+    overscroll-behavior: contain;
+    color: var(--ink);
+    border-radius: var(--radius-card);
+    border: 1px solid var(--line-strong);
+    background: var(--panel-solid);
+    box-shadow: var(--shadow-panel);
+  }
+  #passport-preview::backdrop { background: #020714cf; backdrop-filter: blur(5px); }
+  #passport-sheet { grid-area: sheet; }
+  #passport-sheet svg { box-shadow: 0 6px 24px #0004; }
+  #close-preview {
+    grid-area: close;
+    place-self: start end;
+    margin: -6px -22px 6px 0;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 50%;
+    cursor: pointer;
+    background: transparent;
+    color: var(--ink-dim);
+  }
+  @media (hover: hover) {
+    #close-preview:hover { background: var(--hover-wash); color: var(--ink); }
+  }
+  #print-title { grid-area: title; font: 400 36px/1.1 var(--font-display); }
+  .print-options { grid-area: options; margin-top: 28px; }
+  .print-options label { font-size: 15px; font-weight: 500; }
+  .print-options label span { color: var(--ink-dim); font-weight: 400; }
+  #explorer-name {
+    display: block;
+    width: 100%;
+    margin: 10px 0;
+    border: 1px solid var(--control-border);
+    border-radius: var(--radius-control);
+    padding: 10px 12px;
+    color: var(--ink);
+    background: var(--bg-deep);
+    font: 18px/1.4 var(--font-ui);
+  }
+  #name-hint { color: var(--ink-dim); font-size: 14px; line-height: 1.5; }
+  #print-sheet { display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; }
+  @media (max-width: 700px) and (min-height: 521px), (max-width: 539px) {
+    #passport-preview[open] {
+      width: min(94vw, 460px);
+      padding: 10px 18px 18px;
+      grid-template:
+        "title close" auto
+        "sheet sheet" auto
+        "options options" auto / minmax(0, 1fr) auto;
+      gap: 12px;
+    }
+    #close-preview { margin: 0 -8px 0 0; }
+    #print-title { font-size: 28px; }
+    #passport-sheet { width: min(100%, max(178px, 70dvh - 218px)); justify-self: center; }
+    .print-options { margin-top: 4px; }
+    #explorer-name { margin: 6px 0; }
+    #name-hint { font-size: 13px; }
+  }
+  @media (min-width: 540px) and (max-height: 520px) {
+    #passport-preview[open] {
+      width: min(94vw, 70dvh + 284px);
+      padding: 12px 22px 12px 12px;
+      column-gap: 22px;
+      grid-template-columns: minmax(0, 1fr) 248px;
+    }
+    #print-title { font-size: 28px; }
+    #close-preview { margin: -6px -14px 0 0; }
+    .print-options, .print-options .actions { margin-top: 14px; }
+    #explorer-name { margin: 6px 0; }
+  }
+}
+
+/* Leave the teacher handout on the browser's normal page settings. The
+   passport has its own printable margin inside the illustration. */
+@page passport { size: portrait; margin: 0; }
+@media print {
+  body { background: white; color: black; min-height: 0; }
+  html:not(:has(.page-guide[open])) { page: passport; }
+  body:not(:has(.page-guide[open])) > :not(#passport-preview),
+  #passport-preview::backdrop, #passport-preview > :not(#passport-sheet) { display: none !important; }
+  #passport-preview {
+    display: block;
+    position: absolute;
+    inset: 0;
+    max-width: none;
+    max-height: none;
+    width: 100%;
+    height: 100vh;
+    margin: 0;
+    border: 0;
+    background: white;
+    color: black;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  #passport-sheet, #passport-sheet svg { height: 100%; }
+}

@@ -14,7 +14,7 @@
 }
 </script>
 <script type="module" src="scene-load-failure.js"></script>
-<script type="module" async src="chrome.js?v=20261211-3"></script>
+<script type="module" async src="chrome.js?v=20261212-4"></script>
 <link rel="modulepreload" href="vendor/three/three.module.min.js">
 <link rel="modulepreload" href="vendor/three/three.core.min.js">
 <meta name="theme-color" content="#050810">
@@ -35,7 +35,7 @@
 <meta name="twitter:image" content="https://tinyastronomer.com/assets/og-cover.png">
 <link rel="preload" href="assets/fonts/newsreader-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/fragment-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="common.css?v=20261201-2">
+<link rel="stylesheet" href="common.css?v=20261212-4">
 <style>
   .info-panel { --info-panel-top: 128px; width: 340px; }
   .info-title { font-size: 26px; line-height: 1.1; }
@@ -141,14 +141,17 @@
 
 <script type="module">
 import * as THREE from 'three';
-import { SPACE } from './common.bundle.js?v=20261211-3';
-import { createViewFraming } from './chrome.js?v=20261211-3';
+import { SPACE } from './common.bundle.js?v=20261212-4';
+import { createViewFraming } from './chrome.js?v=20261212-4';
 import { SPACE_DATA } from './data.js';
 import { createEarthGeometry, EARTH_SHAPE, loadEarthTextureSet } from './earth-visuals.js?v=20261212-1';
 const clamp = SPACE.clamp;
 const DEG = THREE.MathUtils.degToRad;
 const TILT = DEG(SPACE_DATA.BODIES.earth.tiltDeg);
 SPACE.buildNav('seasons');
+const challenge = new URLSearchParams(location.search).get('quiz') === '1'
+  ? (await import('./quiz-scene.js?v=20261212-1')).startChallenge('seasons')
+  : null;
 
 const MARKERS = [
   { deg: 0,   name: 'March equinox',    dot: '#8fd0a0' },
@@ -221,6 +224,7 @@ if (!setup) {
     slider.value = theta;
     renderSeasonInfo(theta);
     if (announce) {
+      challenge?.(String(theta % 360));
       const northern = seasonName(theta);
       fallbackA11y.announce(`${monthAt(theta)} selected. Northern Hemisphere: ${northern}. Southern Hemisphere: ${OPPOSITE[northern]}.`);
     }
@@ -362,6 +366,7 @@ function setTheta(theta, announce = false) {
   state.playing = false;
   updatePlayButton();
   if (announce) {
+    challenge?.(String(theta % 360));
     const northern = seasonName(theta);
     setup.accessibility.announce(`${monthAt(theta)} selected. Northern Hemisphere: ${northern}. Southern Hemisphere: ${OPPOSITE[northern]}.`);
   }
@@ -431,6 +436,7 @@ SPACE.createFrameLoop(animate, { element: renderer.domElement });
   <article class="guide">
     <h2 id="guide-title">Why do we have seasons?</h2>
     <p class="guide-lede">Seasons happen because <strong>Earth is tilted</strong>. Its axis leans about 23.4° and keeps pointing the same way in space all year. So for part of the year the Northern Hemisphere leans toward the Sun, and for the other part the Southern Hemisphere does.</p>
+    <p><a href="/quizzes?topic=seasons">Play the Seasons quiz</a> and collect a stamp for your Space Passport.</p>
 
     <h3>Is Earth closer to the Sun in summer?</h3>
     <p>No, and this is the most common mix-up about seasons. Earth is actually closest to the Sun in early January, during winter in the Northern Hemisphere. Its distance changes by only about 3% over the year (roughly 147 to 152 million km). That is far too little to cause seasons. And if distance were the reason, the whole planet would have summer at the same time. It doesn’t.</p>

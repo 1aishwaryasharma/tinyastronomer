@@ -906,7 +906,7 @@ test('scene navigation is one journey with progress and a next stop', () => {
   expect(chrome).toContain('Next stop');
   expect(chrome).toContain('Journey complete');
   // The story ends outside, looking up: Sky Tonight is the final stop.
-  const order = [...chrome.matchAll(/key: '(\w+)'/g)].map((m) => m[1]);
+  const order = [...chrome.matchAll(/key: '(\w+)', label:/g)].map((m) => m[1]);
   expect(order[0]).toBe('light');
   expect(order[order.length - 1]).toBe('sky');
 });
@@ -1199,6 +1199,7 @@ test('indexing signals use directly served canonical URLs', () => {
     'seasons.html': 'https://tinyastronomer.com/seasons',
     'scale-walk.html': 'https://tinyastronomer.com/scale-walk',
     'sky-tonight.html': 'https://tinyastronomer.com/sky-tonight',
+    'quizzes.html': 'https://tinyastronomer.com/quizzes',
     'missions.html': 'https://tinyastronomer.com/missions',
     'missions/voyager-1.html': 'https://tinyastronomer.com/missions/voyager-1',
     'missions/voyager-2.html': 'https://tinyastronomer.com/missions/voyager-2',

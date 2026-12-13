@@ -14,7 +14,7 @@
 }
 </script>
 <script type="module" src="scene-load-failure.js"></script>
-<script type="module" async src="chrome.js?v=20261211-3"></script>
+<script type="module" async src="chrome.js?v=20261212-4"></script>
 <meta name="theme-color" content="#050810">
 <link rel="canonical" href="https://tinyastronomer.com/solar-system">
 <link rel="icon" href="favicon.svg?v=20260816-20" type="image/svg+xml">
@@ -33,7 +33,7 @@
 <meta name="twitter:image" content="https://tinyastronomer.com/assets/og-cover.png">
 <link rel="preload" href="assets/fonts/newsreader-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/fragment-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="common.css?v=20261201-2">
+<link rel="stylesheet" href="common.css?v=20261212-4">
 <style>
   /* ── Page-specific styling for the grand tour; shared .facts / .fact-row /
      .fact-callout / .side-rail / .rail-btn live in common.css ── */
@@ -64,6 +64,7 @@
   }
   .stage.show { display: block; }
   .stage-text { font-family: var(--font-ui); font-size: 15px; line-height: 1.55; color: var(--ink); font-weight: 400; }
+  .stage-text a { color: var(--accent-cool); }
   .stage-text b { color: var(--accent); font-weight: 600; }
   .stage-text :is(.ok, .no) { display: inline-flex; align-items: center; gap: 6px; vertical-align: -2px; font-weight: 600; }
   .stage-text .ok { color: #8fd0a0; } .stage-text .no { color: var(--accent-warm); }
@@ -122,6 +123,25 @@
   @media (max-width: 820px), (max-height: 520px) and (orientation: landscape) {
     body.mode-active .info-panel,
     body.scale-active .info-panel { display: none; }
+  }
+
+  @media (max-height: 520px) and (orientation: landscape) {
+    body.mode-active .view-pad {
+      top: calc(var(--scene-top, 104px) + 4px);
+      transform: none;
+      gap: 2px;
+      max-height: calc(100dvh - var(--scene-top, 104px) - var(--dock-height, 56px) - 16px);
+      overflow-y: auto;
+    }
+    body.mode-active .view-pad-btn { flex: none; }
+    body.mode-active .stage {
+      padding: 6px 12px;
+      max-height: calc(100dvh - var(--scene-top, 104px) - var(--dock-height, 56px) - 22px);
+      overflow-y: auto;
+      bottom: calc(var(--dock-height, 56px) + 12px + env(safe-area-inset-bottom, 0px)) !important;
+    }
+    .stage-actions { margin-top: 4px; }
+    .stage-text { font-size: 14px; line-height: 1.35; }
   }
 
   /* Leave the dock and rail in place so the tour keeps its framing on return. */
@@ -310,8 +330,12 @@
 
 
 <script type="module">
+import { planetQuestions } from './quiz-planets.js?v=20261212-1';
+import { draw } from './quiz-round.js?v=20261212-1';
+import { complete } from './quiz-passport.js?v=20261212-1';
+const quizRequested = new URLSearchParams(location.search).get('quiz') === '1';
 // Initialize navigation and mobile controls before requesting the 3D graph.
-import { createViewFraming, sceneInsets, reducedMotion } from './chrome.js?v=20261211-3';
+import { createViewFraming, sceneInsets, reducedMotion } from './chrome.js?v=20261212-4';
 const [THREE, { SPACE }, { SPACE_DATA }, { createEarthGeometry },
   { createTourTextures }, { createPlanetModelLoader },
   { createCinema },
@@ -321,7 +345,7 @@ const [THREE, { SPACE }, { SPACE_DATA }, { createEarthGeometry },
   { portraitRate, worldExtent }
 ] = await Promise.all([
   import('three'),
-  import('./common.bundle.js?v=20261211-3'),
+  import('./common.bundle.js?v=20261212-4'),
   import('./data.js'),
   import('./earth-visuals.js?v=20261212-1'),
   import('./tour-textures.js?v=20261212-1'),
@@ -408,6 +432,10 @@ if (!setup) {
   const requested = (url.hash.slice(1) || url.searchParams.get('planet') || '').toLowerCase();
   const valid = requested && (requested === 'sun' || requested === 'comet' || worlds.some(w => w.key === requested)) ? requested : null;
   showStaticBody(valid, false);
+  if (quizRequested) {
+    const pick = (await import('./quiz-scene.js?v=20261212-1')).startChallenge('planets');
+    bodiesEl.addEventListener('click', event => pick(event.target.closest('button')?.dataset.key));
+  }
 } else {
 const scene = setup.scene;
 const camera = setup.camera;
@@ -1098,7 +1126,6 @@ function stopModes() {
   const quizWasActive = quiz.active;
   tour.active = false; quiz.active = false;
   if (tour.timer) { clearTimeout(tour.timer); tour.timer = null; }
-  if (quiz.timer) { clearTimeout(quiz.timer); quiz.timer = null; }
   if (quizWasActive) renderSelectionPanel(false);
   stageEl.classList.remove('show');
   document.body.classList.remove('mode-active');
@@ -1138,40 +1165,28 @@ function startTour() {
 document.addEventListener('visibilitychange', scheduleTourAdvance);
 reducedMotion.addEventListener('change', scheduleTourAdvance);
 
-const QUIZ = [
-  { q: "Find the planet with the beautiful <b>rings</b>!", a: 'saturn' },
-  { q: "Which is the <b>biggest</b> planet of all?", a: 'jupiter' },
-  { q: "Find the <b>red</b> planet.", a: 'mars' },
-  { q: "Which planet is <b>our home</b>?", a: 'earth' },
-  { q: "Find the planet <b>closest to the Sun</b>.", a: 'mercury' },
-  { q: "Which planet is <b>tipped over on its side</b>?", a: 'uranus' },
-  { q: "Find the <b>farthest, windiest</b> planet.", a: 'neptune' },
-  { q: "Which planet is <b>hottest</b>, wrapped in yellow clouds?", a: 'venus' }
-];
-const quiz = { active: false, order: [], idx: 0, score: 0, answered: false, timer: null };
-// Feedback stays up at least this long before the next question, so a right
-// answer is seen (and heard, through the stage's live region) before it moves.
-const QUIZ_FEEDBACK_MS = 2200;
+const quiz = { active: false, items: [], idx: 0, score: 0, answered: false };
 
 function nameOf(key) { const i = infoByKey(key); return i ? i.name : key; }
 function renderQuizPanel() {
   infoLabel.textContent = '— Quiz —';
-  infoTitle.textContent = `Question ${quiz.idx + 1} of ${QUIZ.length}`;
+  infoTitle.textContent = `Question ${quiz.idx + 1} of ${quiz.items.length}`;
   infoBody.innerHTML = 'Find the answer on the screen or in the list. A world\u2019s facts stay hidden until you spot it.';
-  infoFacts.innerHTML = row('Score', `<strong>${quiz.score}</strong> of ${QUIZ.length} found so far`);
+  infoFacts.innerHTML = row('Score', `<strong>${quiz.score}</strong> of ${quiz.items.length} found so far`);
   infoWow.style.display = 'none';
 }
 function showQuizQuestion() {
   quiz.answered = false;
-  const item = QUIZ[quiz.order[quiz.idx]];
-  stageText.innerHTML = `<b>Question ${quiz.idx + 1} of ${QUIZ.length}.</b> ${item.q} <br>Tap it on the screen — or pick it from the list!`;
+  stageEl.scrollTop = 0;
+  const item = quiz.items[quiz.idx];
+  stageText.innerHTML = `<b>Question ${quiz.idx + 1} of ${quiz.items.length}.</b> ${item.prompt} <br>Tap it on the screen — or pick it from the list!`;
   stageNext.style.display = 'none';
   renderQuizPanel();
 }
 function startQuiz() {
   stopModes();
   quiz.active = true; quiz.idx = 0; quiz.score = 0;
-  quiz.order = QUIZ.map((_, i) => i).sort(() => Math.random() - 0.5);
+  quiz.items = draw(planetQuestions, item => item.answer, 8, quiz.items);
   btnQuiz.classList.add('active');
   btnQuiz.setAttribute('aria-pressed', 'true');
   stageEl.classList.add('show');
@@ -1180,29 +1195,31 @@ function startQuiz() {
 }
 function advanceQuiz() {
   if (!quiz.active || !quiz.answered) return;
-  if (quiz.timer) { clearTimeout(quiz.timer); quiz.timer = null; }
   quiz.idx++;
-  if (quiz.idx >= QUIZ.length) {
-    stageText.innerHTML = `<span class="ok"><svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3.5v4M12 16.5v4M3.5 12h4M16.5 12h4M6 6l2.6 2.6M15.4 15.4 18 18M6 18l2.6-2.6M15.4 8.6 18 6"/></svg>All done!</span> You found <b>${quiz.score} of ${QUIZ.length}</b>. Want to go again? Tap <b>Quiz</b>.`;
+  if (quiz.idx >= quiz.items.length) {
+    const result = complete('planets');
+    stageText.innerHTML = `<span class="ok"><svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3.5v4M12 16.5v4M3.5 12h4M16.5 12h4M6 6l2.6 2.6M15.4 15.4 18 18M6 18l2.6-2.6M15.4 8.6 18 6"/></svg>All done!</span> You found <b>${quiz.score} of ${quiz.items.length}</b>. You earned the Planets stamp!${result.temporary ? ' This browser cannot save it.' : ''} <a href="/quizzes">All quizzes</a>`;
     stageNext.style.display = 'none';
+    stageText.querySelector('a').focus();
     quiz.active = false; btnQuiz.classList.remove('active');
     btnQuiz.setAttribute('aria-pressed', 'false');
   } else {
     showQuizQuestion();
+    bodiesEl.querySelector('.active')?.focus();
   }
 }
 function quizPick(key) {
   if (!quiz.active || quiz.answered) return;
-  const item = QUIZ[quiz.order[quiz.idx]];
-  if (key === item.a) {
+  const item = quiz.items[quiz.idx];
+  if (key === item.answer.toLowerCase()) {
     // The facts panel re-renders with this world as the reward.
     quiz.answered = true; quiz.score++;
-    stageText.innerHTML = `<span class="ok"><svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Yes! That's <b>${nameOf(item.a)}</b>.</span> ${infoByKey(item.a).blurb}`;
-    setStageNext(quiz.idx + 1 >= QUIZ.length ? 'Finish' : 'Next question');
+    stageText.innerHTML = `<span class="ok"><svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Yes! That's <b>${item.answer}</b>.</span> ${item.why}`;
+    setStageNext(quiz.idx + 1 >= quiz.items.length ? 'Finish' : 'Next question');
     stageNext.style.display = '';
-    quiz.timer = setTimeout(advanceQuiz, QUIZ_FEEDBACK_MS);
+    stageNext.focus();
   } else {
-    stageText.innerHTML = `<span class="no">Not quite — that's ${nameOf(key)}.</span> Try again!`;
+    stageText.textContent = `Try again. ${item.prompt} ${item.hint}`;
   }
 }
 
@@ -1223,6 +1240,7 @@ function applyBodyHash() {
 }
 window.addEventListener('hashchange', applyBodyHash);
 applyBodyHash();
+if (quizRequested) startQuiz();
 
 SPACE.buildNav('tour');
 // Match the composer's render target so the first frame reuses these programs.
@@ -1252,6 +1270,7 @@ WORLDS.find(w => w.key === 'saturn').loadDetail();
   <article class="guide">
     <h2 id="guide-title">The planets of the solar system: a guide for kids</h2>
     <p class="guide-lede">Our solar system is the Sun and everything that travels around it: <strong>eight planets</strong>, their moons, dwarf planets like Pluto, and huge numbers of asteroids and comets. Planets lets you fly to each one.</p>
+    <p><a href="/quizzes?topic=planets">Play the Planets quiz</a> and collect a stamp for your Space Passport.</p>
 
     <h3>What are the eight planets, in order from the Sun?</h3>
     <ol>

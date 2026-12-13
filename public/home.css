@@ -83,6 +83,17 @@ body {
   background: var(--color-transparent);
 }
 
+.launch-deck #launch-quizzes { margin-left: auto; color: var(--color-accent); border-color: var(--accent-line); }
+@media (max-width: 30rem) {
+  .launch-deck .observatory-nav { gap: 6px; }
+  .launch-deck .observatory-nav .observatory-teach { padding-inline: 9px; }
+  .observatory-nav .observatory-wordmark { font-size: 11px; letter-spacing: 0.07em; gap: 6px; }
+  .observatory-nav .observatory-teach .observatory-icon { display: none; }
+}
+@media (max-width: 22rem) {
+  .observatory-nav .observatory-mark { display: none; }
+}
+
 /* Teachers find the classroom guide from the first screen. */
 .launch-deck .observatory-teach {
   display: inline-flex;

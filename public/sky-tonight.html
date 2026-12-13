@@ -24,7 +24,7 @@
 <meta name="twitter:image" content="https://tinyastronomer.com/assets/og-cover.png">
 <link rel="preload" href="assets/fonts/newsreader-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/fragment-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="common.css?v=20261201-2">
+<link rel="stylesheet" href="common.css?v=20261212-4">
 <style>
   #sky { position: fixed; inset: 0; z-index: 0; display: block; }
   .info-panel { top: 112px; width: 380px; max-height: calc(100dvh - 246px); overflow: auto; }
@@ -267,7 +267,7 @@
 </div>
 
 <script type="module">
-import { SPACE } from './chrome.js?v=20261211-3';
+import { SPACE } from './chrome.js?v=20261212-4';
 import { SPACE_DATA } from './data.js';
 import { Astronomy, FORECAST_BODIES, TELESCOPE_BODIES, bodyReport, capitalize, conjunctions, currentNightDate, darkFrom, defaultNightMinutes, meteorShowers, moonReport, nightSpanMinutes, nightWindow, orbitPositions, positionAt, skyHeadline, sortSkyLists, timeInNight, whereToLook, whereToLookShort } from './sky-forecast.js?v=1ba6bf359c';
 import { starPositions, starOpacity, brightStarsNow } from './sky-stars.js?v=842ae9160d';
@@ -1145,6 +1145,7 @@ addEventListener('load', () => import('./sky-offline.js?v=bdadd0ffc0').then((off
   <article class="guide">
     <h2 id="guide-title">How to find planets, stars and the Moon in tonight’s sky</h2>
     <p class="guide-lede">You don’t need a telescope. On a clear night you can spot planets, the Moon and dozens of bright stars with just your eyes. Sky Tonight works out what is above the horizon <strong>from where you are</strong>, and which way to look.</p>
+    <p><a href="/quizzes?topic=sky">Play the Sky Tonight quiz</a> and collect a stamp for your Space Passport.</p>
 
     <h3>How can I tell a planet from a star?</h3>
     <p>Planets usually shine with a steadier light, while stars twinkle more. Planets also stay near the same path across the sky that the Sun and Moon follow. After the Moon, Venus and Jupiter are often the brightest things in the night sky.</p>

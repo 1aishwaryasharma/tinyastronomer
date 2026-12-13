@@ -14,7 +14,7 @@
    pose. The flight comes from trajectory.json (JPL Horizons), and so do the
    drive and the flights (NASA's map of them); the ground is terrain.bin and
    jezero.jpg (USGS). */
-import { SPACE } from '/common.bundle.js?v=20261211-3';
+import { SPACE } from '/common.bundle.js?v=20261212-4';
 import { AU_KM, clockTime, formatDate, lerp, smooth } from '/mission-orbits.js?v=20261121-2';
 import { createMissionKit } from '/mission-scene.js?v=20261211-3';
 import { mountMissionSound } from '/mission-audio.js?v=20261201-2';

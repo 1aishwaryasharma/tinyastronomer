@@ -17,6 +17,7 @@ const requiredIds: Record<string, string[]> = {
     'launch-scale-walk',
     'launch-seasons',
     'launch-sky-tonight',
+    'launch-quizzes',
     'launch-title',
     'light-study-header',
     'light-info-panel',
@@ -35,6 +36,7 @@ const requiredIds: Record<string, string[]> = {
   'missions/apollo-11.html': ['mission-header', 'story', 'parts', 'chart-speed', 'hero-moon-km', 'now-moon-km', 'now-laser', 'now-years', 'guide'],
   'missions/hubble.html': ['mission-header', 'story', 'parts', 'chart-height', 'hero-asof', 'hero-years', 'hero-laps', 'now-years', 'now-laps', 'guide'],
   'missions/perseverance.html': ['mission-header', 'story', 'parts', 'chart-climb', 'hero-sol', 'now-sol', 'now-earth-km', 'now-light', 'now-driven', 'guide'],
+  'quizzes.html': ['quizzes-header', 'quick', 'daily', 'passport', 'choices', 'next'],
   'scale-walk.html': ['scale-walk-header', 'stops'],
   'seasons.html': ['seasons-header', 'picker', 'seasons-controls'],
   'sky-tonight.html': [

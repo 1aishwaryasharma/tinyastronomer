@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Space Quizzes for Kids | tinyastronomer</title>
+<meta name="description" content="Play free space quizzes for kids. Find planets, explore Moon phases and earn Space Passport stamps in five-question rounds with tips and unlimited tries.">
+<meta name="theme-color" content="#050810">
+<link rel="canonical" href="https://tinyastronomer.com/quizzes">
+<link rel="icon" href="favicon.svg?v=20260816-20" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=20260816-20">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="tinyastronomer">
+<meta property="og:title" content="Space Quizzes for Kids | tinyastronomer">
+<meta property="og:description" content="Play free space quizzes for kids. Find planets, explore Moon phases and earn Space Passport stamps in five-question rounds with tips and unlimited tries.">
+<meta property="og:url" content="https://tinyastronomer.com/quizzes">
+<meta property="og:image" content="https://tinyastronomer.com/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Space Quizzes for Kids | tinyastronomer">
+<meta name="twitter:description" content="Play free space quizzes for kids. Find planets, explore Moon phases and earn Space Passport stamps in five-question rounds with tips and unlimited tries.">
+<meta name="twitter:image" content="https://tinyastronomer.com/assets/og-cover.png">
+<link rel="preload" href="assets/fonts/newsreader-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/fragment-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="common.css?v=20261212-4">
+<link rel="stylesheet" href="quizzes.css?v=20261212-4">
+<link rel="stylesheet" href="passport.css?v=20261212-1">
+</head>
+<body>
+<header class="header" id="quizzes-header">
+  <a class="brand" href="/" aria-label="tinyastronomer home"><span class="brand-mark" aria-hidden="true"></span>tiny<span class="brand-name">astronomer</span></a>
+</header>
+<main>
+  <noscript>Turn on JavaScript to play the quizzes. You can still read the <a href="/#guide">Earth &amp; Moon guide</a>.</noscript>
+  <div id="lobby" hidden>
+    <section class="intro">
+      <h1>Space quizzes</h1>
+      <p>Five questions. <span>As many tries as you like.</span></p>
+      <div class="actions">
+        <button type="button" class="primary" id="quick">Quick quiz</button>
+        <button type="button" id="daily">Today’s five</button>
+      </div>
+      <label><input type="checkbox" id="tricky" checked> Include trickier questions</label>
+      <small>Today’s five is the same for everyone.</small>
+    </section>
+    <section id="passport" aria-labelledby="passport-title">
+      <div class="book-heading">
+        <h2 id="passport-title">Space Passport</h2>
+        <span id="count"></span>
+      </div>
+      <p>Pick a topic and finish a round to earn its stamp.</p>
+      <div id="topics"></div>
+      <div class="tools">
+        <button type="button" id="print" aria-haspopup="dialog" aria-controls="passport-preview">
+          <svg class="ui-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path id="printer" d="M7 9V4h10v5M6 18H4a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-2M7 15h10v6H7zM17 12h1"/></svg>
+          Print passport
+        </button>
+        <button type="button" id="reset">Reset stamps</button>
+      </div>
+      <small id="storage"></small>
+    </section>
+    <section class="expeditions" aria-labelledby="challenge-title">
+      <h2 id="challenge-title">Play in the models</h2>
+      <p>Use the controls in each study to find the answers.</p>
+      <nav aria-label="Interactive challenges">
+        <a href="/?quiz=1#light-study">Earth &amp; Moon</a>
+        <a href="/seasons?quiz=1">Seasons</a>
+        <a href="/solar-system?quiz=1">Planets</a>
+        <a href="/scale-walk?quiz=1">Scale Walk</a>
+      </nav>
+      <button type="button" data-guide-open>How to play &amp; teacher guide</button>
+    </section>
+  </div>
+  <section id="game" hidden aria-labelledby="prompt">
+    <div class="round-header">
+      <button type="button" class="back">
+        <svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg>
+        All quizzes
+      </button>
+      <div id="badge"></div>
+    </div>
+    <p id="position"></p>
+    <h1 id="prompt" tabindex="-1" aria-describedby="position">Space quiz</h1>
+    <div id="choices"></div>
+    <p id="feedback" role="status" aria-atomic="true"></p>
+    <div class="actions">
+      <button type="button" class="primary" id="next" hidden>Next question</button>
+    </div>
+    <nav id="recap" aria-label="Explore your answers" hidden></nav>
+  </section>
+</main>
+<dialog id="passport-preview" aria-labelledby="print-title">
+  <div id="passport-sheet"></div>
+  <button type="button" id="close-preview" aria-label="Close passport preview" autofocus>
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+  </button>
+  <h2 id="print-title">Print passport</h2>
+  <div class="print-options">
+    <label for="explorer-name">Explorer’s name <span>(optional)</span></label>
+    <input id="explorer-name" type="text" maxlength="36" dir="auto" autocomplete="off" spellcheck="false" aria-describedby="name-hint">
+    <p id="name-hint">Leave blank to write it by hand. We don’t save names.</p>
+    <div class="actions">
+      <button type="button" class="primary" id="print-sheet">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#printer"/></svg>
+        Print
+      </button>
+    </div>
+  </div>
+</dialog>
+<dialog id="confirm-reset" aria-labelledby="reset-title" aria-describedby="reset-description">
+  <form method="dialog">
+    <h2 id="reset-title">Clear this passport?</h2>
+    <p id="reset-description">This clears the stamps and today’s check mark for everyone using this browser.</p>
+    <div class="actions">
+      <button type="submit" value="cancel" class="primary" autofocus>Keep stamps</button>
+      <button type="submit" value="reset">Reset stamps</button>
+    </div>
+  </form>
+</dialog>
+<dialog class="page-guide" id="page-guide" aria-labelledby="guide-title" tabindex="-1">
+  <div class="guide-bar">
+    <span class="guide-kicker">Guide · kids, parents &amp; teachers</span>
+    <button type="button" data-guide-print>Print</button>
+    <button type="button" data-guide-close aria-label="Close the guide">Close</button>
+  </div>
+  <article class="guide">
+    <h2 id="guide-title">How to play a space quiz</h2>
+    <p class="guide-lede">Which planet spins on its side? Where would you find a volcano taller than Mount Everest? Pick a topic in your Space Passport to hunt for answers, or try a Quick quiz for a surprise mix.</p>
+    <h3>Choose your adventure</h3>
+    <p>On the Quizzes page each round has five questions. In the Planets model there is a clue for each of the eight planets. Read the question aloud or ask a friend to read it with you. Pick one of the three answers. If you miss, that choice fades and you can try again. You can take as long as you like. When you find the answer, read the short explanation before you move on. Can you put it in your own words?</p>
+    <p>For shorter clues, turn off <strong>Include trickier questions</strong> before choosing a topic or a Quick quiz. Switch it back on to mix in questions about things like the length of a year on Neptune or the direction of a shadow. If you and a friend want to play the same round, choose <strong>Today’s five</strong>. Everyone on the same calendar date gets the same questions in the same order.</p>
+    <h3>Collect your stamps</h3>
+    <p>Finish a topic round to earn its stamp, even if you needed a few tries. A mixed round lets you sample different subjects. To collect a missing stamp, pick that subject in your passport. You can play any topic again, even after you have all six stamps.</p>
+    <p>Choose <strong>Print passport</strong> to see your stamps. Add a name for this printout or leave the line blank for handwriting. You can also print before you start and color in each star as you earn it.</p>
+    <p>Stamps stay in this browser on this device. You do not need to sign in. If you share a computer, you share a passport. Print it before resetting the stamps for the next player. If your browser blocks saving, you can still play and print your progress while the page is open.</p>
+    <h3>Find the answer in a model</h3>
+    <p>In <strong>Play in the models</strong>, the controls become your answers. For Earth &amp; Moon, choose the view that shows the event in the clue. In Seasons, try a solstice or an equinox. For Planets, tap a world or choose its name. In Scale Walk, travel to a stop on the journey from the Sun. On a small screen, slide the row of choices sideways to see more.</p>
+    <section class="guide-teach" aria-labelledby="guide-teach-title">
+      <h3 id="guide-teach-title">For teachers</h3>
+      <p>Try this ten-minute activity in pairs. One student is the navigator and the other is the scientist. The scientist predicts an answer and gives a reason before the navigator selects it. Have them swap roles after each question. Pause whenever the explanation brings up a new word.</p>
+      <h4>Take one idea further</h4>
+      <ul>
+        <li>In Seasons, choose the June solstice. Ask which half of Earth gets more daylight. Move to December and ask what changed. Have students point out the direction of the tilt both times.</li>
+        <li>In Scale Walk, ask how far students would walk to reach Earth if the Sun were a basketball. Compare their estimate with the model. Could they fit the walk to Neptune in the school yard?</li>
+        <li>After a Missions round, ask each pair to choose one spacecraft and explain what it could learn by visiting a world that we could not learn as easily from Earth.</li>
+      </ul>
+      <p>Finish by having each pair write a new clue for the class. Ask another pair to check that only one answer fits and to show where they found the evidence.</p>
+    </section>
+    <details class="science-note">
+      <summary><span class="science-kind">Teaching models</span> Accuracy &amp; sources</summary>
+      <p>Numbers are rounded. Scale Walk uses average distances, while the other models enlarge worlds for visibility. Sky questions describe how to read the sky, independent of your location and weather.</p>
+      <p class="science-sources"><span>Sources</span>
+        <a href="https://science.nasa.gov/solar-system/planets/">NASA planets</a>
+        <a href="https://science.nasa.gov/uranus/facts/">NASA Uranus</a>
+        <a href="https://science.nasa.gov/neptune/facts/">NASA Neptune</a>
+        <a href="https://science.nasa.gov/moon/moon-phases/">NASA Moon phases</a>
+        <a href="https://science.nasa.gov/solar-system/skywatching/">NASA skywatching</a>
+        <a href="https://ssd.jpl.nasa.gov/planets/phys_par.html">JPL planet measurements</a>
+        <a href="/missions#guide">Mission stories and sources</a>
+      </p>
+    </details>
+  </article>
+</dialog>
+<script type="module" src="guide.js?v=20261201-2"></script>
+<script type="module" src="quizzes.js?v=20261212-2"></script>
+</body>
+</html>

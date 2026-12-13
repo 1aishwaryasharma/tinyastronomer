@@ -251,10 +251,11 @@ function buildNav(currentKey) {
   menu.id = 'scene-menu';
   menu.hidden = true;
 
-  const visited = markVisited(currentKey);
+  const visited = currentKey === 'quizzes' ? readVisited() : markVisited(currentKey);
   const seen = SCENES.filter((s) => visited.includes(s.key)).length;
 
-  SCENES.forEach((s, i) => {
+  const links = [...SCENES, { href: '/quizzes', label: 'Quizzes', key: 'quizzes' }];
+  links.forEach((s, i) => {
     const a = document.createElement('a');
     a.href = s.href;
     a.id = 'scene-link-' + s.key;
@@ -262,8 +263,10 @@ function buildNav(currentKey) {
       a.className = 'current';
       a.setAttribute('aria-current', 'page');
     }
-    a.innerHTML = '<span class="scene-link-label">' + s.label + '</span>'
-      + '<span class="step" aria-hidden="true">' + String(i + 1).padStart(2, '0') + '</span>';
+    a.innerHTML = '<span class="scene-link-label">' + s.label + '</span>';
+    if (i < SCENES.length) {
+      a.innerHTML += '<span class="step" aria-hidden="true">' + String(i + 1).padStart(2, '0') + '</span>';
+    }
     menu.appendChild(a);
   });
 
@@ -289,9 +292,7 @@ function buildNav(currentKey) {
   });
 
   // The journey always knows where to go next; the final stop loops home.
-  const next = currentIndex >= 0 && currentIndex < SCENES.length - 1
-    ? SCENES[currentIndex + 1]
-    : null;
+  const next = SCENES[currentIndex + 1];
   const nextLink = document.createElement('a');
   nextLink.className = 'scene-next';
   nextLink.id = 'scene-next';

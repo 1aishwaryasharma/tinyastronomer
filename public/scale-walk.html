@@ -14,7 +14,7 @@
 }
 </script>
 <script type="module" src="scene-load-failure.js"></script>
-<script type="module" async src="chrome.js?v=20261211-3"></script>
+<script type="module" async src="chrome.js?v=20261212-4"></script>
 <link rel="modulepreload" href="vendor/three/three.module.min.js">
 <link rel="modulepreload" href="vendor/three/three.core.min.js">
 <meta name="theme-color" content="#050810">
@@ -35,7 +35,7 @@
 <meta name="twitter:image" content="https://tinyastronomer.com/assets/og-cover.png">
 <link rel="preload" href="assets/fonts/newsreader-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/fragment-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="common.css?v=20261201-2">
+<link rel="stylesheet" href="common.css?v=20261212-4">
 <style>
   .info-panel { --info-panel-top: 128px; width: 350px; }
   .info-title { font-size: 26px; line-height: 1.1; }
@@ -174,11 +174,14 @@
 
 <script type="module">
 import * as THREE from 'three';
-import { SPACE } from './common.bundle.js?v=20261211-3';
-import { createViewFraming } from './chrome.js?v=20261211-3';
+import { SPACE } from './common.bundle.js?v=20261212-4';
+import { createViewFraming } from './chrome.js?v=20261212-4';
 import { SPACE_DATA } from './data.js';
 import { createTourTextures } from './tour-textures.js?v=20261212-1';
 const clamp = SPACE.clamp;
+const challenge = new URLSearchParams(location.search).get('quiz') === '1'
+  ? (await import('./quiz-scene.js?v=20261212-1')).startChallenge('scale')
+  : null;
 
 const AU = 40; // display units per AU (distances are honest, sizes gently enlarged)
 // Walk-specific everyday-object analogies; physical + texture fields come from SPACE_DATA.
@@ -332,7 +335,8 @@ function goTo(i, options = {}) {
   idx = clamp(i, 0, STOPS.length - 1);
   if (cam) cam.distanceTarget = targetDist();
   render(true);
-  if (options.history !== 'none') syncHistory(options.history || 'push');
+  challenge?.(STOP_KEYS[idx]);
+  if (options.history !== 'none') syncHistory(challenge ? 'replace' : options.history || 'push');
 }
 prevBtn.onclick = () => goTo(idx - 1);
 nextBtn.onclick = () => goTo(idx + 1);
@@ -503,6 +507,7 @@ SPACE.createFrameLoop(animate, { element: renderer.domElement });
   <article class="guide">
     <h2 id="guide-title">How far apart are the planets? A solar system scale model</h2>
     <p class="guide-lede">Pictures of the solar system squeeze the planets close together. Really, they are tiny specks spread across enormous empty space. Shrink the Sun to a <strong>24&nbsp;cm basketball</strong>, shrink everything else by the same amount, and here is what you get:</p>
+    <p><a href="/quizzes?topic=scale">Play the Scale Walk quiz</a> and collect a stamp for your Space Passport.</p>
 
     <table class="guide-table">
       <caption>The solar system with the Sun shrunk to a 24&nbsp;cm basketball (average distances from the Sun)</caption>

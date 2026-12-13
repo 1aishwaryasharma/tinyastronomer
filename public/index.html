@@ -42,8 +42,8 @@
 <link rel="stylesheet" href="tokens.css?v=20261201-2">
 <link rel="preload" href="assets/fonts/newsreader-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/fragment-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="common.css?v=20261201-2">
-<link rel="stylesheet" href="home.css?v=20261212-1">
+<link rel="stylesheet" href="common.css?v=20261212-4">
+<link rel="stylesheet" href="home.css?v=20261212-4">
 <style>
   /* Shared design tokens & component styles live in common.css.
      Only page-specific rules for the light study remain here. */
@@ -117,6 +117,7 @@
   html.is-capturing-view .hint,
   html.is-capturing-view .label-3d,
   html.is-capturing-view .scene-nav,
+  html.is-capturing-view .scene-challenge,
   html.is-capturing-view .loader {
     visibility: hidden !important;
     pointer-events: none !important;
@@ -131,6 +132,7 @@
       <span class="observatory-mark" aria-hidden="true"></span>
       tinyastronomer
     </a>
+    <a class="observatory-teach" href="/quizzes" id="launch-quizzes"><svg class="observatory-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 5 2.2c-1.5 1-2 1.4-2 2.8m0 3h.01"/></svg><span>Quizzes</span></a>
     <a class="observatory-teach" href="#guide" id="home-guide" data-guide-open aria-label="Guide for kids, parents and teachers"><svg class="observatory-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 5.6c2.6-1 5.6-.8 9 1.2 3.4-2 6.4-2.2 9-1.2v13c-2.6-1-5.6-.8-9 1.2-3.4-2-6.4-2.2-9-1.2z"/><path d="M12 6.8v13.2"/></svg><span>Guide</span></a>
   </header>
 
@@ -368,12 +370,12 @@ async function startLightStudy(event) {
   try {
 const [THREE, { SPACE }, { bindSaveViewControl }, { SPACE_DATA }, earthVisuals, { createEclipseStudy }, { createViewFraming, sceneInsets, reducedMotion }, { openObservatory }] = await Promise.all([
   import('three'),
-  import('./common.bundle.js?v=20261211-3'),
+  import('./common.bundle.js?v=20261212-4'),
   import('./capture.js?v=20261201-2'),
   import('./data.js'),
   import('./earth-visuals.js?v=20261212-1'),
   import('./eclipse-study.js?v=20261211-3'),
-  import('./chrome.js?v=20261211-3'),
+  import('./chrome.js?v=20261212-4'),
   import('./home-sky.js?v=20261212-1')
 ]);
 const { createEarthGeometry, createEarthSurface, createEarthClouds, createEarthAtmosphere, EARTH_SHAPE, loadEarthTextureSet,
@@ -448,6 +450,12 @@ function renderPresetInfo(name, announcer = null) {
   return p;
 }
 renderPresetInfo('free');
+const challenge = new URLSearchParams(location.search).get('quiz') === '1'
+  ? (await import('./quiz-scene.js?v=20261212-1')).startChallenge('light')
+  : null;
+if (challenge) {
+  for (const el of presetEls) el.addEventListener('click', () => challenge(el.dataset.preset));
+}
 
 // ─────────────────────────────────────────────────────────
 // 1. SCENE SETUP
@@ -1375,6 +1383,7 @@ if (document.body.classList.contains('is-study-open')) startLightStudy();
   <article class="guide">
     <h2 id="guide-title">Sun, Earth and Moon: day and night, Moon phases, tides and eclipses</h2>
     <p class="guide-lede">Most of what we notice in the sky comes from three bodies moving together: <strong>Earth spinning</strong>, <strong>the Moon travelling around Earth</strong>, and <strong>the Sun lighting them both</strong>. Earth &amp; Moon lets you watch each one happen in 3D.</p>
+    <p><a href="/quizzes?topic=light">Play the Earth &amp; Moon quiz</a> and collect a stamp for your Space Passport.</p>
 
     <h3>Why do we have day and night?</h3>
     <p>The Sun always lights the half of Earth that faces it. Earth spins once about every 24 hours, carrying every place into sunlight (day) and then around to the dark side (night). The line between day and night is called the <strong>terminator</strong>. Try the <strong>Day &amp; Night</strong> preset and watch it sweep across the continents.</p>
