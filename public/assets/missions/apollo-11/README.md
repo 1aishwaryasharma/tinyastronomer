@@ -166,10 +166,10 @@ zero, 1969-07-16 13:32:00 UTC.
 | `events` | The published times the story is told by, in seconds |
 | `nodes`, `checks`, `drawn` | The comparisons above, figures the tests hold the page's sentences to, and the drawn stretches |
 
-## The ground (`terrain.bin`, `tranquility.jpg`, `base.jpg`)
+## The approach and the ground
 
-Built by `tools/build-apollo-11-terrain.ts` from the Lunar Reconnaissance
-Orbiter Camera's terrain model of the landing site:
+Run `tools/build-apollo-11-terrain.ts` with Bun, FFmpeg and cwebp installed.
+An optional `--cache DIR` keeps the source rows and photo for later runs.
 
     bun tools/build-apollo-11-terrain.ts /path/to/NAC_DTM_APOLLO11.TIF
 
@@ -185,7 +185,16 @@ Orbiter Camera's terrain model of the landing site:
   `NAC_DTM_APOLLO11_M150361817_2M.IMG` (59,023,560 bytes) and
   `NAC_DTM_APOLLO11_M150361817_50CM.IMG` (943,743,920 bytes). Only the rows
   the page uses are fetched, by byte range: bytes 33,776,000 to 38,242,875
-  of the first and 569,227,360 to 582,224,959 of the second.
+  of the first and 561,665,120 to 596,269,119 of the second.
+- Orbital shading uses Ernie Wright's [CGI Moon Kit](https://svs.gsfc.nasa.gov/4720/)
+  from NASA's Scientific Visualization Studio. The script reads rows of
+  `ldem_64_uint.tif` covering 16° S to 48° N. It takes 0° to 64° E,
+  averages pairs of rows and columns, then computes east and north slopes
+  at 32 samples per degree with longitude spacing adjusted for latitude.
+  `slopes.webp` stores the resulting normals. They fade to flat at the
+  edges of the region and affect only the lighting of the lunar globe.
+  `mare.webp` covers the same region at 22.5 pixels per degree. Its source
+  is the kit's 8K LROC colour map, `lroc_color_16bit_srgb_8k.tif`.
 
 What was done to them:
 
@@ -197,19 +206,25 @@ What was done to them:
   lander: 264 x 264 posts 8 m apart (each the mean of sixteen of the model's),
   2.1 km a side; and 192 x 192 posts at the model's own 2 m, 384 m a side.
   The page draws them at true height: no exaggeration.
-- **Two pictures**, cut to the same two squares: 1024 px for the wide one
-  (about 2 m a pixel, as taken) and 768 px for the near one (50 cm a pixel,
-  as taken). Brightness is stretched between the 0.5th and 99.5th percentile
-  and saved as JPEG. Nothing is retouched: the lander's descent stage and
-  its shadow, and the two instruments south of it, are in the picture
-  because they are on the Moon.
+- **Two pictures cover the approach.** `tranquility.jpg` spans the wide
+  grid at about 2 m per pixel. `approach.webp` covers 1,024 m at 50 cm per
+  pixel, including the entire near grid and the foreground to the south.
+  Both use the same origin. Brightness is stretched between the 0.5th and
+  99.5th percentiles. The two resolutions blend at the edge of the crop.
+- **Finer detail is illustrative.** `soil.webp` isolates fine texture in
+  NASA's [Apollo 11 frame AS11-40-5876](https://www.lpi.usra.edu/resources/apollo/images/print/AS11/40/5876.jpg)
+  from the Lunar and Planetary Institute archive. Below the resolution of
+  the orbital photograph, the shader repeats this texture at two scales.
+  The positions of individual grains are illustrative. The measured
+  heights stay the same. The present-day view omits this layer.
 - **The light is 2011's.** From the landing site JPL Horizons puts the Sun
   at azimuth 270.5°, 27.4° up, at 18:56 UTC on 22 January 2011, when image
   M150361817 was taken: due west. At the landing (20:17:40 UTC on 20 July
   1969) it was at azimuth 88.8°, 10.7° up: due east. The page says both, in
   its accuracy note and on the card that shows the moonwalk, and lights its
   model of the lander from the west at 27° to match the picture it stands
-  on.
+  on. The moonwalk adds the full lander's shadow. The present-day view
+  keeps the photographed shadow of the descent stage alone.
 - **Three things are marked** from the 50 cm picture, in metres from the
   lander (`PLACES` in `apollo-11-mission.js`): the small crater 58 m east,
   which matches the record's "crater 108 feet in diameter" visited "200 feet"
@@ -340,7 +355,10 @@ sky with a seeded star field (1969).
 | `trajectory.json` | 144 KB | |
 | `terrain.bin` | 208 KB | Fetched when the Moon comes near |
 | `tranquility.jpg` | 207 KB | Fetched with it |
-| `base.jpg` | 108 KB | Fetched with it |
+| `approach.webp` | 463 KB | Fetched with the ground |
+| `soil.webp` | 18 KB | Fetched with the ground |
+| `slopes.webp` | 320 KB | Fetched with the orbital Moon |
+| `mare.webp` | 160 KB | Fetched with the orbital Moon |
 | `apollo.glb` | 579 KB | |
 | `og-cover.png` | 373 KB | 1200 x 630 |
 | `poster.webp` | 43 KB | 1600 x 1000 |
@@ -348,7 +366,9 @@ sky with a seeded star field (1969).
 
 The Earth and the Moon are the Light Study's own maps
 (`public/assets/earth/`, `public/assets/moon/`), the smaller set on phones,
-turned to where Horizons says each body faced.
+turned to where Horizons says each body faced. The launch and splashdown
+views omit modern city lights. Earth's cloud pattern is a later satellite
+composite and illustrates cloud cover rather than the weather in July 1969.
 
 That turning is measured, not judged by eye (`missions-apollo-11.test.ts`):
 

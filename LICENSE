@@ -28,6 +28,11 @@ MIT license above and retain the terms of their original sources:
 - Three.js code under `vendor/three/` is distributed under its original MIT
   License, including the copyright and permission notice retained in
   `vendor/three/LICENSE`.
+- The star catalogs in `assets/stars/catalog.js` and `assets/stars/field.bin`
+  are derived from HYG v4.1 by David Nash / Astronexus, CC BY-SA 4.0
+  (https://creativecommons.org/licenses/by-sa/4.0/). See `assets/stars/README.md`
+  for the changes. The Milky Way texture derives from Deep Star Maps 2020
+  by Ernie Wright, NASA's Scientific Visualization Studio (https://svs.gsfc.nasa.gov/4851/).
 - Earth textures in `assets/earth/` come from the three.js project's example
   assets (https://github.com/mrdoob/three.js — MIT License) and are derived
   from NASA Visible Earth "Blue Marble" imagery

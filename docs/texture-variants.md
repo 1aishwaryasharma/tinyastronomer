@@ -1,5 +1,13 @@
 # Texture and model delivery tiers
 
+The December 2026 Earth update replaced the November cloud textures below
+with [NASA Blue Marble coverage masks](../public/assets/earth/README.md).
+The new 2048 × 1024 and 1024 × 512 masks weigh 211 KB and 59 KB respectively.
+The new 320, 480, 720 and 922 px home previews weigh 18, 32, 54 and 98 KB.
+Both tiers still pass the original limits in `asset-budget.test.ts`.
+
+## November 2026 measurements
+
 Decision record for the Nov 2026 UX review, item 3 ("shrink what the 3D
 scenes download"). Measurements are file sizes on disk (bytes on the wire are
 the same: the dev server and Cloudflare serve these files uncompressed).

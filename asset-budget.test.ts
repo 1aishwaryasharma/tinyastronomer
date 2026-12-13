@@ -17,15 +17,16 @@ test('the Light Study payload has a compact tier for phones', () => {
   expect(index).toContain('const moonPaths = compact ? COMPACT_MOON_TEXTURE_PATHS : MOON_TEXTURE_PATHS;');
 
   const compact = ['earth/day-2k.webp', 'earth/normal-1k.webp', 'earth/specular-1k.webp', 'earth/lights-1k.webp',
-    'earth/clouds-512.webp', 'moon/color-1k.webp', 'moon/height-512.webp'];
+    'earth/cloud-cover-1k.webp', 'moon/color-1k.webp', 'moon/height-512.webp'];
   const full = ['earth/day-4k.jpg', 'earth/normal-2k.webp', 'earth/specular-2k.webp', 'earth/lights-2k.webp',
-    'earth/clouds-1k.webp', 'moon/color-2k.webp', 'moon/height-1k.webp'];
+    'earth/cloud-cover-2k.webp', 'moon/color-2k.webp', 'moon/height-1k.webp'];
   for (const path of [...compact, ...full]) {
     expect(earth, `${path} must be a declared texture path`).toContain(`assets/${path}`);
   }
   // three.module.min.js imports three.core.min.js, which the review's 2.49 MB
   // figure left out; the study really downloaded about 2.88 MB before.
-  const runtime = size('vendor/three/three.module.min.js') + size('vendor/three/three.core.min.js') + size('common.bundle.js');
+  const runtime = size('vendor/three/three.module.min.js') + size('vendor/three/three.core.min.js') + size('common.bundle.js')
+    + size('assets/stars/field.bin') + size('assets/stars/milky-way.webp');
   const compactTotal = compact.reduce((sum, path) => sum + size(`assets/${path}`), 0);
   const fullTotal = full.reduce((sum, path) => sum + size(`assets/${path}`), 0);
   expect(compactTotal, 'phone textures').toBeLessThan(560 * KB);

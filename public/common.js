@@ -14,11 +14,13 @@ import {
   initMobileHints,
   initMobileInfoPanels,
   initSceneAccessibility,
-  prefersReducedMotion,
+  reducedMotion,
   revealRailButton,
   setText
-} from './chrome.js?v=20261201-2';
+} from './chrome.js?v=20261211-3';
 import * as THREE from 'three';
+import { buildCorona } from './solar-plasma.js';
+import { buildStarfield } from './starfield.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { FXAAPass } from 'three/addons/postprocessing/FXAAPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
@@ -137,60 +139,6 @@ float fbm(vec3 p) {
     return 42 * n;
   }
 
-  // ── Twinkling starfield ──
-  function createStarfield(opts) {
-    opts = opts || {};
-    const count = opts.count || 4500;
-    const innerR = opts.innerR || 600;
-    const outerR = opts.outerR || 1000;
-    const uniforms = { uTime: { value: 0 } };
-
-    const geometry = new THREE.BufferGeometry();
-    const positions = new Float32Array(count * 3);
-    const colors = new Float32Array(count * 3);
-    const sizes = new Float32Array(count);
-    const phases = new Float32Array(count);
-    for (let i = 0; i < count; i++) {
-      const r = innerR + Math.random() * (outerR - innerR);
-      const theta = Math.random() * Math.PI * 2;
-      const phi = Math.acos(2 * Math.random() - 1);
-      positions[i*3]     = r * Math.sin(phi) * Math.cos(theta);
-      positions[i*3 + 1] = r * Math.sin(phi) * Math.sin(theta);
-      positions[i*3 + 2] = r * Math.cos(phi);
-      const t = Math.random();
-      const tint = t < 0.7 ? [1, 1, 1] : t < 0.85 ? [1, 0.92, 0.78] : [0.78, 0.86, 1];
-      colors[i*3] = tint[0]; colors[i*3+1] = tint[1]; colors[i*3+2] = tint[2];
-      sizes[i] = Math.random() < 0.05 ? 5.5 : (1.5 + Math.random() * 2.0);
-      phases[i] = Math.random() * Math.PI * 2;
-    }
-    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-    geometry.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
-    geometry.setAttribute('phase', new THREE.BufferAttribute(phases, 1));
-
-    const material = new THREE.ShaderMaterial({
-      uniforms, vertexColors: true, transparent: true,
-      depthWrite: false, blending: THREE.AdditiveBlending,
-      vertexShader: `
-        attribute float size; attribute float phase;
-        uniform float uTime; varying vec3 vColor; varying float vTwinkle;
-        void main() {
-          vColor = color;
-          vTwinkle = 0.65 + 0.35 * sin(uTime * 1.7 + phase);
-          gl_PointSize = size * (0.85 + 0.3 * sin(uTime * 2.3 + phase * 1.7));
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-        }`,
-      fragmentShader: `
-        varying vec3 vColor; varying float vTwinkle;
-        void main() {
-          float d = length(gl_PointCoord - 0.5);
-          float a = (1.0 - smoothstep(0.0, 0.5, d)) * vTwinkle * 0.9;
-          gl_FragColor = vec4(vColor, a);
-        }`
-    });
-    return { points: new THREE.Points(geometry, material), uniforms };
-  }
-
   // ── A back-side additive glow shell (sun halo / corona) ──
   function glowShell(radius, color, bias, exp, mult) {
     return new THREE.Mesh(
@@ -212,7 +160,7 @@ float fbm(vec3 p) {
     );
   }
 
-  // ── The Sun: turbulent granulating core + two glow shells ──
+  // ── The Sun ──
   function createSun(radius) {
     const group = new THREE.Group();
     const uniforms = {
@@ -220,37 +168,43 @@ float fbm(vec3 p) {
       uTime: { value: 0 }
     };
     const core = new THREE.Mesh(
-      new THREE.SphereGeometry(radius, 64, 64),
+      new THREE.SphereGeometry(radius, 128, 96),
       new THREE.ShaderMaterial({
         uniforms,
         vertexShader: `
-          varying vec3 vPos; varying vec3 vN;
+          varying vec3 vPos, vN, vView;
           void main() {
-            vPos = position; vN = normalize(normalMatrix * normal);
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            vec4 mv = modelViewMatrix * vec4(position, 1.0);
+            vPos = position;
+            vN = normalMatrix * normal;
+            vView = -mv.xyz;
+            gl_Position = projectionMatrix * mv;
           }`,
         fragmentShader: GLSL_NOISE + `
-          varying vec3 vPos; varying vec3 vN; uniform float uOutputScale; uniform float uTime;
+          varying vec3 vPos, vN, vView;
+          uniform float uOutputScale, uTime;
           void main() {
             vec3 p = normalize(vPos);
-            float n1 = fbm(p * 3.5 + vec3(uTime * 0.04, uTime * 0.03, -uTime * 0.02));
-            float n2 = fbm(p * 9.0 - vec3(uTime * 0.06, 0.0, uTime * 0.05));
-            float v = clamp(0.5 + n1 * 0.55 + n2 * 0.35, 0.0, 1.0);
-            vec3 deep = vec3(0.82, 0.28, 0.02);
-            vec3 mid  = vec3(1.00, 0.62, 0.12);
-            vec3 hot  = vec3(1.00, 0.95, 0.74);
-            vec3 col = mix(deep, mid, smoothstep(0.18, 0.55, v));
-            col = mix(col, hot, smoothstep(0.55, 0.92, v));
-            float limb = clamp(dot(normalize(vN), vec3(0.0, 0.0, 1.0)), 0.0, 1.0);
-            col *= 0.5 + 0.7 * limb;
-            // Keep this custom emissive shader in the same HDR range as the
-            // r155-migrated direct lights so its hottest regions still bloom.
+            vec3 drift = uTime * vec3(0.036, 0.02, -0.03);
+            float field = fbm(p * 5.2 + drift);
+            float curl = snoise(p * 22.0 - drift + field);
+            // Fade granules as they get smaller than a pixel, including at the limb.
+            float pixel = length(fwidth(p));
+            float cells = snoise(p * 86.0 + drift * 4.0 + curl * 0.45);
+            float grain = snoise(p * 192.0 - drift * 6.0);
+            float heat = 0.46 + 0.63 * field + 0.17 * curl;
+            heat += cells * 0.205 * (1.0 - smoothstep(0.009, 0.03, pixel));
+            heat += grain * 0.125 * (1.0 - smoothstep(0.004, 0.013, pixel));
+            vec3 col = mix(vec3(0.46, 0.032, 0.002), vec3(0.99, 0.253, 0.016), smoothstep(0.07, 0.56, heat));
+            col = mix(col, vec3(1.52, 0.99, 0.32), smoothstep(0.55, 0.98, heat));
+            float limb = max(dot(normalize(vN), normalize(vView)), 0.0);
+            col *= 0.36 + 0.64 * pow(limb, 0.6);
             gl_FragColor = vec4(col * 1.45 * uOutputScale, 1.0);
           }`
       })
     );
-    const inner  = glowShell(radius * 1.08, 0xffba50, 0.7, 2.0, 1.0);
-    const corona = glowShell(radius * 1.45, 0xff8a30, 0.55, 3.0, 0.6);
+    const inner = glowShell(radius * 1.014, 0xff9747, 0.7, 2.0, 0.65);
+    const corona = buildCorona(THREE, radius, uniforms, GLSL_NOISE);
     group.add(core, inner, corona);
     return { group, core, inner, corona, uniforms };
   }
@@ -417,6 +371,7 @@ float fbm(vec3 p) {
       azimuth: opts.azimuth != null ? opts.azimuth : 0.3,
       elevation: opts.elevation != null ? opts.elevation : 0.2,
       distance: opts.distance != null ? opts.distance : 11,
+      onInput: opts.onInput,
       interacting: false
     };
     cam.azimuthTarget = cam.azimuth;
@@ -455,6 +410,7 @@ float fbm(vec3 p) {
     window.addEventListener('mousemove', (e) => {
       if (!dragging) return;
       const dx = e.clientX - lastX, dy = e.clientY - lastY;
+      if (dx || dy) cam.onInput?.();
       dragDist += Math.abs(dx) + Math.abs(dy);
       cam.azimuthTarget   -= dx * 0.005;
       cam.elevationTarget += dy * 0.005;
@@ -471,6 +427,7 @@ float fbm(vec3 p) {
       cam.interacting = false;
     });
     dom.addEventListener('wheel', (e) => {
+      cam.onInput?.();
       cam.distanceTarget += e.deltaY * zoomSpeed * (1 + cam.distance * zoomScale);
       cam.distanceTarget = clamp(cam.distanceTarget, minD, maxDFn());
       e.preventDefault();
@@ -493,6 +450,7 @@ float fbm(vec3 p) {
     dom.addEventListener('touchmove', (e) => {
       if (e.touches.length === 1 && touchPrev) {
         const dx = e.touches[0].clientX - touchPrev.x, dy = e.touches[0].clientY - touchPrev.y;
+        if (dx || dy) cam.onInput?.();
         touchMoved += Math.abs(dx) + Math.abs(dy);
         cam.azimuthTarget   -= dx * 0.005;
         cam.elevationTarget += dy * 0.005;
@@ -502,6 +460,7 @@ float fbm(vec3 p) {
       } else if (e.touches.length === 2 && pinchPrev) {
         const dx = e.touches[0].clientX - e.touches[1].clientX, dy = e.touches[0].clientY - e.touches[1].clientY;
         const d = Math.hypot(dx, dy);
+        cam.onInput?.();
         cam.distanceTarget *= pinchPrev / d;
         cam.distanceTarget = clamp(cam.distanceTarget, minD, maxDFn());
         pinchPrev = d;
@@ -524,6 +483,21 @@ float fbm(vec3 p) {
       cam.interacting = false;
     });
 
+    cam.pose = () => ({
+      target: cam.target.clone(),
+      azimuth: cam.azimuth, azimuthTarget: cam.azimuthTarget,
+      elevation: cam.elevation, elevationTarget: cam.elevationTarget,
+      distance: cam.distance, distanceTarget: cam.distanceTarget
+    });
+    cam.setPose = pose => {
+      cam.target.copy(pose.target);
+      cam.azimuth = pose.azimuth;
+      cam.azimuthTarget = pose.azimuthTarget;
+      cam.elevation = pose.elevation;
+      cam.elevationTarget = pose.elevationTarget;
+      cam.distance = pose.distance;
+      cam.distanceTarget = pose.distanceTarget;
+    };
     cam.maxDistance = maxDFn;
     cam.update = function () {
       cam.azimuth   += (cam.azimuthTarget   - cam.azimuth)   * damp;
@@ -683,7 +657,7 @@ float fbm(vec3 p) {
       ? opts.maxDistance : (() => (opts.maxDistance != null ? opts.maxDistance : 100));
     const EL = Math.PI / 2 - 0.05;
     window.addEventListener('keydown', (e) => {
-      if (ignoresSceneKeys(e)) return;
+      if (ignoresSceneKeys(e) || opts.enabled?.() === false) return;
       let handled = true;
       switch (e.key) {
         case 'ArrowLeft':  cam.azimuthTarget += rotStep; break;
@@ -694,7 +668,7 @@ float fbm(vec3 p) {
         case '-': case '_': cam.distanceTarget = clamp(cam.distanceTarget * 1.12, minD, maxDFn()); break;
         default: handled = false;
       }
-      if (handled) e.preventDefault();
+      if (handled) { cam.onInput?.(); e.preventDefault(); }
     });
   }
 
@@ -1055,6 +1029,9 @@ float fbm(vec3 p) {
       playIcon.innerHTML = sim.playing ? PAUSE_ICON : PLAY_ICON;
       playBtn.setAttribute('aria-label', sim.playing ? 'Pause simulation' : 'Play simulation');
     }
+    reducedMotion.addEventListener('change', () => {
+      if (reducedMotion.matches) { sim.playing = false; update(); }
+    });
     playBtn.addEventListener('click', () => { sim.playing = !sim.playing; update(); });
     update();
     return update;
@@ -1123,7 +1100,10 @@ float fbm(vec3 p) {
       btn.className = 'view-pad-btn ' + className;
       btn.setAttribute('aria-label', label);
       btn.innerHTML = '<svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + PAD_ICONS[iconKey] + '</svg>';
-      btn.addEventListener('click', action);
+      btn.addEventListener('click', () => {
+        if (action !== opts.onRecenter) cam.onInput?.();
+        action();
+      });
       pad.appendChild(btn);
       return btn;
     }
@@ -1166,7 +1146,7 @@ float fbm(vec3 p) {
     createQualityGovernor,
     createRenderer,
     createScene,
-    createStarfield,
+    createStarfield: sun => buildStarfield(THREE, sun, seededRandom(537)),
     createSun,
     createViewPad,
     failWebGL,
@@ -1176,7 +1156,7 @@ float fbm(vec3 p) {
     initMobileHints,
     initMobileInfoPanels,
     initSceneAccessibility,
-    prefersReducedMotion,
+    get prefersReducedMotion() { return reducedMotion.matches; },
     projectToScreen,
     revealRailButton,
     seededRandom,

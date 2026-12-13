@@ -15,17 +15,18 @@
    Scroll position picks the chapter and its progress (mission-story.js);
    each chapter turns progress into a mission time and a camera pose. The
    flight is trajectory.json, rebuilt from NASA's published record; the
-   ground is terrain.bin, tranquility.jpg and base.jpg (Lunar Reconnaissance
+   ground is terrain.bin, tranquility.jpg and approach.webp (Lunar Reconnaissance
    Orbiter). */
-import { SPACE } from '/common.bundle.js?v=20261201-2';
+import { SPACE } from '/common.bundle.js?v=20261211-3';
 import { clockTime, formatDate, lerp, sampleRows, smooth } from '/mission-orbits.js?v=20261121-2';
-import { createMissionKit } from '/mission-scene.js?v=20261201-2';
+import { createEarthAtmosphere, createEarthClouds, createEarthSurface, EARTH_SHAPE, loadEarthTextureSet } from '/earth-visuals.js?v=20261212-1';
+import { createMissionKit } from '/mission-scene.js?v=20261211-3';
 import { mountMissionSound } from '/mission-audio.js?v=20261201-2';
 import { createPartPicker } from '/mission-story.js?v=20261201-2';
 import {
-  EARTH_RADIUS_KM, FARTHEST_WALK_M, FINAL_SECONDS, LEFT_BEHIND, LIVE_KM_STEP, MOON_RADIUS_KM, PARTS, PLACES, RECORDINGS, TERRAIN,
+  EARTH_RADIUS_KM, FARTHEST_WALK_M, LEFT_BEHIND, LIVE_KM_STEP, MOON_RADIUS_KM, PARTS, PLACES, RECORDINGS, TERRAIN,
   createFlight, groundAt, terrainGrids,
-} from '/missions/apollo-11-mission.js?v=20261201-2';
+} from '/missions/apollo-11-mission.js?v=20261212-1';
 
 const ASSETS = '/assets/missions/apollo-11/';
 const $ = (id) => document.getElementById(id);
@@ -134,53 +135,32 @@ function turnGlobe(kit, mesh, axes, x = new kit.THREE.Vector3(), y = new kit.THR
   kit.E(axes[0], x); kit.E(axes[2], y); z.crossVectors(x, y);
   mesh.quaternion.setFromRotationMatrix(m.makeBasis(x, y, z));
 }
-// A ball that takes its map when asked to.
-function globe(kit, radius, url, color) {
-  const { THREE } = kit;
-  const mesh = new THREE.Mesh(new THREE.SphereGeometry(radius, 128, 80), new THREE.MeshStandardMaterial({ color, roughness: 1, metalness: 0 }));
+function deferredMap(kit, url, apply) {
   let requested = false;
-  mesh.userData.load = () => {
+  return () => {
     if (requested) return;
     requested = true;
-    new THREE.TextureLoader().load(url, (map) => {
-      map.colorSpace = THREE.SRGBColorSpace;
+    new kit.THREE.TextureLoader().load(url, (map) => {
       map.anisotropy = kit.renderer.capabilities.getMaxAnisotropy();
-      mesh.material.map = map;
-      mesh.material.color.set(0xffffff);
-      mesh.material.needsUpdate = true;
+      apply(map);
       kit.invalidate();
     }, undefined, () => { requested = false; });
   };
+}
+
+function globe(kit, radius, url, color) {
+  const { THREE } = kit;
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(radius, 128, 80), new THREE.MeshStandardMaterial({ color, roughness: 1, metalness: 0 }));
+  mesh.userData.load = deferredMap(kit, url, (map) => {
+    map.colorSpace = THREE.SRGBColorSpace;
+    mesh.material.map = map;
+    mesh.material.color.set(0xffffff);
+    mesh.material.needsUpdate = true;
+  });
   return mesh;
 }
 const earthGlobe = (kit, radius) => globe(kit, radius, compact ? '/assets/earth/day-2k.webp' : '/assets/earth/day-4k.jpg', 0x2a4a7a);
 const moonGlobe = (kit, radius) => globe(kit, radius, compact ? '/assets/moon/color-1k.webp' : '/assets/moon/color-2k.webp', 0x8a8780);
-
-// A thin shell of air round the Earth, glowing where the Sun lights its rim.
-function airShell(kit, radius, toSun) {
-  const { THREE } = kit;
-  return new THREE.Mesh(new THREE.SphereGeometry(radius, 96, 64), new THREE.ShaderMaterial({
-    uniforms: { uSun: { value: toSun } },
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.BackSide,
-    vertexShader: `
-      varying vec3 vN; varying vec3 vV; varying vec3 vW;
-      void main() {
-        vec4 mv = modelViewMatrix * vec4(position, 1.0);
-        vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz);
-        vW = normalize((modelMatrix * vec4(normal, 0.0)).xyz);
-        gl_Position = projectionMatrix * mv;
-      }`,
-    fragmentShader: `
-      varying vec3 vN; varying vec3 vV; varying vec3 vW;
-      uniform vec3 uSun;
-      void main() {
-        float facing = abs(dot(normalize(vN), normalize(vV)));
-        float rim = pow(max(0.0, 1.0 - facing), 2.6) * smoothstep(0.0, 0.25, facing);
-        float day = smoothstep(-0.25, 0.5, dot(normalize(vW), uSun));
-        gl_FragColor = vec4(vec3(0.3, 0.56, 1.0) * rim * day * 1.5, 1.0);
-      }`,
-  }));
-}
 
 /* The Earth, for the launch and for the splashdown. */
 function buildEarth(kit) {
@@ -190,7 +170,24 @@ function buildEarth(kit) {
   const ORIGIN = new THREE.Vector3();
   const earth = earthGlobe(kit, 1);
   const toSun = new THREE.Vector3(1, 0, 0);
-  group.add(earth, airShell(kit, 1.02, toSun));
+  // Apollo positions are measured in equatorial radii. Keep the air,
+  // clouds and surface on that same ellipsoid, without modern city lights.
+  const radius = 1 / EARTH_SHAPE.equatorialScale;
+  const sunDir = { value: toSun };
+  earth.geometry.scale(1, EARTH_SHAPE.polarScale * radius, 1);
+  earth.add(createEarthAtmosphere(radius, sunDir));
+  group.add(earth);
+  let skyLoaded = false;
+  function load() {
+    if (!skyLoaded) {
+      skyLoaded = true;
+      const textures = loadEarthTextureSet(kit.renderer, undefined, ['specular', 'clouds'], { compact, onLoad: kit.invalidate });
+      earth.material = createEarthSurface(textures, sunDir);
+      earth.material.color.set(0x2a4a7a);
+      earth.add(createEarthClouds(radius, textures.clouds, sunDir));
+    }
+    earth.userData.load();
+  }
   const rise = flight.out.filter((row) => row[0] <= DAYS.tli + 0.06);
   const fallRows = flight.back.filter((row) => row[0] >= DAYS.entry - 0.06);
   const up = kit.trail(group, kit.track(rise, EARTH_RADIUS_KM), { width: 2.8, ahead: 0.2 });
@@ -223,7 +220,7 @@ function buildEarth(kit) {
   const heightKm = (here) => Math.max(0, here.length() * EARTH_RADIUS_KM - 6371);
   return {
     group,
-    load: earth.userData.load,
+    load,
     chapters: {
       launch: {
         phoneBack: 1.25,
@@ -325,6 +322,33 @@ function buildEarthMoon(kit) {
   };
 }
 
+// The LROC colour and LOLA slope crops share the same geographic bounds.
+// Leave the global map in place beyond the crop and while either one loads.
+function orbitalDetail(kit, material) {
+  const loadSlopes = deferredMap(kit, ASSETS + 'slopes.webp', (slopes) => {
+    const { west, east, south, north } = TERRAIN.orbital;
+    slopes.repeat.set(360 / (east - west), 180 / (north - south));
+    slopes.offset.set(-(180 + west) / (east - west), -(90 + south) / (north - south));
+    material.normalMap = slopes;
+    material.needsUpdate = true;
+  });
+  const loadColor = deferredMap(kit, ASSETS + 'mare.webp', (color) => {
+    color.colorSpace = kit.THREE.SRGBColorSpace;
+    material.onBeforeCompile = shader => {
+      if (!material.normalMap || !material.map) return;
+      shader.uniforms.mare = { value: color };
+      shader.fragmentShader = 'uniform sampler2D mare;\n' + shader.fragmentShader.replace('#include <map_fragment>', `
+        #include <map_fragment>
+        vec2 edge = min(vNormalMapUv, 1.0 - vNormalMapUv);
+        float blend = smoothstep(0.0, 0.08, min(edge.x, edge.y));
+        diffuseColor.rgb = mix(diffuseColor.rgb, texture2D(mare, vNormalMapUv).rgb, blend);
+      `);
+    };
+    material.needsUpdate = true;
+  });
+  return () => { loadSlopes(); loadColor(); };
+}
+
 /* The Moon, with the two craft in orbit round it. */
 function buildMoon(kit) {
   const { THREE, addGlow, place, pose } = kit;
@@ -332,6 +356,7 @@ function buildMoon(kit) {
   kit.scene.add(group);
   const ORIGIN = new THREE.Vector3();
   const moon = moonGlobe(kit, 1);
+  const loadDetail = orbitalDetail(kit, moon.material);
   group.add(moon);
   const columbiaTrack = kit.track(flight.columbia, MOON_RADIUS_KM), eagleTrack = kit.track(flight.eagle, MOON_RADIUS_KM);
   const stretch = (track, from, to, options) => {
@@ -382,7 +407,7 @@ function buildMoon(kit) {
 
   return {
     group,
-    load: moon.userData.load,
+    load() { moon.userData.load(); loadDetail(); },
     chapters: {
       arrival: {
         phoneBack: 1.2,
@@ -470,43 +495,84 @@ function buildMoon(kit) {
   };
 }
 
-// A sheet of real ground: one vertex a post of a grid of terrain.bin, with
-// the orbiter's picture laid on it. The scene's x runs east, y up and z
-// south, in metres from the lander. Flat and plain grey until its heights
-// and its picture arrive.
-function groundSheet(kit, grid, picture) {
+// Both views share the same two photographs, registered in metres from
+// Eagle. The wide view remains usable if the close-up fails to load.
+function groundPhotos(kit) {
+  const uniforms = {
+    wideMap: { value: null }, detailMap: { value: null },
+    hasWide: { value: false }, hasDetail: { value: false },
+    soilMap: { value: null }, hasSoil: { value: false }, showSoil: { value: true },
+  };
+  const photo = (name, texture, ready) => deferredMap(kit, ASSETS + name, (map) => {
+    map.colorSpace = kit.THREE.SRGBColorSpace;
+    texture.value = map;
+    ready.value = true;
+  });
+  const wide = photo('tranquility.jpg', uniforms.wideMap, uniforms.hasWide);
+  const detail = photo('approach.webp', uniforms.detailMap, uniforms.hasDetail);
+  const soil = deferredMap(kit, ASSETS + 'soil.webp', (grain) => {
+    grain.wrapS = grain.wrapT = kit.THREE.MirroredRepeatWrapping;
+    uniforms.soilMap.value = grain;
+    uniforms.hasSoil.value = true;
+  });
+  return { uniforms, load() { wide(); detail(); soil(); } };
+}
+
+function groundSheet(kit, grid, photos) {
   const { THREE } = kit;
   const spanX = grid.east - grid.west, spanZ = grid.north - grid.south;
   const geometry = new THREE.PlaneGeometry(spanX * (1 - 1 / grid.width), spanZ * (1 - 1 / grid.height), grid.width - 1, grid.height - 1);
   geometry.rotateX(-Math.PI / 2);
   geometry.translate((grid.east + grid.west) / 2, 0, -(grid.north + grid.south) / 2);
-  const position = geometry.attributes.position, uv = geometry.attributes.uv;
-  for (let i = 0; i < position.count; i++) {
-    const col = i % grid.width, row = (i - col) / grid.width;
-    uv.setXY(i, (col + 0.5) / grid.width, 1 - (row + 0.5) / grid.height);
-  }
+  const position = geometry.attributes.position;
+  const bounds = ({ west, east, south, north }) => new THREE.Vector4(west, south, east - west, north - south);
   const material = new THREE.ShaderMaterial({
-    uniforms: { uMap: { value: null }, uHasMap: { value: 0 } },
+    uniforms: {
+      ...photos.uniforms,
+      wide: { value: bounds(TERRAIN.wide) },
+      detail: { value: bounds(TERRAIN.detail) },
+    },
     transparent: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2,
     vertexShader: `
-      varying vec2 vUv;
-      void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-    // The picture is black-and-white, and so, very nearly, is the Moon.
-    fragmentShader: `
-      uniform sampler2D uMap; uniform float uHasMap;
-      varying vec2 vUv;
+      uniform vec4 wide, detail;
+      varying vec2 vUv, wideUv, detailUv;
       void main() {
-        float grey = mix(0.42, texture2D(uMap, vUv).r, uHasMap);
-        vec3 shade = vec3(1.0, 0.975, 0.94) * grey * 0.9;
-        vec2 inset = min(vUv, 1.0 - vUv);
-        float edge = smoothstep(0.0, 0.08, inset.x) * smoothstep(0.0, 0.08, inset.y);
-        gl_FragColor = vec4(shade, edge);
+        vec2 ground = vec2(position.x, -position.z);
+        wideUv = (ground - wide.xy) / wide.zw;
+        detailUv = (ground - detail.xy) / detail.zw;
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }`,
+    fragmentShader: `
+      uniform sampler2D wideMap, detailMap, soilMap;
+      uniform bool hasWide, hasDetail, hasSoil, showSoil;
+      uniform vec4 detail;
+      varying vec2 vUv, wideUv, detailUv;
+      float feather(vec2 coord) {
+        vec2 inset = min(coord, 1.0 - coord);
+        return smoothstep(0.0, 0.08, min(inset.x, inset.y));
+      }
+      void main() {
+        float grey = hasWide ? texture2D(wideMap, wideUv).r : 0.25;
+        if (hasDetail) grey = mix(grey, texture2D(detailMap, detailUv).r, feather(detailUv));
+        // Below the orbiter's resolution, break up enlarged texels with
+        // the fine grain of AS11-40-5876. Keep it fixed to the ground.
+        vec2 metres = detailUv * detail.zw;
+        float close = 1.0 - smoothstep(0.16, 0.55, min(length(dFdx(metres)), length(dFdy(metres))));
+        if (showSoil && hasSoil && hasDetail) {
+          float coarse = texture2D(soilMap, metres / 16.0).r;
+          float fine = texture2D(soilMap, mat2(0.8, 0.6, -0.6, 0.8) * metres / 6.0).r;
+          grey = mix(grey, 0.27, 0.09 * close);
+          grey *= max(0.0, 1.0 + close * (coarse + fine - 1.0) * 1.15);
+        }
+        vec3 shade = vec3(1.0, 0.98, 0.95) * grey * 0.55;
+        gl_FragColor = vec4(shade, feather(vUv));
+        #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
   });
   const mesh = new THREE.Mesh(geometry, material);
   mesh.renderOrder = 1;
-  let requested = false;
   return {
     mesh,
     setHeights(heights) {
@@ -514,37 +580,17 @@ function groundSheet(kit, grid, picture) {
       position.needsUpdate = true;
       geometry.computeBoundingSphere();
     },
-    load() {
-      if (requested) return;
-      requested = true;
-      new THREE.TextureLoader().load(ASSETS + picture, (map) => {
-        map.colorSpace = THREE.SRGBColorSpace;
-        map.anisotropy = kit.renderer.capabilities.getMaxAnisotropy();
-        material.uniforms.uMap.value = map;
-        material.uniforms.uHasMap.value = 1;
-        kit.invalidate();
-      }, undefined, () => { requested = false; });
-    },
   };
 }
 
 /* Two kilometres of Tranquility, and Eagle's last minute and a quarter. */
-function buildTranquility(kit) {
+function buildTranquility(kit, photos) {
   const { THREE, addGlow, place, orbit } = kit;
   const group = new THREE.Group();
   kit.scene.add(group);
-  const sheet = groundSheet(kit, TERRAIN.wide, 'tranquility.jpg');
+  const sheet = groundSheet(kit, TERRAIN.wide, photos);
   group.add(sheet.mesh);
-  // The drawn end of the landing, seen from the site: metres east, north
-  // and up.
-  const R = data.siteRadiusKm;
-  const approach = flight.eagle.filter((row) => row[0] >= DAYS.landing - (FINAL_SECONDS + 30) / 86400 && row[0] <= DAYS.landing).map((row) => {
-    const { east, north, up } = flight.siteFrame(row[0]);
-    const d = [row[1] - up[0] * R, row[2] - up[1] * R, row[3] - up[2] * R];
-    const dotWith = (axis) => (d[0] * axis[0] + d[1] * axis[1] + d[2] * axis[2]) * 1000;
-    return [row[0], dotWith(east), dotWith(north), Math.max(0, dotWith(up))];
-  });
-  const flown = kit.trail(group, kit.track(approach), { width: 2.8, ahead: 0.3 });
+  const flown = kit.trail(group, kit.track(flight.finalApproach()), { width: 2.8, ahead: 0.3 });
   flown.lines.forEach(occludable);
   const eagle = addGlow(group, 0xffe7b0, 0.03, 4);
   const site = addGlow(group, 0x6ab0ff, 0.012, 3), boulders = addGlow(group, 0x6ab0ff, 0.01, 2);
@@ -554,7 +600,6 @@ function buildTranquility(kit) {
   const focus = new THREE.Vector3();
   return {
     group,
-    load: sheet.load,
     setHeights(heights) {
       sheet.setHeights(heights);
       at(heights, 0, 0, 4, site.position);
@@ -567,14 +612,15 @@ function buildTranquility(kit) {
           const day = chapterDay.touchdown(p);
           eagle.position.copy(flown.update(day));
           const down = day >= DAYS.landing - 1e-7;
+          site.visible = !down;
           // From the south-west, low, looking back along the way Eagle came.
           focus.copy(eagle.position).multiplyScalar(0.45);
           orbit(focus, lerp(-0.75, -0.35, p) + (kit.reduced ? 0 : Math.sin(kit.time * 0.07) * 0.03), lerp(0.3, 0.42, p), lerp(2300, 760, smooth(0, 0.85, p)));
           const left = Math.max(0, (DAYS.landing - day) * 86400);
           kit.setClock(when(day, true), down ? 'On the Moon' : '<b>' + Math.ceil(left) + '</b> seconds to touchdown', down ? 'Fuel left for 45 seconds' : 'Ground real · path drawn');
           clockNote('');
-          place('t-eagle', 'Eagle', eagle.position, { ...CRAFT_TAG, rank: 6 });
-          place('t-site', 'Tranquility Base', site.position, { cls: 'is-home', dx: 12, dy: 12, rank: 4 });
+          place('t-eagle', down ? 'Eagle · Tranquility Base' : 'Eagle', eagle.position, { ...CRAFT_TAG, rank: 6 });
+          if (!down) place('t-site', 'Tranquility Base', site.position, { cls: 'is-home', dx: 12, dy: 12, rank: 4 });
           place('t-boulders', PLACES.boulders.name, boulders.position, { cls: 'is-dim', dx: 12, dy: -14, rank: 3 });
         },
       },
@@ -583,12 +629,23 @@ function buildTranquility(kit) {
 }
 
 /* The 384 metres round the lander, with the lander on it. */
-function buildBase(kit) {
+function buildBase(kit, photos) {
   const { THREE, addGlow, place, orbit } = kit;
   const group = new THREE.Group();
   kit.scene.add(group);
-  const sheet = groundSheet(kit, TERRAIN.near, 'base.jpg');
+  const sheet = groundSheet(kit, TERRAIN.near, photos);
   group.add(sheet.mesh);
+  // The orbiter saw just the descent stage. Cast the complete lander's
+  // silhouette onto the same measured ground for the moonwalk.
+  const shadow = new THREE.Mesh(sheet.mesh.geometry, new THREE.ShadowMaterial({ opacity: 0.96, depthWrite: false }));
+  shadow.renderOrder = 2;
+  shadow.receiveShadow = true;
+  group.add(shadow);
+  const sunlight = kit.sunLight.shadow;
+  Object.assign(sunlight.camera, { left: -10, right: 10, top: 10, bottom: -10, near: 180, far: 250 });
+  sunlight.camera.updateProjectionMatrix();
+  sunlight.normalBias = 0.025;
+  sunlight.autoUpdate = false;
   // Eagle came to rest facing west, turned 13° toward the south. The model's
   // ladder is on its +Z side.
   const lander = new THREE.Group();
@@ -615,7 +672,6 @@ function buildBase(kit) {
   const showCabin = (shown) => { for (const part of cabin) part.visible = shown; };
   return {
     group,
-    load: sheet.load,
     setHeights(heights) {
       sheet.setHeights(heights);
       const ground = (east, north) => groundAt(heights, TERRAIN.near, east, north);
@@ -627,13 +683,19 @@ function buildBase(kit) {
       const eagle = model.getObjectByName('Eagle').clone(true);
       lander.add(eagle);
       cabin = [];
-      eagle.traverse((node) => { if (node.isMesh && !LEFT_BEHIND.includes(node.name)) cabin.push(node); });
+      eagle.traverse((node) => {
+        if (!node.isMesh) return;
+        node.castShadow = node.receiveShadow = true;
+        if (!LEFT_BEHIND.includes(node.name)) cabin.push(node);
+      });
+      sunlight.needsUpdate = true;
     },
     chapters: {
       surface: {
         phoneBack: 1.25,
         play(p) {
           kit.light(PICTURE_LIGHT);
+          shadow.visible = true;
           showCabin(true);
           ring.visible = true;
           const day = chapterDay.surface(p);
@@ -653,6 +715,7 @@ function buildBase(kit) {
         phoneBack: 1.25,
         play(p) {
           kit.light(PICTURE_LIGHT);
+          shadow.visible = false;
           showCabin(false);
           ring.visible = false;
           marks.walkedTo.visible = false; marks.instruments.visible = true;
@@ -744,14 +807,15 @@ function startScene(kit) {
   const earth = buildEarth(kit);
   const earthMoon = buildEarthMoon(kit);
   const moon = buildMoon(kit);
-  const tranquility = buildTranquility(kit);
-  const base = buildBase(kit);
+  const photos = groundPhotos(kit);
+  const tranquility = buildTranquility(kit, photos);
+  const base = buildBase(kit, photos);
   const craft = buildCraft(kit, base);
   // The heights of the ground, fetched once, when the Moon comes near.
   let asked = false;
   const ground = {
     load() {
-      tranquility.load(); base.load();
+      photos.load();
       if (asked) return;
       asked = true;
       fetch(ASSETS + 'terrain.bin').then((reply) => (reply.ok ? reply.arrayBuffer() : Promise.reject(new Error(String(reply.status)))))
@@ -774,6 +838,9 @@ function startScene(kit) {
     },
     studio: STUDIO,
     onChapter(chapter) {
+      photos.uniforms.showSoil.value = chapter.id !== 'today';
+      kit.sunLight.castShadow = chapter.id === 'surface';
+      if (kit.sunLight.castShadow) kit.sunLight.shadow.needsUpdate = true;
       // Labels and the clock get a dark backing over the bright ground.
       document.body.classList.toggle('on-ground', chapter.stage === 'tranquility' || chapter.stage === 'base');
       for (const world of AHEAD[chapter.id] ?? []) world.load();
@@ -781,5 +848,5 @@ function startScene(kit) {
   });
 }
 
-const kit = createMissionKit();
+const kit = createMissionKit({ shadowMap: true });
 if (kit) startScene(kit);

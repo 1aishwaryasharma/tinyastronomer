@@ -17,19 +17,26 @@
 //                        wide   264 x 264 posts 8 m apart, 2.1 km a side
 //                        near   192 x 192 posts 2 m apart, 384 m a side
 //   tranquility.jpg    the 2 m picture over the wide grid, 1024 px
-//   base.jpg           the 50 cm picture over the near grid, 768 px
+//   approach.webp      the 50 cm picture shared by both grids, 2048 px
+//   slopes.webp        local normals from NASA SVS's LOLA elevation grid
+//   mare.webp          matching colour crop from the 8K LROC composite
+//   soil.webp          fine texture from Apollo 11 photograph AS11-40-5876
 // The numbers that place them (TERRAIN in apollo-11-mission.js) are printed
 // at the end and held to these files by the tests.
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
+import { MOON_RADIUS_KM, TERRAIN } from "../public/missions/apollo-11-mission.js";
 
 const args = process.argv.slice(2);
 const demPath = args.find((arg) => !arg.startsWith("--") && args[args.indexOf(arg) - 1] !== "--cache");
 if (!demPath) { console.error("usage: bun tools/build-apollo-11-terrain.ts /path/to/NAC_DTM_APOLLO11.TIF [--cache DIR]"); process.exit(1); }
 const cacheDir = args.includes("--cache") ? args[args.indexOf("--cache") + 1] : null;
 if (cacheDir) mkdirSync(cacheDir, { recursive: true });
+const scratch = cacheDir ?? mkdtempSync(`${tmpdir()}/apollo-11-`);
+if (!cacheDir) process.on("exit", () => rmSync(scratch, { recursive: true, force: true }));
 const OUT = fileURLToPath(new URL("../public/assets/missions/apollo-11/", import.meta.url));
 
 const PDS = "https://pds.lroc.im-ldi.com/data/LRO-L-LROC-5-RDR-V1.0/LROLRC_2001/DATA/SDP/NAC_DTM/APOLLO11/";
@@ -45,16 +52,34 @@ const SITE = { lat: 0.67408, lon: 23.47297 };
 const pixelOf = (map: { perDeg: number; line0: number; sample0: number }, lat: number, lon: number) =>
   ({ line: map.line0 - lat * map.perDeg, sample: map.sample0 + (lon - 180) * map.perDeg * COS });
 
-async function rows(photo: typeof WIDE_PHOTO, firstLine: number, count: number) {
-  const from = photo.dataAt + firstLine * photo.width * 2, to = from + count * photo.width * 2 - 1;
-  const cached = cacheDir && `${cacheDir}/${photo.file}.${from}-${to}.bin`;
-  if (cached && existsSync(cached)) return new Int16Array(readFileSync(cached).buffer.slice(0));
-  const reply = await fetch(PDS + photo.file, { headers: { Range: `bytes=${from}-${to}` } });
-  if (reply.status !== 206) throw new Error(`${photo.file}: expected a byte range, got ${reply.status}`);
+async function range(url: string, from: number, length: number) {
+  const to = from + length - 1;
+  const cached = cacheDir && `${cacheDir}/${url.split('/').pop()}.${from}-${to}.bin`;
+  if (cached && existsSync(cached) && Bun.file(cached).size === length) return Bun.file(cached).arrayBuffer();
+  const reply = await fetch(url, { headers: { Range: `bytes=${from}-${to}` } });
+  if (reply.status !== 206) throw new Error(`${url}: expected a byte range, got ${reply.status}`);
   const bytes = new Uint8Array(await reply.arrayBuffer());
+  if (bytes.length !== length) throw new Error(`${url}: incomplete range`);
   if (cached) writeFileSync(cached, bytes);
-  console.log(`fetched ${photo.file} bytes ${from}-${to}`);
-  return new Int16Array(bytes.buffer);
+  console.log(`fetched ${url} bytes ${from}-${to}`);
+  return bytes.buffer;
+}
+
+async function rows(photo: typeof WIDE_PHOTO, firstLine: number, count: number) {
+  return new Int16Array(await range(PDS + photo.file, photo.dataAt + firstLine * photo.width * 2, count * photo.width * 2));
+}
+
+async function sourceImage(url: string, name: string, hash: string) {
+  const path = `${scratch}/${name}`;
+  if (!existsSync(path)) {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`${name}: HTTP ${response.status}`);
+    await Bun.write(path, response);
+  }
+  if (createHash("sha256").update(readFileSync(path)).digest("hex") !== hash) {
+    throw new Error(`Unexpected source image for ${name}`);
+  }
+  return path;
 }
 
 /* ── The lander, found in the 50 cm picture: the brightest thing near where
@@ -133,9 +158,17 @@ bin.set(new Uint8Array(NEAR.heights.buffer), WIDE.heights.byteLength);
 writeFileSync(OUT + "terrain.bin", bin);
 
 /* ── Pictures ── */
+function encode(...args: string[]) {
+  const result = Bun.spawnSync(args);
+  if (result.exitCode !== 0) throw new Error(result.stderr.toString());
+}
+function webp(input: string, name: string, quality: number) {
+  encode("cwebp", "-quiet", "-m", "6", "-q", String(quality), input, "-o", OUT + name);
+}
+
 // The window of a picture over a grid, resampled to `size` pixels a side and
 // stretched from its 0.5th to its 99.5th percentile.
-async function picture(photo: typeof WIDE_PHOTO, g: typeof WIDE, size: number, name: string, quality: number) {
+async function picture(photo: typeof WIDE_PHOTO, g: typeof TERRAIN.detail, size: number, name: string, quality: number) {
   const at = pixelOf(photo, lander.lat, lander.lon);
   const top = Math.floor(at.line - g.north / photo.metres), count = Math.ceil((g.north - g.south) / photo.metres) + 2;
   const data = await rows(photo, top, count);
@@ -155,18 +188,69 @@ async function picture(photo: typeof WIDE_PHOTO, g: typeof WIDE, size: number, n
   const sorted = Float32Array.from(values).sort();
   const lo = sorted[Math.floor(sorted.length * 0.005)], hi = sorted[Math.floor(sorted.length * 0.995)];
   const grey = Uint8Array.from(values, (v) => Math.max(0, Math.min(255, Math.round(((v - lo) / (hi - lo)) * 255))));
-  const pgm = `${cacheDir ?? "/tmp"}/${name}.pgm`;
+  const pgm = `${scratch}/${name}.pgm`;
   await Bun.write(pgm, new Blob([`P5\n${size} ${size}\n255\n`, grey]));
-  const made = Bun.spawnSync(["ffmpeg", "-loglevel", "error", "-y", "-i", pgm, "-q:v", String(quality), OUT + name + ".jpg"]);
-  if (made.exitCode !== 0) throw new Error(made.stderr.toString());
-  return { lo, hi };
+  if (name.endsWith(".webp")) webp(pgm, name, quality);
+  else encode("ffmpeg", "-loglevel", "error", "-y", "-i", pgm, "-q:v", String(quality), OUT + name);
 }
-await picture(WIDE_PHOTO, WIDE, 1024, "tranquility", 5);
-await picture(NEAR_PHOTO, NEAR, 768, "base", 4);
+await picture(WIDE_PHOTO, WIDE, 1024, "tranquility.jpg", 5);
+await picture(NEAR_PHOTO, TERRAIN.detail, 2048, "approach.webp", 68);
+
+// The CGI Moon Kit's uncompressed TIFF starts at byte 8, in half-metres
+// with a constant offset. Average 2x2 posts before taking central differences.
+const { west, east, north, south } = TERRAIN.orbital;
+const ppd = 64, stride = 360 * ppd;
+const moonKit = "https://svs.gsfc.nasa.gov/vis/a000000/a004700/a004720/";
+const demRows = await range(moonKit + "ldem_64_uint.tif", 8 + (90 - north) * ppd * stride * 2, (north - south) * ppd * stride * 2);
+const lola = new Uint16Array(demRows);
+const width = (east - west) * ppd / 2, height = (north - south) * ppd / 2;
+const elevations = new Float32Array(width * height);
+for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+  const i = 2 * y * stride + (west + 180) * ppd + 2 * x;
+  elevations[y * width + x] = (lola[i] + lola[i + 1] + lola[i + stride] + lola[i + stride + 1]) / 8;
+}
+const rgb = new Uint8ClampedArray(width * height * 3);
+const step = MOON_RADIUS_KM * 1000 * Math.PI / (180 * ppd / 2);
+for (let y = 0; y < height; y++) {
+  const cosLat = Math.cos((north - (y + 0.5) * 2 / ppd) * Math.PI / 180);
+  for (let x = 0; x < width; x++) {
+    const i = y * width + x;
+    // Fade to a flat normal at the crop edge. The latitude axis points
+    // north in UV space, opposite to the order of the rows in the TIFF.
+    const fade = Math.min(1, Math.min(x, y, width - 1 - x, height - 1 - y) / 128);
+    const dx = fade ? (elevations[i - 1] - elevations[i + 1]) / (2 * step * cosLat) : 0;
+    const dy = fade ? (elevations[i + width] - elevations[i - width]) / (2 * step) : 0;
+    rgb[3 * i] = 127.5 * (1 + fade * dx);
+    rgb[3 * i + 1] = 127.5 * (1 + fade * dy);
+    rgb[3 * i + 2] = 255;
+  }
+}
+const ppm = `${scratch}/slopes.ppm`;
+await Bun.write(ppm, new Blob([`P6\n${width} ${height}\n255\n`, rgb]));
+webp(ppm, "slopes.webp", 88);
+
+// Scale the global 8192 px image slightly so each edge of the same
+// geographic crop falls on a whole pixel.
+const colorFile = "lroc_color_16bit_srgb_8k.tif";
+const color = await sourceImage(moonKit + colorFile, colorFile, "db7808e878b6a55eb409bb231eab8deb477f84b5c9d7396d76ff73e5d54992d9");
+const scale = 22.5;
+const crop = [(east - west), (north - south), (west + 180), (90 - north)].map(n => n * scale).join(":");
+const mare = `${scratch}/mare.ppm`;
+encode("ffmpeg", "-v", "error", "-y", "-i", color, "-vf", `scale=${360 * scale}:-1:flags=lanczos,format=rgb24,crop=${crop}`, mare);
+webp(mare, "mare.webp", 78);
+
+// Remove the broad lighting gradient from an undisturbed patch of soil.
+// Only this small-scale variation is reused below the orbiter's resolution.
+const soil = await sourceImage("https://www.lpi.usra.edu/resources/apollo/images/print/AS11/40/5876.jpg",
+  "soil5876.jpg", "135829ec2bbd6d6354841af1d214e1675671e16e3bb282adbfd11b065b5b23b3");
+const grain = `${scratch}/grain.png`;
+encode("ffmpeg", "-v", "error", "-y", "-i", soil, "-filter_complex",
+  "crop=512:512:1320:2850,format=gray,split[a][b];[b]gblur=sigma=6[blur];[a][blur]blend=all_mode=grainextract,lut=y=(val-128)*3+128,scale=256:256:flags=lanczos", grain);
+webp(grain, "soil.webp", 86);
 
 const describe = ({ heights, ...rest }: typeof WIDE) => rest;
 console.log("lander", { lat: Number(lander.lat.toFixed(5)), lon: Number(lander.lon.toFixed(5)), groundM: Math.round(groundM * 10) / 10, offEastM: Math.round(offEast * 10) / 10, offNorthM: Math.round(offNorth * 10) / 10 });
 console.log("wide", describe(WIDE));
 console.log("near", describe(NEAR));
 console.log("height model sha256", createHash("sha256").update(readFileSync(demPath)).digest("hex"));
-for (const name of ["terrain.bin", "tranquility.jpg", "base.jpg"]) console.log(name, readFileSync(OUT + name).length, "bytes");
+for (const name of ["terrain.bin", "tranquility.jpg", "approach.webp", "slopes.webp", "mare.webp", "soil.webp"]) console.log(name, readFileSync(OUT + name).length, "bytes");

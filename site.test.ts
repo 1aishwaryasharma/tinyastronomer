@@ -10,6 +10,7 @@ import {
   wallpaperFilename,
   wallpaperSize,
 } from "./public/capture.js";
+import { teachRadius, teachOrbit } from "./public/tour-scale.js";
 import {
   advanceTrackedCoordinate,
   relaxedPlanetDistance,
@@ -30,8 +31,6 @@ const allPages = (readdirSync(".", { recursive: true }) as string[])
   .sort((a, b) => Number(a.includes("/")) - Number(b.includes("/")) || a.localeCompare(b));
 const pages = allPages.filter((file) => file !== "404.html");
 const stops = pages.filter((file) => !file.includes("/"));
-const teachingRadius = (radiusKm: number) =>
-  Math.max(0.30, Math.min(0.55 * Math.pow(radiusKm / 6371, 0.4), 1.55));
 
 test("only the public directory is deployable", () => {
   const wrangler = JSON.parse(readFileSync("../wrangler.jsonc", "utf8"));
@@ -310,7 +309,10 @@ test('keyboard focus on an edge-to-edge scene uses a compact cue', () => {
 test('system reduced-motion preference uses play state as the animation policy', () => {
   const common = readFileSync('common.js', 'utf8');
   const chrome = readFileSync('chrome.js', 'utf8');
-  expect(chrome).toContain("matchMedia('(prefers-reduced-motion: reduce)')");
+  expect(readFileSync('motion.js', 'utf8')).toContain("matchMedia('(prefers-reduced-motion: reduce)')");
+  for (const file of ['chrome.js', 'home-launch.js', 'home-sky.js', 'tour-cinema.js']) {
+    expect(readFileSync(file, 'utf8')).not.toContain("matchMedia('(prefers-reduced-motion: reduce)')");
+  }
   expect(chrome).not.toContain('Reduced motion');
   expect(common).toContain('sim.playing = !sim.playing');
 
@@ -938,8 +940,8 @@ test('Grand Tour body framing leaves enough visual breathing room', () => {
   const apparentHeight = (radius: number, distance: number) =>
     (2 * Math.asin(radius / distance)) / (fov * Math.PI / 180);
 
-  const mercuryRadius = teachingRadius(2440);
-  const mercuryOrbit = 6 + 6 * Math.sqrt(0.387);
+  const mercuryRadius = teachRadius(2440);
+  const mercuryOrbit = teachOrbit(0.387);
   const mercuryFrame = sunAndPlanetFrame({
     aspect: 1.6,
     planetRadius: mercuryRadius,
@@ -947,11 +949,10 @@ test('Grand Tour body framing leaves enough visual breathing room', () => {
     sunRadius: 3.4,
     verticalFovDegrees: fov
   });
-  const jupiterRadius = teachingRadius(69911);
+  const jupiterRadius = teachRadius(69911);
   const jupiterDistance = relaxedPlanetDistance({
     aspect: 1.6,
-    hasRings: false,
-    moonExtent: 3.6 + 0.14,
+    extent: 3.6 + 0.14,
     planetRadius: jupiterRadius,
     verticalFovDegrees: fov
   });
@@ -968,15 +969,15 @@ test('Grand Tour tracking carries forward a moving body without camera lag', () 
 test('Grand Tour automatic framing follows viewport changes but preserves manual zoom', () => {
   const landscape = sunAndPlanetFrame({
     aspect: 1.6,
-    planetRadius: teachingRadius(2440),
-    separation: 6 + 6 * Math.sqrt(0.387),
+    planetRadius: teachRadius(2440),
+    separation: teachOrbit(0.387),
     sunRadius: 3.4,
     verticalFovDegrees: 45
   }).distance;
   const portrait = sunAndPlanetFrame({
     aspect: 390 / 844,
-    planetRadius: teachingRadius(2440),
-    separation: 6 + 6 * Math.sqrt(0.387),
+    planetRadius: teachRadius(2440),
+    separation: teachOrbit(0.387),
     sunRadius: 3.4,
     verticalFovDegrees: 45
   }).distance;
@@ -985,10 +986,13 @@ test('Grand Tour automatic framing follows viewport changes but preserves manual
   expect(updatedAutomaticDistance(landscape + 2, landscape, portrait)).toBeNull();
 });
 
-test('Earth night shader uses the current Three.js map UV varying', () => {
-  const index = readFileSync('index.html', 'utf8');
-  expect(index).toContain('texture2D(nightMap, vMapUv)');
-  expect(index).not.toContain('texture2D(nightMap, vUv)');
+test('Grand Tour uses the shared world-space Earth night shader and current map UV', () => {
+  const surface = readFileSync('earth-visuals.js', 'utf8');
+  expect(surface).toContain('texture2D(nightMap, vMapUv)');
+  expect(surface).not.toContain('texture2D(nightMap, vUv)');
+  const tour = readFileSync('tour-textures.js', 'utf8');
+  expect(tour).toContain('createEarthSurface(earthTextures, earthSunDir)');
+  expect(tour).not.toContain('onBeforeCompile');
 });
 
 test('WebGL scenes preserve their pre-upgrade lighting levels', () => {

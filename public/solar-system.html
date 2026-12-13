@@ -14,7 +14,7 @@
 }
 </script>
 <script type="module" src="scene-load-failure.js"></script>
-<script type="module" async src="chrome.js?v=20261201-2"></script>
+<script type="module" async src="chrome.js?v=20261211-3"></script>
 <meta name="theme-color" content="#050810">
 <link rel="canonical" href="https://tinyastronomer.com/solar-system">
 <link rel="icon" href="favicon.svg?v=20260816-20" type="image/svg+xml">
@@ -40,6 +40,7 @@
   .info-panel { --info-panel-top: 132px; width: 330px; }
   .info-title { font-size: 26px; line-height: 1.1; }
 
+  .label-layer { transition: opacity 0.32s ease-out; }
   .label-3d.selected { color: var(--accent); border-color: rgba(244,197,96,0.5); }
 
   .scale-note {
@@ -89,6 +90,8 @@
   #btn-quiz { color: var(--accent-cool); border-color: rgba(114, 196, 255, 0.4); background: rgba(114, 196, 255, 0.1); }
   #btn-quiz:hover { border-color: var(--accent-cool); background: rgba(114, 196, 255, 0.18); }
   #btn-quiz.active { color: var(--bg); border-color: var(--accent-cool); background: var(--accent-cool); }
+  #btn-cinema { color: var(--ink); border-color: var(--control-border); background: var(--hover-wash); }
+  #btn-cinema:hover { border-color: var(--ink); background: var(--control-active); }
   @media (min-width: 1280px) {
     .controls .mode-btn .mode-long { display: inline; }
     .controls .mode-btn .mode-short { display: none; }
@@ -111,10 +114,70 @@
     .controls { gap: 10px; padding: 10px 12px; }
     .controls .speed-slider { width: 72px; }
   }
+  @media (min-width: 821px) and (max-width: 900px), (max-width: 359px) {
+    .controls .mode-btn { padding-inline: 10px; }
+    .controls .mode-btn .ui-icon { display: none; }
+  }
 
   @media (max-width: 820px), (max-height: 520px) and (orientation: landscape) {
     body.mode-active .info-panel,
     body.scale-active .info-panel { display: none; }
+  }
+
+  /* Leave the dock and rail in place so the tour keeps its framing on return. */
+  .is-cinematic :is(.header, .scene-nav, .info-panel, .info-panel > *, .desktop-info-toggle,
+                    .side-rail, .controls, .stage, .view-pad, .hint, .scale-note) {
+    visibility: hidden !important;
+  }
+  .is-cinematic .label-layer { opacity: 0 !important; }
+  .is-cinematic #canvas-container::after { display: none; }
+  .is-cinematic #canvas-container { animation: reveal-world 0.65s ease-out; }
+  @keyframes reveal-world { from { opacity: 0; } }
+  .cinema {
+    --edge: clamp(18px, 3.6vw, 66px);
+    position: fixed; inset: 0; z-index: 15; pointer-events: none;
+    background: radial-gradient(ellipse 65% 48% at top left, rgba(2, 5, 12, 0.84), transparent);
+    transition: opacity 0.15s;
+  }
+  .cinema-idle .cinema { opacity: 0; transition-duration: 0.75s; }
+  .cinema-idle canvas { cursor: none !important; }
+  .cinema-idle .cinema button { pointer-events: none; }
+  .cinema-title, #cinema-exit { position: absolute; top: calc(var(--edge) + env(safe-area-inset-top)); }
+  .cinema-title { left: calc(var(--edge) + env(safe-area-inset-left)); text-shadow: 0 2px 15px #000; }
+  .cinema-title span {
+    display: flex; align-items: center; gap: 12px; margin-bottom: 12px;
+    font: 11px var(--font-mono); text-transform: uppercase; letter-spacing: 0.2em; color: var(--accent);
+  }
+  .cinema-title span::before { content: ''; width: 32px; height: 1px; background: currentColor; }
+  .cinema-title h2 { font: italic 400 clamp(40px, 5vw, 76px)/1 var(--font-display); letter-spacing: -0.035em; }
+  .cinema-bar, #cinema-exit {
+    display: flex; align-items: center; border-radius: var(--radius-pill);
+    border: 1px solid var(--line-strong); background: var(--panel); backdrop-filter: var(--glass-blur);
+  }
+  #cinema-exit { right: calc(var(--edge) + env(safe-area-inset-right)); padding: 0 16px 0 12px; }
+  .cinema-bar {
+    position: absolute; bottom: calc(clamp(18px, 5vh, 54px) + env(safe-area-inset-bottom));
+    left: 50%; transform: translateX(-50%); padding: 6px; gap: 4px;
+  }
+  .cinema button {
+    pointer-events: auto; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+    font: 500 14px var(--font-ui); color: var(--ink); background: transparent; white-space: nowrap;
+    border: 0; border-radius: var(--radius-pill); min-width: 44px; height: 44px;
+  }
+  .cinema button[hidden], .cinema button[aria-pressed=true] .off, .cinema button[aria-pressed=false] .on { display: none; }
+  .cinema button:hover, #cinema-exit:hover { color: var(--accent); background-color: var(--panel-bright); }
+  .cinema button svg { width: 20px; height: 20px; }
+  .cinema-bar .divider { margin: 0 5px; }
+  #cinema-play { background: var(--accent); color: var(--bg); }
+  #cinema-play:hover { background: #ffda87; }
+  #cinema-sound { padding: 0 12px; }
+  #cinema-sound[aria-pressed=true] { color: var(--accent); }
+  @media (max-width: 380px) { #cinema-sound span { display: none; } }
+  @media (max-height: 520px) {
+    .cinema { --edge: 14px; }
+    .cinema-title h2 { font-size: 34px; }
+    .cinema-title span { margin-bottom: 6px; }
+    .cinema-bar { padding: 3px; bottom: calc(6px + env(safe-area-inset-bottom)); }
   }
 </style>
 </head>
@@ -156,7 +219,7 @@
   </div>
   <details class="science-note">
     <summary><span class="science-kind">Teaching model</span><span>Accuracy &amp; sources</span></summary>
-    <p>Planet facts use published reference values. The animation uses simplified circular mean orbits; starting positions are illustrative, spin is not time-scaled, and moon sizes and distances are visual aids. The default view compresses sizes and distances. In Distance View, planet sizes are proportional to one another and mean orbital spacing is proportional, but size and distance still use different scales. Haumea is drawn with its measured stretched shape and the 61° tilt of its ring plane; its spin is drawn in the direction its moons orbit, which is assumed, not measured. Haumea, Makemake and Eris are plain-colour globes, because no spacecraft has mapped their surfaces.</p>
+    <p>Planet facts use published reference values. The animation uses simplified circular mean orbits; starting positions are illustrative, spin is not time-scaled, and moon sizes and distances are visual aids. The Sun’s moving surface and loops of plasma are illustrations. The default view compresses sizes and distances. In Distance View, planet sizes are proportional to one another and mean orbital spacing is proportional, but size and distance still use different scales. Haumea is drawn with its measured stretched shape and the 61° tilt of its ring plane; its spin is drawn in the direction its moons orbit, which is assumed, not measured. Haumea, Makemake and Eris are plain-colour globes, because no spacecraft has mapped their surfaces.</p>
     <p class="science-sources"><span>Sources</span>
       <a href="https://science.nasa.gov/solar-system/">NASA Solar System</a>
       <a href="https://science.nasa.gov/solar-system/moons/facts/">NASA Moon counts</a>
@@ -193,8 +256,38 @@
   <div class="toggle-group">
     <button type="button" class="toggle-btn mode-btn" id="btn-tour" aria-pressed="false"><svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 5.5v13l10.5-6.5z"/></svg><span class="mode-long">Guided tour</span><span class="mode-short">Tour</span></button>
     <button type="button" class="toggle-btn mode-btn" id="btn-quiz" aria-pressed="false"><svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.7"/><path d="M12 17h.01"/></svg><span class="mode-long">Planet quiz</span><span class="mode-short">Quiz</span></button>
+    <button type="button" class="toggle-btn mode-btn" id="btn-cinema" aria-controls="cinema" aria-pressed="false" hidden><svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 9V5h5m8 0h5v4m0 6v4h-5m-8 0H3v-4"/><circle cx="12" cy="12" r="4"/></svg>Cinema</button>
   </div>
 </div>
+
+<section id="cinema" class="cinema" aria-label="Planet cinema" hidden>
+  <div class="cinema-title" aria-live="polite" aria-atomic="true">
+    <span id="cinema-type"></span>
+    <h2 id="cinema-name"></h2>
+  </div>
+  <button type="button" id="cinema-exit" aria-label="Exit cinema" aria-keyshortcuts="Escape">
+    <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 6 12 12M6 18 18 6"/></svg>Exit
+  </button>
+  <div class="cinema-bar">
+    <button type="button" id="cinema-prev" aria-label="Previous planet">
+      <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 5-7 7 7 7"/></svg>
+    </button>
+    <button type="button" id="cinema-play" aria-label="Automatic motion" aria-pressed="true">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path class="on" d="M6 5h4v14H6zm8 0h4v14h-4z"/><path class="off" d="M7 4v16l13-8z"/></svg>
+    </button>
+    <button type="button" id="cinema-next" aria-label="Next planet">
+      <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 5 7 7-7 7"/></svg>
+    </button>
+    <div class="divider"></div>
+    <button type="button" id="cinema-sound" aria-label="Ambient sound" aria-pressed="false">
+      <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="off" d="m16 10 5 5m0-5-5 5"/><path class="on" d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></svg>
+      <span>Sound off</span>
+    </button>
+    <button type="button" id="cinema-full" aria-label="Full screen" aria-pressed="false" hidden>
+      <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="off" d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/><path class="on" d="M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5"/></svg>
+    </button>
+  </div>
+</section>
 
 <div class="stage" id="stage" role="status" aria-live="polite">
   <div class="stage-text" id="stage-text"></div>
@@ -218,18 +311,26 @@
 
 <script type="module">
 // Initialize navigation and mobile controls before requesting the 3D graph.
-import { createViewFraming } from './chrome.js?v=20261201-2';
+import { createViewFraming, sceneInsets, reducedMotion } from './chrome.js?v=20261211-3';
 const [THREE, { SPACE }, { SPACE_DATA }, { createEarthGeometry },
   { createTourTextures }, { createPlanetModelLoader },
-  { advanceTrackedCoordinate, relaxedPlanetDistance, sunAndPlanetFrame, updatedAutomaticDistance }
+  { createCinema },
+  { createIsolation, pickVisible },
+  { SUN_DISPLAY_R, teachOrbit, teachRadius, trueOrbit, trueRadius },
+  { createTourController, HOME_VIEW },
+  { portraitRate, worldExtent }
 ] = await Promise.all([
   import('three'),
-  import('./common.bundle.js?v=20261201-2'),
+  import('./common.bundle.js?v=20261211-3'),
   import('./data.js'),
-  import('./earth-visuals.js?v=20260907-2'),
-  import('./tour-textures.js?v=20261201-2'),
-  import('./planet-models.js?v=20261121-1'),
-  import('./tour-camera.js?v=20260815-1'),
+  import('./earth-visuals.js?v=20261212-1'),
+  import('./tour-textures.js?v=20261212-1'),
+  import('./planet-models.js?v=20261211-3'),
+  import('./tour-cinema.js?v=20261211-3'),
+  import('./tour-visibility.js?v=20261211-3'),
+  import('./tour-scale.js?v=20261211-3'),
+  import('./tour-controller.js?v=20261212-2'),
+  import('./tour-camera.js?v=20261211-3'),
 ]);
 const clamp = SPACE.clamp;
 SPACE.buildNav('tour');
@@ -314,15 +415,9 @@ const renderer = setup.renderer;
 const composer = setup.composer;
 const quality = setup.quality;
 
-const starLayer = SPACE.createStarfield({ count: 5000, innerR: 1400, outerR: 2300 });
-scene.add(starLayer.points);
-const starUniforms = starLayer.uniforms;
-
 // ─────────────────────────────────────────────────────────
 // 2. WORLD DATA — one catalog in data.js (SPACE_DATA)
 // ─────────────────────────────────────────────────────────
-const EARTH_R_KM = SPACE_DATA.BODIES.earth.radiusKm;
-
 const PLANETS = SPACE_DATA.planets();
 const DWARFS = SPACE_DATA.dwarfs();
 const WORLDS = PLANETS.concat(DWARFS);
@@ -330,11 +425,6 @@ const SUN_INFO = SPACE_DATA.OTHER.sun;
 const COMET_INFO = SPACE_DATA.OTHER.comet;
 
 // ── Display-scale helpers ──
-const SUN_DISPLAY_R = 3.4;
-function teachRadius(km) { return clamp(0.55 * Math.pow(km / EARTH_R_KM, 0.4), 0.30, 1.55); }
-function teachOrbit(au) { return 6 + 6 * Math.sqrt(au); }
-function trueRadius(km) { return 0.5 * (km / EARTH_R_KM); }
-function trueOrbit(au) { return 14 * au; }
 WORLDS.forEach(w => {
   w.teachR = teachRadius(w.radiusKm); w.trueR = trueRadius(w.radiusKm);
   w.teachO = teachOrbit(w.au);        w.trueO = trueOrbit(w.au);
@@ -358,6 +448,7 @@ sunHit.userData.key = 'sun';
 sunHit.scale.setScalar(Math.max(SUN_DISPLAY_R * 1.4, 1.2));
 SUN.group.add(sunHit);
 scene.add(SUN.group);
+scene.add(SPACE.createStarfield(SUN.group).points);
 const sunUniforms = SUN.uniforms;
 
 const sunLight = new THREE.PointLight(0xfff2e0, 2.6 * Math.PI, 0, 0);
@@ -366,11 +457,10 @@ scene.add(sunLight);
 // ─────────────────────────────────────────────────────────
 // 4. PLANET TEXTURES (tour-textures.js)
 // ─────────────────────────────────────────────────────────
-const tourTextures = createTourTextures(renderer, { earthDetails: false });
+const tourTextures = createTourTextures(renderer);
 const loadingManager = tourTextures.loadingManager;
 const planetMaterial = tourTextures.planetMaterial;
 const makeRingTexture = tourTextures.makeRingTexture;
-const updateEarthLighting = tourTextures.updateEarthLighting;
 const planetModels = createPlanetModelLoader(renderer, loadingManager);
 const seededRandom = SPACE.seededRandom;
 
@@ -381,15 +471,15 @@ const unitSphere = new THREE.SphereGeometry(1, 96, 64);
 const moonSphere = new THREE.SphereGeometry(1, 32, 24);
 const selectable = [{ mesh: sunHit, key: 'sun' }];
 
-function makeOrbitRing(color, opacity) {
+function makeOrbitRing(color) {
   const pts = [], seg = 160;
   for (let i = 0; i <= seg; i++) { const a = (i / seg) * Math.PI * 2; pts.push(new THREE.Vector3(Math.cos(a), 0, Math.sin(a))); }
   return new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),
-    new THREE.LineBasicMaterial({ color: color, transparent: true, opacity: opacity }));
+    new THREE.LineBasicMaterial({ color, transparent: true }));
 }
 
 WORLDS.forEach((w, i) => {
-  w.ring = makeOrbitRing(w.dwarf ? 0x8fa0c0 : 0xffffff, w.dwarf ? 0.07 : 0.10);
+  w.ring = makeOrbitRing(w.dwarf ? 0x8fa0c0 : 0xffffff);
   scene.add(w.ring);
 
   w.holder = new THREE.Group(); scene.add(w.holder);
@@ -437,6 +527,7 @@ WORLDS.forEach((w, i) => {
   // Mission-derived NASA models retain the original globe UVs, proportions,
   // and observed detail. The neutral globe is a resilient loading fallback.
   w.loadDetail = () => {
+    if (w.type === 'earth') return tourTextures.loadEarthDetails(fallbackMesh);
     if (w.detailRequested || !hasScientificModel) return;
     w.detailRequested = true;
     // Track the deferred loader import as well as the eventual GLB request.
@@ -472,6 +563,7 @@ WORLDS.forEach((w, i) => {
   // moons orbit in a group centred on the planet (kept in the orbital plane)
   w.moonGroup = new THREE.Group();
   w.holder.add(w.moonGroup);
+  w.portraitRate = portraitRate(w.moonList);
   w.moonObjs = (w.moonList || []).map((m, mi) => {
     const mesh = new THREE.Mesh(moonSphere, new THREE.MeshStandardMaterial({ color: m.color, roughness: 1 }));
     w.moonGroup.add(mesh);
@@ -479,6 +571,7 @@ WORLDS.forEach((w, i) => {
   });
 
   w.phase0 = i * 0.9;
+  w.holder.position.set(Math.cos(w.phase0) * w.teachO, 0, Math.sin(w.phase0) * w.teachO);
   // Prograde = positive Y in Three.js (eastward / CCW from above the north pole).
   w.spinDir = w.retro ? -1 : 1;
   w.spinVisual = clamp(24 / w.rotationHours, 0.08, 2.4);
@@ -547,7 +640,7 @@ const COMET = (() => {
   scene.add(tail);
 
   const orbitLine = new THREE.Line(new THREE.BufferGeometry(),
-    new THREE.LineBasicMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.16 }));
+    new THREE.LineBasicMaterial({ color: 0x9fd8ff, transparent: true }));
   scene.add(orbitLine);
 
   // fixed per-sample geometry of the ellipse (direction + true distance in AU)
@@ -614,12 +707,12 @@ const selectableMeshes = selectable.map(s => s.mesh);
 // 9. CAMERA (shared orbit controls with picking + follow)
 // ─────────────────────────────────────────────────────────
 function maxDistance() { return THREE.MathUtils.lerp(70, 1050, scaleMix); }
-const HOME_VIEW = { azimuth: 0.5, elevation: 0.5 };
 const cam = SPACE.createOrbitControls(camera, renderer.domElement, {
   azimuth: HOME_VIEW.azimuth, elevation: HOME_VIEW.elevation, distance: 42,
   minDistance: 1.5, maxDistance: maxDistance,
   zoomDistanceScale: 0.05, damping: 0.10, distanceDamping: 0.08,
-  onPick: handlePick
+  onPick: handlePick,
+  onInput() { if (!cinema.active) controller.manualInput(); }
 });
 SPACE.bindCameraKeys(cam, { maxDistance: maxDistance, minDistance: 1.5 });
 // Buttons for turning and zooming, so dragging is never the only way to move
@@ -629,25 +722,10 @@ const frameView = createViewFraming(camera);
 const viewPad = SPACE.createViewPad(cam, {
   label: 'Camera controls', minDistance: 1.5, maxDistance: maxDistance, onRecenter: recenterView
 });
-const TAU = Math.PI * 2;
-let homeDistance = 42;
-function azimuthFromHome() {
-  let d = (cam.azimuthTarget - HOME_VIEW.azimuth) % TAU;
-  if (d > Math.PI) d -= TAU;
-  if (d < -Math.PI) d += TAU;
-  return d;
-}
-function viewHasWandered() {
-  return Math.abs(azimuthFromHome()) > 0.05
-    || Math.abs(cam.elevationTarget - HOME_VIEW.elevation) > 0.05
-    || Math.abs(cam.distanceTarget / homeDistance - 1) > 0.08;
-}
 function recenterView() {
-  cam.azimuthTarget -= azimuthFromHome();
-  cam.elevationTarget = HOME_VIEW.elevation;
+  if (cinema.active) { cinema.recenter(); return; }
   const w = WORLDS.find(x => x.key === sim.selected);
-  if (w) automaticPlanetDistance = clampedPlanetFocusDistance(w);
-  cam.distanceTarget = w ? automaticPlanetDistance : homeDistance;
+  controller.select(w, true);
   setup.accessibility.announce(`View recentred on ${sim.selected ? nameOf(sim.selected) : 'the whole solar system'}.`);
 }
 window.addEventListener('keydown', (e) => {
@@ -656,7 +734,7 @@ window.addEventListener('keydown', (e) => {
 });
 let recenterShown = false;
 function syncRecenter() {
-  const wandered = viewHasWandered();
+  const wandered = controller.hasWandered();
   if (wandered === recenterShown) return;
   recenterShown = wandered;
   viewPad.setRecenter(sim.selected ? `Back to ${nameOf(sim.selected)}` : 'Back to the whole family', wandered);
@@ -665,9 +743,11 @@ function syncRecenter() {
 // ─────────────────────────────────────────────────────────
 // 10. STATE + CONTROLS
 // ─────────────────────────────────────────────────────────
-const DAYS_PER_SEC = 18;
 const sim = { timeDays: 0, visualTime: 0, speed: 1, playing: !SPACE.prefersReducedMotion, showOrbits: true, showLabels: true,
-              showBelts: true, trueScale: false, selected: null, follow: false };
+              showBelts: true, trueScale: false, selected: null };
+const controller = createTourController({
+  cam, camera, sim, comet: COMET.nucleus, currentRadius, currentOrbit, sceneInsets, reducedMotion
+});
 
 const $ = id => document.getElementById(id);
 const playBtn = $('play-btn'), playIcon = $('play-icon');
@@ -687,8 +767,6 @@ speedSlider.addEventListener('input', () => {
 });
 toggleOrbits.addEventListener('click', () => {
   sim.showOrbits = !sim.showOrbits;
-  WORLDS.forEach(w => w.ring.visible = sim.showOrbits);
-  COMET.orbitLine.visible = sim.showOrbits;
   toggleOrbits.classList.toggle('active', sim.showOrbits);
   toggleOrbits.setAttribute('aria-pressed', String(sim.showOrbits));
 });
@@ -699,8 +777,6 @@ toggleLabels.addEventListener('click', () => {
 });
 toggleBelts.addEventListener('click', () => {
   sim.showBelts = !sim.showBelts;
-  asteroidBelt.points.visible = sim.showBelts;
-  kuiperBelt.points.visible = sim.showBelts;
   toggleBelts.classList.toggle('active', sim.showBelts);
   toggleBelts.setAttribute('aria-pressed', String(sim.showBelts));
 });
@@ -712,7 +788,8 @@ toggleScale.addEventListener('click', () => {
   scaleNote.classList.toggle('show', sim.trueScale);
   scaleNote.setAttribute('aria-hidden', String(!sim.trueScale));
   metaScale.textContent = sim.trueScale ? 'Mean distances' : 'Made to fit';
-  if (!sim.follow) cam.distanceTarget = sim.trueScale ? 640 : 42;
+  const planet = PLANETS.find(w => w.key === sim.selected);
+  if (planet || !sim.selected) controller.select(planet);
 });
 
 // ─────────────────────────────────────────────────────────
@@ -808,41 +885,6 @@ function infoByKey(key) {
   return WORLDS.find(w => w.key === key);
 }
 
-// Inner-planet visits keep the Sun in the composition, which preserves a
-// useful sense of place and gives fast-moving Mercury room to cross the view.
-// Other worlds get a relaxed system-wide frame instead of a surface close-up.
-const INNER_CONTEXT_LIMIT_AU = SPACE_DATA.BODIES.mars.au;
-function usesInnerContext(w) { return w.au <= INNER_CONTEXT_LIMIT_AU; }
-function innerPlanetFrame(w) {
-  return sunAndPlanetFrame({
-    aspect: camera.aspect,
-    planetRadius: currentRadius(w),
-    separation: currentOrbit(w),
-    sunRadius: SUN_DISPLAY_R,
-    verticalFovDegrees: camera.fov
-  });
-}
-function outerPlanetDistance(w) {
-  const moonExtent = (w.moonList || []).reduce(
-    (extent, moon) => Math.max(extent, moon.orbit + moon.size), 0
-  );
-  return relaxedPlanetDistance({
-    aspect: camera.aspect,
-    hasRings: Boolean(w.rings),
-    moonExtent,
-    planetRadius: currentRadius(w),
-    verticalFovDegrees: camera.fov
-  });
-}
-function planetFocusDistance(w) {
-  return usesInnerContext(w)
-    ? innerPlanetFrame(w).distance
-    : outerPlanetDistance(w);
-}
-function clampedPlanetFocusDistance(w) {
-  return clamp(planetFocusDistance(w), 1.5, cam.maxDistance());
-}
-let automaticPlanetDistance = null;
 // The panel follows the selection, except mid-quiz: the facts would give the
 // answer away, so the question stays up until it is answered.
 function renderSelectionPanel(announce = true) {
@@ -862,30 +904,13 @@ function chooseBody(key) {
   selectBody(key, { history: answeringQuiz ? 'replace' : 'push' });
 }
 function selectBody(key, options = {}) {
-  if (key === 'earth') tourTextures.loadEarthDetails();
   WORLDS.find(w => w.key === key)?.loadDetail();
   sim.selected = key;
-  sim.follow = !!key;
   setActiveButton(key);
   Object.entries(labels).forEach(([k, el]) => el.classList.toggle('selected', k === key));
   renderSelectionPanel();
 
-  if (!key) {
-    automaticPlanetDistance = null;
-    cam.target.set(0, 0, 0);
-    cam.distanceTarget = sim.trueScale ? 640 : 42;
-  } else if (key === 'sun') {
-    automaticPlanetDistance = null;
-    cam.distanceTarget = SUN_DISPLAY_R * 4.2;
-  } else if (key === 'comet') {
-    automaticPlanetDistance = null;
-    cam.distanceTarget = 7;
-  } else {
-    const w = WORLDS.find(pl => pl.key === key);
-    automaticPlanetDistance = clampedPlanetFocusDistance(w);
-    cam.distanceTarget = automaticPlanetDistance;
-  }
-  homeDistance = cam.distanceTarget;
+  controller.select(WORLDS.find(w => w.key === key));
   syncHistory(key, options.history || 'push');
   syncTitle(key);
 }
@@ -929,47 +954,41 @@ function pickAt(clientX, clientY) {
   ndc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
   ndc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
   raycaster.setFromCamera(ndc, camera);
-  const hits = raycaster.intersectObjects(selectableMeshes, false);
-  return hits.length && hits[0].object.userData.key ? hits[0].object.userData.key : null;
+  return pickVisible(raycaster, selectableMeshes);
 }
 function handlePick(clientX, clientY) {
+  if (cinema.active) return;
   const key = pickAt(clientX, clientY);
   if (key) chooseBody(key);
 }
 renderer.domElement.addEventListener('pointermove', (e) => {
-  if (e.pointerType === 'touch') return;
+  if (cinema.active || e.pointerType === 'touch') return;
   renderer.domElement.style.cursor = pickAt(e.clientX, e.clientY) ? 'pointer' : '';
+});
+
+const cinema = createCinema({
+  cam, camera, reducedMotion, canvas: renderer.domElement, announce: setup.accessibility.announce,
+  showWorld(world) {
+    world.loadDetail();
+    world.tilt.scale.setScalar(1);
+    return controller.viewFor(world);
+  }
+});
+$('btn-cinema').addEventListener('click', () => {
+  stopModes();
+  const selected = WORLDS.find(w => w.key === sim.selected) || PLANETS.find(w => w.key === 'saturn');
+  cinema.enter(selected.dwarf ? DWARFS : PLANETS, selected);
 });
 
 // ─────────────────────────────────────────────────────────
 // 14. ANIMATION LOOP
 // ─────────────────────────────────────────────────────────
-const _worldPos = new THREE.Vector3(), _focusTarget = new THREE.Vector3();
-const _previousFocusTarget = new THREE.Vector3(), _origin = new THREE.Vector3();
-const _earthWorldPos = new THREE.Vector3(), _earthSunDirView = new THREE.Vector3();
 const earthWorld = WORLDS.find(w => w.key === 'earth');
-let previousFocusKey = null;
 
-function advanceCameraTarget(desiredTarget, previousDesiredTarget, blend, focusChanged) {
-  cam.target.set(
-    advanceTrackedCoordinate(cam.target.x, desiredTarget.x, previousDesiredTarget.x, blend, focusChanged),
-    advanceTrackedCoordinate(cam.target.y, desiredTarget.y, previousDesiredTarget.y, blend, focusChanged),
-    advanceTrackedCoordinate(cam.target.z, desiredTarget.z, previousDesiredTarget.z, blend, focusChanged)
-  );
-}
-
-function selectedObject() {
-  if (sim.selected === 'comet') return COMET.nucleus;
-  if (sim.selected && sim.selected !== 'sun') { const w = WORLDS.find(x => x.key === sim.selected); return w ? w.holder : null; }
-  return null;
-}
-
-function animate(now, frameDt) {
-  const rawDt = frameDt;
-  const dt = Math.min(rawDt, 0.05);
-  quality.frame(rawDt, cam.interacting);
+function updateSystem(rawDt, dt) {
+  const days = sim.playing ? dt * controller.rate * sim.speed : 0;
   if (sim.playing) {
-    sim.timeDays += dt * DAYS_PER_SEC * sim.speed;
+    sim.timeDays += days;
     sim.visualTime += dt;
   }
 
@@ -977,13 +996,12 @@ function animate(now, frameDt) {
 
   WORLDS.forEach(w => {
     const orbitR = currentOrbit(w), dispR = currentRadius(w);
-    const angle = w.phase0 + (sim.timeDays / w.periodDays) * Math.PI * 2;
+    const angle = controller.orbitAngle(w);
     w.holder.position.set(Math.cos(angle) * orbitR, 0, Math.sin(angle) * orbitR);
     w.tilt.scale.setScalar(dispR);
     w.hit.scale.setScalar(Math.max(dispR * 3.2, 0.85));
     w.mesh.rotation.y = w.spinDir * sim.timeDays * 0.16 * w.spinVisual;
     w.ring.scale.set(orbitR, orbitR, orbitR);
-    w.ring.visible = sim.showOrbits;
     w.moonObjs.forEach(mo => {
       const mAng = mo.phase + (sim.timeDays / mo.period) * Math.PI * 2;
       const r = dispR * mo.orbit;
@@ -996,54 +1014,44 @@ function animate(now, frameDt) {
   kuiperBelt.update(scaleMix);
   COMET.update(scaleMix, sim.timeDays);
 
-  // follow
-  const sel = selectedObject();
-  const selectedWorld = WORLDS.find(w => w.key === sim.selected);
-  if (selectedWorld) {
-    const desiredDistance = clampedPlanetFocusDistance(selectedWorld);
-    automaticPlanetDistance = updatedAutomaticDistance(
-      cam.distanceTarget,
-      automaticPlanetDistance,
-      desiredDistance
-    );
-    if (automaticPlanetDistance != null) homeDistance = cam.distanceTarget = automaticPlanetDistance;
-  }
+  controller.update(rawDt);
   syncRecenter();
-  const followDamping = 1 - Math.exp(-dt * 12);
-  if (sel) {
-    sel.getWorldPosition(_worldPos);
-    const targetFraction = selectedWorld && usesInnerContext(selectedWorld)
-      ? innerPlanetFrame(selectedWorld).targetFraction
-      : 1;
-    _focusTarget.copy(_worldPos).multiplyScalar(targetFraction);
+}
+
+const isolate = createIsolation({
+  worlds: WORLDS, sun: SUN.group, comet: COMET, belts: [asteroidBelt.points, kuiperBelt.points], sim,
+  projectLabel(key, object, visible, world, featured) {
+    let offset = key === 'sun' ? SUN_DISPLAY_R * 14 : 18;
+    if (world) {
+      const radius = currentRadius(world);
+      offset = radius * 14 + 14;
+      if (featured) {
+        const pixelsPerUnit = window.innerHeight / (2 * cam.distance * Math.tan(camera.fov * Math.PI / 360));
+        const { body } = worldExtent(world);
+        offset = pixelsPerUnit * radius * (world.rings ? body * 0.8 : body * 1.1) + 24;
+      }
+    }
+    SPACE.projectToScreen(object, labels[key], camera, -offset, visible);
   }
-  else if (sim.selected === 'sun' || !sim.selected) _focusTarget.copy(_origin.set(0, 0, 0));
-  const focusKey = sim.selected || 'overview';
-  const focusChanged = focusKey !== previousFocusKey;
-  advanceCameraTarget(_focusTarget, _previousFocusTarget, followDamping, focusChanged);
-  _previousFocusTarget.copy(_focusTarget);
-  previousFocusKey = focusKey;
+});
 
+function animate(now, rawDt) {
+  const dt = Math.min(rawDt, 0.05);
+  quality.frame(rawDt, cam.interacting);
+  if (cinema.active) cinema.update(dt);
+  else updateSystem(rawDt, dt);
   cam.update();
-  frameView(rawDt);
+  frameView(rawDt, !cinema.active);
 
-  // The Earth night map follows the actual local direction to the Sun, so
-  // city lights can never appear on the illuminated hemisphere.
-  earthWorld.holder.getWorldPosition(_earthWorldPos);
-  _earthSunDirView.copy(_earthWorldPos).multiplyScalar(-1).normalize()
-    .transformDirection(camera.matrixWorldInverse);
-  updateEarthLighting(_earthSunDirView);
+  tourTextures.earthSunDir.value.copy(earthWorld.holder.position).negate().normalize();
+  const context = THREE.MathUtils.smoothstep(controller.distanceRatio(), 1.1, 2.3);
+  labelLayer.style.opacity = controller.arriving || cinema.active ? '0' : '1';
+  isolate(cinema.world || controller.portrait, cinema.active ? 1 : 1 - context, cinema.active);
+  if (cinema.active) { setup.render(); return; }
 
   const t = SPACE.prefersReducedMotion ? 0 : sim.visualTime;
   sunUniforms.uOutputScale.value = setup.bloomPass && setup.bloomPass.enabled ? Math.PI : 1;
   sunUniforms.uTime.value = t;
-  starUniforms.uTime.value = t;
-  SUN.corona.scale.setScalar(1 + Math.sin(t * 1.5) * 0.015);
-
-  SPACE.projectToScreen(SUN.group, labels.sun, camera, -SUN_DISPLAY_R * 14, sim.showLabels);
-  WORLDS.forEach(w => SPACE.projectToScreen(w.holder, labels[w.key], camera, -currentRadius(w) * 14 - 14, sim.showLabels));
-  SPACE.projectToScreen(COMET.nucleus, labels.comet, camera, -18, sim.showLabels);
-
 
   setup.render();
 }
@@ -1058,6 +1066,11 @@ SPACE.createLoader(loadingManager);
 // ─────────────────────────────────────────────────────────
 const stageEl = $('stage'), stageText = $('stage-text'), stageNext = $('stage-next'), stageStop = $('stage-stop');
 const btnTour = $('btn-tour'), btnQuiz = $('btn-quiz');
+function measureStage() {
+  controller.setStageTop(stageEl.offsetHeight ? stageEl.getBoundingClientRect().top : Infinity);
+}
+new ResizeObserver(measureStage).observe(stageEl);
+window.addEventListener('space:scene-metrics', measureStage);
 
 const TOUR = [
   { key: 'sun',     text: "Welcome aboard! Let's begin at the <b>Sun</b> — the star at the centre of our planetary system." },
@@ -1081,6 +1094,7 @@ function setStageNext(label) {
 }
 
 function stopModes() {
+  cinema.exit();
   const quizWasActive = quiz.active;
   tour.active = false; quiz.active = false;
   if (tour.timer) { clearTimeout(tour.timer); tour.timer = null; }
@@ -1122,6 +1136,7 @@ function startTour() {
   showTourStep();
 }
 document.addEventListener('visibilitychange', scheduleTourAdvance);
+reducedMotion.addEventListener('change', scheduleTourAdvance);
 
 const QUIZ = [
   { q: "Find the planet with the beautiful <b>rings</b>!", a: 'saturn' },
@@ -1262,6 +1277,7 @@ WORLDS.find(w => w.key === 'saturn').loadDetail();
 
     <h3>How to use Planets</h3>
     <p>Tap any world, or choose it from the list, to see its facts. Press <strong>Tour</strong> for a guided trip, then <strong>Quiz</strong> to test what you spotted. <strong>Distance View</strong> spaces the orbits by each planet’s average distance from the Sun. To feel how far apart the planets really are, take the <a href="/scale-walk">Scale Walk</a>.</p>
+    <p>Pick a planet or dwarf planet and press <strong>Cinema</strong> for a close look. The controls fade away after a few seconds. Tap or move the pointer to bring them back. You can pause the camera, turn on ambient music or browse the other planets. Press <strong>Exit</strong> or Escape to return to your view.</p>
 
     <section class="guide-teach" aria-labelledby="guide-teach-title">
       <h3 id="guide-teach-title">For teachers</h3>

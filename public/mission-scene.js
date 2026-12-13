@@ -46,7 +46,7 @@
    State, read-only: kit.time, kit.stage, kit.wide, kit.reduced
    kit.run({ sets, chapters, studio, frame, onChapter })   start the story; see below */
 import * as THREE from 'three';
-import { SPACE } from './common.bundle.js?v=20261201-2';
+import { SPACE } from './common.bundle.js?v=20261211-3';
 import { Line2 } from 'three/addons/lines/Line2.js';
 import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
@@ -54,7 +54,7 @@ import {
   approach, clamp01, equatorialToEcliptic, indexAt, lerp, planetOrbit, planetPosition,
 } from './mission-orbits.js?v=20261121-2';
 import { follow, theStory, yieldingLabels } from './mission-story.js?v=20261201-2';
-import { createPlanetModelLoader } from './planet-models.js?v=20261121-1';
+import { createPlanetModelLoader } from './planet-models.js?v=20261211-3';
 
 const FOV = 35;
 // Matches the phone layout's breakpoint in mission-page.css.
@@ -212,10 +212,9 @@ export function createMissionKit(sceneOptions = {}) {
   }
 
   /* ── Lights ── */
-  const stars = SPACE.createStarfield({ count: 3800, innerR: 1500, outerR: 2400 });
-  scene.add(stars.points);
   const sunLight = new THREE.DirectionalLight(0xfff3df);
-  scene.add(sunLight, sunLight.target);
+  const stars = SPACE.createStarfield(sunLight);
+  scene.add(sunLight, sunLight.target, stars.points);
   const skyLight = new THREE.HemisphereLight(0x9db4dd, 0x10131f);
   scene.add(skyLight);
   // A faint light riding with the camera keeps the side of a spacecraft
@@ -525,8 +524,6 @@ export function createMissionKit(sceneOptions = {}) {
 
       const lens = 2 * Math.tan((camera.fov * Math.PI) / 360);
       for (const sprite of sprites) sprite.scale.setScalar(sprite.userData.fraction * lens);
-      stars.points.position.copy(camera.position);
-      stars.uniforms.uTime.value = kit.time;
       drawLabels(dt, jumped);
       drawHotspots();
       container.style.opacity = (1 - state.dim).toFixed(3);

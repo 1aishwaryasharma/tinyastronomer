@@ -209,7 +209,7 @@ or its teacher notes.
   [Visible Earth "Blue Marble" planet textures](https://visibleearth.nasa.gov/collection/1484/planet-textures).
   The site serves WebP derivatives in two tiers, 2K for laptops and a 1K
   compact set for phones; see [docs/texture-variants.md](docs/texture-variants.md).
-- Earth cloud overlay from the three.js example planet textures; its drift and altitude are illustrative, not live weather.
+- Earth's clouds use NASA's [Blue Marble composite](https://science.nasa.gov/earth/earth-observatory/the-blue-marble-true-color-global-imagery-at-1km-resolution/). Their drift, altitude and fine detail are illustrative.
 - Moon color (2K) and elevation (1K) maps from [NASA SVS CGI Moon Kit](https://svs.gsfc.nasa.gov/4720/), based on LRO/LROC and LOLA data.
 - Grand Tour planet models and surface composites from NASA's
   [3D Resources](https://science.nasa.gov/3d-resources/), prepared by NASA's
@@ -229,7 +229,12 @@ complete system legible on one screen. That model uses:
 - Earth's WGS 84 equatorial and polar radii, normalized to its volumetric mean radius
 - The Moon's 27.321661-day sidereal period, 5.145° orbital inclination,
   0.0549 eccentricity, synchronous rotation, and 18.6-year node precession
-- Angular eclipse tests that are independent of the compressed display scale
+- Solar and lunar eclipse replays with matching shadow geometry in each view.
+  Shadows between bodies appear only in these replays because compressed
+  distances would otherwise put every full Moon inside Earth's shadow.
+
+The Sun's granules, plasma loops and corona are procedural illustrations.
+Saturn's rings and their shadows share the NASA model's opacity map.
 
 Small effects such as lunar libration, nutation, and short-period orbital
 perturbations are intentionally omitted from the Light Study. Sky Tonight uses
@@ -248,12 +253,16 @@ checklist are recorded in [the scientific audit](docs/scientific-audit.md).
 
 ## Performance
 
-The home deck uses a captured Earth preview and loads the interactive Light
-Study on demand (including direct `#light-study` links). Grand Tour loads NASA
+The home deck paints a captured Earth first. A small canvas adds drifting
+clouds, auroras and a Moon using the compact study maps. Its orbit and timing
+are illustrative. Reduced motion and data saver keep the still preview.
+The interactive Light Study loads on demand (including direct `#light-study`
+links). Grand Tour loads NASA
 models when a planet is selected, except Saturn: its small model loads in the
 overview too, preserving its flattened globe and ring geometry. Other overview
-globes use neutral fallbacks. Earth's normal, specular, and night maps also load only when Earth is
-selected. Grand Tour initializes lightweight controls before loading the 3D
+globes use neutral fallbacks. Selecting Earth loads its normal, specular, cloud
+and night maps and upgrades the day map to 4K on larger screens. Grand Tour
+initializes lightweight controls before loading the 3D
 modules and precompiles scene shaders before starting animation. Scale Walk uses
 pre-rendered illustrative textures. Fonts are hosted
 locally under their bundled SIL Open Font Licenses in `public/assets/fonts/`.
@@ -267,9 +276,12 @@ in the repository; one-off audit notes and personal IDE settings do not.
 ## Credits
 
 - 3D rendering: [three.js](https://github.com/mrdoob/three.js) (MIT License)
+- The 3D sky combines [6,681 HYG stars](public/assets/stars/README.md) with a diffuse Milky Way derived from Ernie Wright’s [Deep Star Maps 2020](https://svs.gsfc.nasa.gov/4851/) at NASA’s Scientific Visualization Studio.
 - Earth textures: [three.js example planet textures](https://github.com/mrdoob/three.js/tree/dev/examples/textures/planets),
-  derived from NASA [Visible Earth — Blue Marble](https://visibleearth.nasa.gov/collection/1484/planet-textures)
-- Moon imagery: NASA’s Scientific Visualization Studio, Ernie Wright — [CGI Moon Kit](https://svs.gsfc.nasa.gov/4720/). The elevation map supplies subtle bump shading; it does not change the lunar silhouette.
+  derived from NASA [Visible Earth — Blue Marble](https://visibleearth.nasa.gov/collection/1484/planet-textures),
+  with [Blue Marble cloud cover](public/assets/earth/README.md) from NASA Earth Observatory
+- Apollo 11 uses [LRO terrain and photographs](public/assets/missions/apollo-11/README.md) from NASA/GSFC/Arizona State University and fine soil texture from NASA frame AS11-40-5876.
+- Moon imagery: NASA’s Scientific Visualization Studio, Ernie Wright — [CGI Moon Kit](https://svs.gsfc.nasa.gov/4720/). The elevation map drives crater shading and local shadows. The model exaggerates relief while keeping a spherical outline.
 - Grand Tour planet models: NASA Visualization Technology Applications and
   Development, via NASA [3D Resources](https://science.nasa.gov/3d-resources/)
 - Reference data: NASA [Solar System](https://science.nasa.gov/solar-system/),

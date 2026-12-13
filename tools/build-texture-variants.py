@@ -2,7 +2,7 @@
 """Derive the delivery variants of the Earth, Moon and home-preview images.
 
 The Light Study downloads every Earth and Moon map on first open. The source
-maps (JPEG and PNG, see public/assets/earth/README.md and
+maps (see public/assets/earth/README.md and
 public/assets/moon/README.md) stay in the repository as the record of what
 NASA and three.js published; the site serves these WebP derivatives instead.
 Phones get the 1K "compact" set, laptops the 2K set. Lossless WebP of the
@@ -11,7 +11,7 @@ checked on screen before it shipped (docs/texture-variants.md).
 
     python3 tools/build-texture-variants.py
 
-Requires Pillow. Re-encodes deterministically from the sources listed below.
+Requires Pillow. See public/assets/earth/README.md for the separate cloud masks.
 """
 from pathlib import Path
 
@@ -28,8 +28,6 @@ VARIANTS = [
     (EARTH / 'specular.jpg', EARTH / 'specular-2k.webp', None, 'L', dict(quality=85)),
     (EARTH / 'specular.jpg', EARTH / 'specular-1k.webp', (1024, 512), 'L', dict(quality=85)),
     (EARTH / 'lights-2k.webp', EARTH / 'lights-1k.webp', (1024, 512), 'RGB', dict(quality=90)),
-    (EARTH / 'clouds-1k.png', EARTH / 'clouds-1k.webp', None, 'RGBA', dict(quality=85, alpha_quality=80)),
-    (EARTH / 'clouds-1k.png', EARTH / 'clouds-512.webp', (512, 256), 'RGBA', dict(quality=85, alpha_quality=80)),
     (MOON / 'color-2k.jpg', MOON / 'color-2k.webp', None, 'RGB', dict(quality=85)),
     (MOON / 'color-2k.jpg', MOON / 'color-1k.webp', (1024, 512), 'RGB', dict(quality=85)),
     (MOON / 'height-1k.jpg', MOON / 'height-1k.webp', None, 'L', dict(quality=85)),

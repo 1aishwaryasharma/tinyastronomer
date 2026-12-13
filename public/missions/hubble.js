@@ -9,9 +9,9 @@
    each chapter turns progress into a date and a camera pose. The orbit and
    its height come from trajectory.json (JPL Horizons); the pictures are
    NASA's releases, cut down (pictures/). */
-import { SPACE } from '/common.bundle.js?v=20261201-2';
+import { SPACE } from '/common.bundle.js?v=20261211-3';
 import { clockTime, formatDate, lerp, sampleRows, smooth } from '/mission-orbits.js?v=20261121-2';
-import { createMissionKit } from '/mission-scene.js?v=20261201-2';
+import { createMissionKit } from '/mission-scene.js?v=20261211-3';
 import { createPartPicker } from '/mission-story.js?v=20261201-2';
 import { STAR_CATALOG } from '/assets/stars/catalog.js';
 import {

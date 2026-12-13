@@ -142,13 +142,15 @@ function tourHarness() {
     now = until;
   };
   const selected: (string | null)[] = [];
-  const api = new Function('document', 'setTimeout', 'clearTimeout', 'SPACE', 'selectBody',
-    'stageEl', 'stageText', 'stageNext', 'btnTour', 'btnQuiz', 'quiz', 'renderSelectionPanel',
+  const reducedMotion = Object.assign(new EventTarget(), { matches: false });
+  const api = new Function('document', 'setTimeout', 'clearTimeout', 'SPACE', 'selectBody', 'reducedMotion',
+    'stageEl', 'stageText', 'stageNext', 'btnTour', 'btnQuiz', 'quiz', 'renderSelectionPanel', 'cinema',
     source + ';return { startTour, tour };')(
-    document, setTimeout, clearTimeout, { prefersReducedMotion: false }, (key: string | null) => selected.push(key),
-    el(), el(), el(), el(), el(), { active: false, timer: null }, () => {});
+    document, setTimeout, clearTimeout, { get prefersReducedMotion() { return reducedMotion.matches; } },
+    (key: string | null) => selected.push(key), reducedMotion,
+    el(), el(), el(), el(), el(), { active: false, timer: null }, () => {}, { exit() {} });
   const setHidden = (hidden: boolean) => { document.hidden = hidden; listeners.visibilitychange?.(); };
-  return { ...api, advance, setHidden, selected };
+  return { ...api, advance, setHidden, selected, reducedMotion };
 }
 
 test('the Grand Tour holds its stop while the tab is hidden and carries on when shown', () => {
@@ -168,4 +170,17 @@ test('the Grand Tour holds its stop while the tab is hidden and carries on when 
   expect(h.selected.at(-1)).toBe('mercury');
   h.advance(1);
   expect(h.selected.at(-1)).toBe('venus');
+});
+
+test('enabling reduced motion cancels the pending automatic tour step', () => {
+  const h = tourHarness();
+  h.startTour();
+  h.reducedMotion.matches = true;
+  h.reducedMotion.dispatchEvent(new Event('change'));
+  h.advance(16000);
+  expect(h.selected).toEqual(['sun']);
+  h.reducedMotion.matches = false;
+  h.reducedMotion.dispatchEvent(new Event('change'));
+  h.advance(8000);
+  expect(h.selected.at(-1)).toBe('mercury');
 });
