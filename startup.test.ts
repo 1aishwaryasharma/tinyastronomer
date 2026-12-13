@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import * as THREE from './public/vendor/three/three.module.min.js';
 import { readFileSync } from 'node:fs';
 const read = (name: string) => readFileSync(new URL(`./public/${name}`, import.meta.url), 'utf8');
 
@@ -42,7 +43,7 @@ test('Scale Walk loads only its day map and reuses pre-rendered planet textures'
     source + ';return createTourTextures;')(
     THREE, {}, (_renderer: unknown, _manager: unknown, keys: string[]) => { earthKeys = keys; return { day: {} }; }, {}
   );
-  const textures = factory({ capabilities: { getMaxAnisotropy: () => 16 } }, { earthDetails: false });
+  const textures = factory({ capabilities: { getMaxAnisotropy: () => 16 } });
   expect(earthKeys).toEqual(['day']);
   const first = textures.planetTexture({ key: 'mars', type: 'rock' });
   expect(textures.planetTexture({ key: 'mars', type: 'rock' })).toBe(first);
@@ -60,7 +61,7 @@ test('a world no spacecraft has mapped is a plain globe in its catalog colour', 
   const source = read('tour-textures.js').replace(/^import .*;$/gm, '').replace('export function', 'function');
   const factory = new Function('THREE', 'SPACE', 'loadEarthTextureSet', 'window',
     source + ';return createTourTextures;')(THREE, {}, () => ({ day: {} }), {});
-  const textures = factory({ capabilities: { getMaxAnisotropy: () => 16 } }, { earthDetails: false });
+  const textures = factory({ capabilities: { getMaxAnisotropy: () => 16 } });
 
   const haumea = textures.planetMaterial({ key: 'haumea', type: 'rock', surfaceMap: false, dot: '#dcdfe0' });
   expect(haumea.options).toEqual({ color: '#dcdfe0', roughness: 1, metalness: 0 });
@@ -137,45 +138,53 @@ test('a failed model loader import is retried by the next planet', async () => {
   expect(models).toEqual(['/assets/planet-models/saturn.glb']);
 });
 
-test('Grand Tour defers Earth detail maps until selection and updates the existing material once', () => {
-  const batches: string[][] = [];
-  const options: object[] = [];
-  const THREE = {
-    LoadingManager: class {}, TextureLoader: class {},
-    Vector3: class {}, Vector2: class {}, Color: class {},
-    MeshPhongMaterial: class { constructor(options: object) { Object.assign(this, options); } },
-  };
-  const source = read('tour-textures.js').replace(/^import .*;$/gm, '').replace('export function', 'function');
-  const visuals = read('earth-visuals.js').replace(/^import .*;$/gm, '').replaceAll('export ', '');
-  const createEarthSurface = new Function('THREE', visuals + ';return createEarthSurface;')(THREE);
-  const factory = new Function('THREE', 'SPACE', 'loadEarthTextureSet', 'prefersCompactTextures', 'window', 'createEarthSurface',
-    source + ';return createTourTextures;')(
-    THREE, {}, (_renderer: unknown, _manager: unknown, keys: string[], option: object) => {
-      batches.push(keys);
-      options.push(option);
-      return Object.fromEntries(keys.map(key => [key, { key }]));
-    }, () => true, {}, createEarthSurface
-  );
-  const textures = factory({}, { earthDetails: false });
-  const material = textures.planetMaterial({ type: 'earth' });
-  expect(batches).toEqual([['day']]);
-  const overview = { uniforms: {} };
-  material.onBeforeCompile(overview);
-  expect(overview.uniforms).toEqual({});
-  textures.loadEarthDetails();
-  expect(batches).toEqual([['day'], ['normal', 'specular', 'lights']]);
-  expect(options[1]).toEqual({ compact: true });
-  expect(material.normalMap.key).toBe('normal');
-  expect(material.specularMap.key).toBe('specular');
-  expect(material.needsUpdate).toBe(true);
-  const shader = { uniforms: {}, fragmentShader: '#include <lights_fragment_end>' };
-  material.onBeforeCompile(shader);
-  expect(shader.uniforms.nightMap.value.key).toBe('lights');
-  expect(shader.uniforms.sunDir).toBe(textures.earthSunDir);
-  expect(shader.fragmentShader).not.toContain('cloudMap');
-  textures.loadEarthDetails();
-  expect(batches).toHaveLength(2);
-});
+for (const compact of [true, false]) {
+  test(`Grand Tour adds Earth's sky and detail maps once on selection (compact=${compact})`, () => {
+    const batches: string[][] = [];
+    const pending: Array<() => void> = [];
+    const source = read('tour-textures.js').replace(/^import .*;$/gm, '').replace('export function', 'function');
+    const visuals = read('earth-visuals.js').replace(/^import .*;$/gm, '').replaceAll('export ', '');
+    const sky = new Function('THREE', visuals + ';return {createEarthSurface, createEarthClouds, createEarthAtmosphere};')(THREE);
+    const factory = new Function('THREE', 'SPACE', 'window', 'loadEarthTextureSet', 'prefersCompactTextures', 'sky',
+      'const {createEarthSurface, createEarthClouds, createEarthAtmosphere} = sky;' + source + ';return createTourTextures;')(
+      THREE, {}, {}, (_renderer: unknown, _manager: unknown, keys: string[], option: { compact: boolean, onLoad?: Function }) => {
+        expect(option.compact).toBe(batches.length === 0 || compact);
+        batches.push(keys);
+        return Object.fromEntries(keys.map(key => {
+          const texture = new THREE.Texture();
+          pending.push(() => option.onLoad?.(key, texture));
+          return [key, texture];
+        }));
+      }, () => compact, sky
+    );
+    const textures = factory({});
+    const material = textures.planetMaterial({ type: 'earth' });
+    const globe = new THREE.Mesh(new THREE.SphereGeometry(1), material);
+    const day = material.map;
+    const version = material.version;
+    expect(batches).toEqual([['day']]);
+    const overview = { uniforms: {} };
+    material.onBeforeCompile(overview);
+    expect(overview.uniforms).toEqual({});
+    textures.loadEarthDetails(globe);
+    textures.loadEarthDetails(globe);
+    expect(batches).toEqual([['day'], ['normal', 'specular', 'lights', 'clouds', ...(compact ? [] : ['day'])]]);
+    expect(material.version).toBe(version + 1);
+    expect(material.map).toBe(day);
+    expect(material.normalMap).toBeNull();
+    for (const finish of pending) finish();
+    expect(material.map === day).toBe(compact);
+    expect(material.normalMap).toBeInstanceOf(THREE.Texture);
+    expect(material.specularMap).toBeInstanceOf(THREE.Texture);
+    expect(globe.children).toHaveLength(2);
+    const shader = { ...THREE.ShaderLib.phong, uniforms: {} };
+    material.onBeforeCompile(shader);
+    expect(shader.uniforms.nightMap.value).toBeInstanceOf(THREE.Texture);
+    expect(shader.uniforms.sunDir).toBe(textures.earthSunDir);
+    expect(shader.uniforms.cloudMap.value).toBe(globe.children[0].material.alphaMap);
+    expect(globe.children[1].material.uniforms.sunDir).toBe(textures.earthSunDir);
+  });
+}
 
 test('Saturn upgrades its overview silhouette and tracks the deferred import through completion', async () => {
   const html = read('solar-system.html');

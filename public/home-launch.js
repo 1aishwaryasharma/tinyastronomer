@@ -79,7 +79,7 @@ if (directStudy) {
 } else if (!reducedMotion.matches && !navigator.connection?.saveData && !window.taVisualBaselines) {
   // Keep the captured Earth as the first paint and the fallback if maps fail.
   earthViewport.querySelector('img').decode()
-    .then(() => import('./home-sky.js?v=20261211-3'))
+    .then(() => import('./home-sky.js?v=20261212-1'))
     .then(({ animateHome }) => !sky.signal.aborted && animateHome(earthViewport, sky.signal, pose => { moonPose = pose; }))
     .catch(stopSky);
 }

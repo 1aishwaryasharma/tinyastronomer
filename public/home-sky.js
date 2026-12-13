@@ -74,7 +74,7 @@ function cloudLayer(map, size) {
     longitude[i] = 512 * (0.85 + Math.atan2(x, z) / (2 * Math.PI));
     row[i] = Math.floor(256 * Math.acos(y) / Math.PI) * 512;
     speed[i] = 0.48 + 0.3*Math.cos(11*y) + 0.15*Math.sin(23*y);
-    opacity[i] = 0.56 * Math.min(1, light * 2) * Math.min(1, z * 5);
+    opacity[i] = 0.21 * Math.min(1, light * 2) * Math.min(1, z * 5);
     frame.data[4*i] = frame.data[4*i+1] = frame.data[4*i+2] = 255;
   }
   return time => {
@@ -82,8 +82,8 @@ function cloudLayer(map, size) {
       if (!opacity[i]) continue;
       const x = longitude[i] - speed[i] * time;
       const a = Math.floor(x);
-      const left = map[4*(row[i] + (a & 511))+3];
-      const right = map[4*(row[i] + ((a+1) & 511))+3];
+      const left = map[4*(row[i] + (a & 511))];
+      const right = map[4*(row[i] + ((a+1) & 511))];
       frame.data[4*i+3] = (left + (right - left) * (x - a)) * opacity[i];
     }
     ctx.putImageData(frame, 0, 0);
@@ -122,7 +122,7 @@ function polarLights(ctx, time) {
 export async function animateHome(viewport, signal, reportPose) {
   const [lunar, clouds] = await Promise.all([
     pixels('assets/moon/color-1k.webp', 512),
-    pixels('assets/earth/clouds-512.webp', 512)
+    pixels('assets/earth/cloud-cover-1k.webp', 512)
   ]);
   if (signal.aborted) return;
   const layer = document.createElement('canvas');

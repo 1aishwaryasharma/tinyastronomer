@@ -177,7 +177,7 @@ import * as THREE from 'three';
 import { SPACE } from './common.bundle.js?v=20261211-3';
 import { createViewFraming } from './chrome.js?v=20261211-3';
 import { SPACE_DATA } from './data.js';
-import { createTourTextures } from './tour-textures.js?v=20261211-3';
+import { createTourTextures } from './tour-textures.js?v=20261212-1';
 const clamp = SPACE.clamp;
 
 const AU = 40; // display units per AU (distances are honest, sizes gently enlarged)
@@ -375,7 +375,7 @@ scene.add(new THREE.PointLight(0xfff2e0, 2.6 * Math.PI, 0, 0));
 scene.add(new THREE.AmbientLight(0x334466, 0.35));
 
 // Shared Grand Tour textures (Earth day map goes through LoadingManager).
-const tourTextures = createTourTextures(renderer, { earthDetails: false });
+const tourTextures = createTourTextures(renderer);
 const planetTexture = tourTextures.planetTexture;
 const makeRingTexture = tourTextures.makeRingTexture;
 

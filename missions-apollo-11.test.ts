@@ -477,6 +477,70 @@ test("the Earth, the Moon and the Sun are where they were", () => {
   expect(Math.sign(side(data.out, 1.5))).toBe(-Math.sign(side(data.back, 6.6)));
 });
 
+test("the last 75 seconds end at the surveyed lander, even with rounded trajectory times", () => {
+  const approach = flight.finalApproach();
+  expect(approach[0][0]).toBeLessThanOrEqual(chapterDay.touchdown(0));
+  for (let i = 1; i < approach.length; i++) {
+    expect(approach[i][0]).toBeGreaterThan(approach[i - 1][0]);
+    expect(approach[i][3]).toBeGreaterThanOrEqual(0);
+  }
+  expect(approach.at(-1)).toEqual([DAYS.landing, 0, 0, 0]);
+  expect(sampleRows(approach, chapterDay.touchdown(1)).slice(1)).toEqual([0, 0, 0]);
+});
+
+test("the landing photograph covers the moonwalk at 50 cm per pixel and the detail maps stay small", () => {
+  const { near, detail, orbital } = TERRAIN;
+  expect(detail.west).toBeLessThanOrEqual(near.west);
+  expect(detail.east).toBeGreaterThanOrEqual(near.east);
+  expect(detail.south).toBeLessThanOrEqual(near.south);
+  expect(detail.north).toBeGreaterThanOrEqual(near.north);
+  const wide = readFileSync(root + ASSETS + "tranquility.jpg");
+  expect([wide[0], wide[1]]).toEqual([0xff, 0xd8]);
+  expect(wide.length).toBeLessThan(230 * 1024);
+  expect(script).toContain("'tranquility.jpg'");
+  for (const [file, width, height, limit] of [
+    ["approach.webp", (detail.east - detail.west) / 0.5, (detail.north - detail.south) / 0.5, 500],
+    ["slopes.webp", (orbital.east - orbital.west) * 32, (orbital.north - orbital.south) * 32, 350],
+    ["mare.webp", (orbital.east - orbital.west) * 22.5, (orbital.north - orbital.south) * 22.5, 185],
+    ["soil.webp", 256, 256, 24],
+  ] as const) {
+    const picture = readFileSync(root + ASSETS + file);
+    expect(picture.toString("ascii", 8, 16)).toBe("WEBPVP8 ");
+    expect(picture.readUInt16LE(26) & 0x3fff).toBe(width);
+    expect(picture.readUInt16LE(28) & 0x3fff).toBe(height);
+    expect(picture.length, file).toBeLessThan(limit * 1024);
+    expect(script).toContain(`'${file}'`);
+  }
+});
+
+test("the colour and slopes from orbit line up with the global Moon and Tranquility Base", () => {
+  const { orbital, lander } = TERRAIN;
+  const source = script.match(/function orbitalDetail\(kit, material\)[^]*?\n}\n/)![0];
+  const maps = new Map<string, THREE.Texture>();
+  const defer = (_kit: unknown, file: string, apply: (texture: THREE.Texture) => void) => () => {
+    const texture = new THREE.Texture();
+    maps.set(file, texture);
+    apply(texture);
+  };
+  const orbitalDetail = new Function("TERRAIN", "ASSETS", "deferredMap", "return " + source)(TERRAIN, ASSETS, defer);
+  const global = new THREE.Texture();
+  const material = new THREE.MeshStandardMaterial({ map: global });
+  orbitalDetail({ THREE }, material)();
+  const slopes = maps.get(ASSETS + "slopes.webp")!;
+  expect(material.normalMap).toBe(slopes);
+  expect(material.map).toBe(global);
+  const shader = { ...THREE.ShaderLib.standard, uniforms: {} };
+  material.onBeforeCompile(shader);
+  expect(shader.uniforms.mare.value).toBe(maps.get(ASSETS + "mare.webp"));
+  slopes.updateMatrix();
+  const uv = (lon: number, lat: number) => new THREE.Vector2((180 + lon) / 360, (90 + lat) / 180).applyMatrix3(slopes.matrix);
+  expect(uv(orbital.west, orbital.south).length()).toBeCloseTo(0, 6);
+  expect(uv(orbital.east, orbital.north).distanceTo(new THREE.Vector2(1, 1))).toBeCloseTo(0, 6);
+  const site = uv(lander.lon, lander.lat);
+  expect(site.x).toBeCloseTo(0.367, 3);
+  expect(site.y).toBeCloseTo(0.261, 3);
+});
+
 test("the ground is the Lunar Reconnaissance Orbiter's, cut but not reshaped", () => {
   const bin = readFileSync(root + ASSETS + "terrain.bin");
   const { wide, near, lander } = TERRAIN;
@@ -524,13 +588,6 @@ test("the ground is the Lunar Reconnaissance Orbiter's, cut but not reshaped", (
   expect(Math.hypot(lander.offEastM, lander.offNorthM)).toBeLessThan(10);
   expect(Math.abs(lander.lat - data.sites.landing.lat) * 30323).toBeCloseTo(lander.offNorthM, 0);
   expect(readme).toContain("6.8 m east and 1.9 m north");
-  // The pictures: small, and real.
-  for (const [file, limit] of [["tranquility.jpg", 230], ["base.jpg", 130]] as const) {
-    const picture = readFileSync(root + ASSETS + file);
-    expect([picture[0], picture[1]]).toEqual([0xff, 0xd8]);
-    expect(picture.length, file).toBeLessThan(limit * 1024);
-    expect(script).toContain(`'${file}'`);
-  }
   for (const text of [
     "NAC_DTM_APOLLO11", "920da622e3d7c3f047c67a970b5429aaadf00f886804e3fc6c72f6e5298043e9", "NASA/GSFC/Arizona State University",
     "NAC_DTM_APOLLO11_M150361817_50CM.IMG", "NAC_DTM_APOLLO11_M150361817_2M.IMG", "22 January 2011", "tools/build-apollo-11-terrain.ts",
@@ -723,7 +780,8 @@ test("the model is NASA's two spacecraft, docked, with every part the page names
   // shows only that.
   expect(LEFT_BEHIND).toEqual(["DescentStage", "LandingEngine", "Legs", "Ladder"]);
   for (const key of LEFT_BEHIND) expect(children("Eagle")).toContain(key);
-  expect(script).toContain("if (node.isMesh && !LEFT_BEHIND.includes(node.name)) cabin.push(node);");
+  expect(script).toContain("if (!node.isMesh) return;");
+  expect(script).toContain("if (!LEFT_BEHIND.includes(node.name)) cabin.push(node);");
   expect(script).toContain("showCabin(false);");
   expect(page).toContain("Eagle's bottom half, which is still standing where it landed");
   // Meshopt-packed like the planet models, and nothing in it is a mirror.
@@ -984,7 +1042,7 @@ test("the globes are turned so that every point of the map is where Horizons put
   // The page's own sphere and conversion, and a map with nothing done to it.
   expect(script).toContain("new THREE.SphereGeometry(radius, 128, 80)");
   expect(read("mission-scene.js")).toContain("const E = (p, out = new THREE.Vector3()) => out.set(p[0], p[2], -p[1]);");
-  for (const fiddle of ["map.offset", "map.repeat", "map.rotation", "flipY", "wrapS", "map.center"]) expect(script).not.toContain(fiddle);
+  for (const fiddle of ["map.offset", "map.repeat", "map.rotation", "flipY", "map.wrapS", "map.center"]) expect(script).not.toContain(fiddle);
   const sphere = new THREE.SphereGeometry(1, 128, 80), position = sphere.attributes.position, uv = sphere.attributes.uv;
   const vertex = new THREE.Vector3(), mesh = new THREE.Object3D();
   for (const [axesAt, days] of [[flight.earthAxes, [0, DAYS.tli, 4, DAYS.entry, DAYS.splashdown]], [flight.moonAxes, [DAYS.loi, DAYS.landing, DAYS.lunarLiftoff, DAYS.tei]]] as const) {
@@ -1208,6 +1266,8 @@ test("nothing the README admits is hidden from the page", () => {
     ["3.1 km to one side", "Eagle's fall toward the landing ends 3 kilometres to one side of the published place where its engine lit."],
     ["6.8 m east and 1.9 m north", "The lander stands where the orbiter's picture shows it, 7 metres from the place in the 1969 record."],
     ["Brightness is stretched", "The picture's brightness has been stretched to show detail."],
+    ["Finer detail is illustrative", "We repeat it to show how the dust looked."],
+    ["a later satellite composite", "The clouds over Earth come from satellite pictures taken many years after Apollo 11."],
     ["**Three things are marked**", "The dots that mark the two craters and the instruments were placed by hand on the picture."],
     ["on the way to the Moon they were folded", "Its legs are shown let down; on the way to the Moon they were folded."],
     ["| Command module, height | 3.3 m | 3.65 m |", "Its cone is 3.3 metres tall where the real one was 3.65."],

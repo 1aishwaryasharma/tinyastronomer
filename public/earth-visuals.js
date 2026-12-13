@@ -15,23 +15,20 @@ export const EARTH_SHAPE = Object.freeze({
 });
 
 // Two delivery tiers of the same maps (tools/build-texture-variants.py).
-// Phones and other coarse-pointer screens take the compact set: the 2K day map
-// and 1K detail maps, about a third of the full set's bytes. Laptops keep the
-// 4K day map; their normal, specular and cloud maps are WebP re-encodings of
-// the bundled sources at the same resolution.
+// Cloud coverage is a linear mask from the Blue Marble composite.
 const EARTH_TEXTURE_PATHS = Object.freeze({
   day: 'assets/earth/day-4k.jpg',
   lights: 'assets/earth/lights-2k.webp',
   normal: 'assets/earth/normal-2k.webp',
   specular: 'assets/earth/specular-2k.webp',
-  clouds: 'assets/earth/clouds-1k.webp'
+  clouds: 'assets/earth/cloud-cover-2k.webp'
 });
 const COMPACT_EARTH_TEXTURE_PATHS = Object.freeze({
   day: 'assets/earth/day-2k.webp',
   lights: 'assets/earth/lights-1k.webp',
   normal: 'assets/earth/normal-1k.webp',
   specular: 'assets/earth/specular-1k.webp',
-  clouds: 'assets/earth/clouds-512.webp'
+  clouds: 'assets/earth/cloud-cover-1k.webp'
 });
 export const MOON_TEXTURE_PATHS = Object.freeze({
   color: 'assets/moon/color-2k.webp',
@@ -49,7 +46,7 @@ export function prefersCompactTextures() {
     && window.matchMedia('(max-width: 820px), (pointer: coarse)').matches;
 }
 
-const COLOR_TEXTURES = new Set(['day', 'lights', 'clouds']);
+const COLOR_TEXTURES = new Set(['day', 'lights']);
 
 export function createEarthGeometry(meanRadius, widthSegments = 96, heightSegments = 64) {
   const geometry = new THREE.SphereGeometry(meanRadius, widthSegments, heightSegments);
@@ -57,67 +54,73 @@ export function createEarthGeometry(meanRadius, widthSegments = 96, heightSegmen
   return geometry;
 }
 
-const CLOUD_HEIGHT = 0.008;
-const ATMOSPHERE_RADIUS = 1.045;
+const CLOUD_HEIGHT = 0.002;
+const ATMOSPHERE_RADIUS = 1.022;
 
 // Keep Three's directional lighting and eclipse shadows. Low sunlight loses
 // blue first on the longer path through the air, on both clouds and ground.
 const sunlight = `
   #include <lights_fragment_end>
   float sunHeight = dot(normalize(vNormal), mat3(viewMatrix) * sunDir);
-  vec3 transmission = mix(vec3(1.15, 0.38, 0.12), vec3(1.0), smoothstep(0.0, 0.32, sunHeight));
+  vec3 transmission = mix(vec3(1.0, 0.48, 0.21), vec3(1.0), smoothstep(0.0, 0.20, sunHeight));
   reflectedLight.directDiffuse *= transmission;
   reflectedLight.directSpecular *= transmission;
 `;
 
-export function createEarthSurface(textures, sunDir, cloudDrift) {
+export function createEarthSurface(textures, sunDir, cloudDrift = { value: 0 }) {
   const material = new THREE.MeshPhongMaterial({
-    map: textures.day,
+    map: textures.day ?? null,
     normalMap: textures.normal ?? null,
-    normalScale: new THREE.Vector2(0.22, 0.22),
+    normalScale: new THREE.Vector2(0.13, 0.13),
     specularMap: textures.specular ?? null,
-    specular: new THREE.Color(0x17191c),
-    shininess: 180
+    specular: new THREE.Color(0x263140),
+    shininess: 40
   });
-  material.customProgramCacheKey = () => 'earth-surface:' + Boolean(textures.lights) + ':' + Boolean(cloudDrift);
+  material.customProgramCacheKey = () => 'earth-surface:' + Boolean(textures.lights) + ':' + Boolean(textures.clouds);
   material.onBeforeCompile = shader => {
-    if (!textures.lights) return;
+    if (!textures.clouds) return;
     shader.uniforms.sunDir = sunDir;
-    shader.uniforms.nightMap = { value: textures.lights };
+    if (textures.lights) shader.uniforms.nightMap = { value: textures.lights };
 
-    if (cloudDrift) {
-      shader.uniforms.cloudDrift = cloudDrift;
-      shader.uniforms.cloudMap = { value: textures.clouds };
-      // Trace toward the Sun to the drifting cloud shell. Offset longitude
-      // relative to the mesh UV so triangles at the date line stay continuous.
-      shader.vertexShader = `
-        uniform vec3 sunDir;
-        uniform float cloudDrift;
-        varying vec2 vCloudUv;
-      ` + shader.vertexShader.replace('#include <uv_vertex>', `
-        #include <uv_vertex>
-        vec3 up = normalize(position);
-        vec3 toSun = inverseTransformDirection(sunDir, modelMatrix);
-        float mu = max(dot(up, toSun), 0.0);
-        float travel = sqrt(mu * mu + ${(1 + CLOUD_HEIGHT) ** 2 - 1}) - mu;
-        vec3 cloud = normalize(up + toSun * travel);
-        float turn = length(up.xz) < 0.001 ? 0.0 : atan(up.z * cloud.x - up.x * cloud.z, dot(up.xz, cloud.xz));
-        vCloudUv = vec2(uv.x + (turn - cloudDrift) / (2.0 * PI), 0.5 + asin(clamp(cloud.y, -1.0, 1.0)) / PI);
-      `);
-    }
+    shader.uniforms.cloudDrift = cloudDrift;
+    shader.uniforms.cloudMap = { value: textures.clouds };
+    // Trace toward the Sun to the drifting cloud shell. Offset longitude
+    // relative to the mesh UV so triangles at the date line stay continuous.
+    shader.vertexShader = `
+      uniform vec3 sunDir;
+      uniform float cloudDrift;
+      varying vec2 vCloudUv;
+    ` + shader.vertexShader.replace('#include <uv_vertex>', `
+      #include <uv_vertex>
+      vec3 up = normalize(position);
+      vec3 toSun = inverseTransformDirection(sunDir, modelMatrix);
+      float mu = max(dot(up, toSun), 0.0);
+      float travel = sqrt(mu * mu + ${(1 + CLOUD_HEIGHT) ** 2 - 1}) - mu;
+      vec3 cloud = normalize(up + toSun * travel);
+      float turn = length(up.xz) < 0.001 ? 0.0 : atan(up.z * cloud.x - up.x * cloud.z, dot(up.xz, cloud.xz));
+      vCloudUv = vec2(uv.x + (turn - cloudDrift) / (2.0 * PI), 0.5 + asin(clamp(cloud.y, -1.0, 1.0)) / PI);
+    `);
     shader.fragmentShader = `
       uniform vec3 sunDir;
       uniform sampler2D nightMap;
-      ${cloudDrift ? 'uniform sampler2D cloudMap; varying vec2 vCloudUv;' : ''}
+      uniform sampler2D cloudMap;
+      varying vec2 vCloudUv;
     ` + shader.fragmentShader.replace('#include <lights_fragment_end>', `
       ${sunlight}
-      ${cloudDrift ? `
-        float shade = 1.0 - 0.62 * texture2D(cloudMap, vCloudUv).a;
-        reflectedLight.directDiffuse *= shade;
-        reflectedLight.directSpecular *= shade * shade;
+      // A thicker column of air obscures the surface towards the limb.
+      float facing = max(dot(normalize(vNormal), normalize(vViewPosition)), 0.0);
+      float airMass = inversesqrt(0.026 + facing * facing);
+      vec3 clearAir = exp(-vec3(0.064, 0.098, 0.16) * airMass);
+      reflectedLight.directDiffuse *= clearAir * vec3(0.56, 0.66, 0.83);
+      reflectedLight.directDiffuse *= 1.0 - 0.23 * specularStrength;
+      reflectedLight.directSpecular *= clearAir;
+      float shade = 1.0 - 0.72 * texture2D(cloudMap, vCloudUv).g;
+      reflectedLight.directDiffuse *= shade;
+      reflectedLight.directSpecular *= shade * shade;
+      ${textures.lights ? `
+        float night = 1.0 - smoothstep(-0.12, 0.12, sunHeight);
+        totalEmissiveRadiance += texture2D(nightMap, vMapUv).rgb * night * 1.6;
       ` : ''}
-      float night = 1.0 - smoothstep(-0.12, 0.12, sunHeight);
-      totalEmissiveRadiance += texture2D(nightMap, vMapUv).rgb * night * 1.6;
     `);
   };
   return material;
@@ -126,11 +129,12 @@ export function createEarthSurface(textures, sunDir, cloudDrift) {
 // Cloud altitude and opacity are visual aids, not weather data.
 export function createEarthClouds(radius, texture, sunDir) {
   const clouds = new THREE.Mesh(
-    createEarthGeometry(radius * (1 + CLOUD_HEIGHT), 96, 64),
+    createEarthGeometry(radius * (1 + CLOUD_HEIGHT), 160, 96),
     new THREE.MeshPhongMaterial({
-      map: texture,
+      alphaMap: texture,
+      color: new THREE.Color(0.71, 0.84, 1.0),
       transparent: true,
-      opacity: 0.76,
+      opacity: 0.87,
       depthWrite: false,
       specular: new THREE.Color(0x000000),
       shininess: 1
@@ -139,7 +143,16 @@ export function createEarthClouds(radius, texture, sunDir) {
   clouds.material.onBeforeCompile = shader => {
     shader.uniforms.sunDir = sunDir;
     shader.fragmentShader = 'uniform vec3 sunDir;\n' +
-      shader.fragmentShader.replace('#include <lights_fragment_end>', sunlight);
+      shader.fragmentShader.replace('#include <alphamap_fragment>', `
+        float cover = texture2D(alphaMap, vAlphaMapUv).g;
+        // At close range, borrow finer variations from the same cloud field.
+        // Only vary partial cover, keeping clear skies and thick cloud intact.
+        vec2 detailUv = vec2(vAlphaMapUv.x * 7.0, 0.2 + 0.6 * abs(fract(6.0 * vAlphaMapUv.y) * 2.0 - 1.0));
+        float detail = texture2D(alphaMap, detailUv).g;
+        float extent = length(fwidth(vAlphaMapUv) * vec2(textureSize(alphaMap, 0)));
+        cover += (detail - 0.24) * cover * (1.0 - cover) * (1.0 - smoothstep(0.25, 1.2, extent));
+        diffuseColor.a *= cover * smoothstep(0.01, 0.55, cover);
+      `).replace('#include <lights_fragment_end>', sunlight);
   };
   clouds.receiveShadow = true;
   return clouds;
@@ -175,15 +188,15 @@ export function createEarthAtmosphere(radius, sunDir) {
           float b = length(tangent);
           float facing = sqrt(max(0.0, 1.0 - b * b));
           float sunHeight = dot(tangent + facing * viewDir, sunDir);
-          float day = smoothstep(-0.14, 0.38, sunHeight);
-          float dusk = exp(-115.0 * sunHeight * sunHeight);
+          float day = smoothstep(-0.07, 0.42, sunHeight);
+          float dusk = exp(-220.0 * sunHeight * sunHeight);
           float altitude = max(b - 1.0, 0.0);
-          float density = exp(-altitude * 115.0) * (1.0 - smoothstep(0.025, 0.044, altitude));
-          float depth = density * (0.0025 + 0.82 * pow(1.0 - facing, 5.0));
-          vec3 sky = vec3(0.075, 0.38, 1.0) * day + vec3(0.004, 0.012, 0.045);
-          sky += vec3(0.17, 0.52, 0.92) * day * density;
-          vec3 sunset = vec3(1.0, 0.37, 0.09) * dusk;
-          gl_FragColor = vec4(sky * depth + sunset * (0.0015 * density + depth * 0.25), 1.0);
+          float density = exp(-altitude * 245.0) * (1.0 - smoothstep(0.012, 0.021, altitude));
+          float path = inversesqrt(0.015 + facing * facing);
+          vec3 haze = vec3(0.005, 0.016, 0.045) * path;
+          vec3 rim = vec3(0.12, 0.26, 0.46) * pow(1.0 - facing, 5.0);
+          vec3 sunset = vec3(0.046, 0.018, 0.008) * dusk * (0.06 + pow(1.0 - facing, 3.0));
+          gl_FragColor = vec4(density * ((haze + rim) * day + sunset), 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }`
@@ -193,14 +206,14 @@ export function createEarthAtmosphere(radius, sunDir) {
   return atmosphere;
 }
 
-export function loadEarthTextureSet(renderer, loadingManager, keys, { compact = false } = {}) {
+export function loadEarthTextureSet(renderer, loadingManager, keys, { compact = false, onLoad } = {}) {
   const loader = new THREE.TextureLoader(loadingManager);
   const anisotropy = renderer.capabilities.getMaxAnisotropy();
 
   return Object.fromEntries(keys.map(key => {
     const path = (compact ? COMPACT_EARTH_TEXTURE_PATHS : EARTH_TEXTURE_PATHS)[key];
     if (!path) throw new Error(`Unknown Earth texture: ${key}`);
-    const texture = loader.load(path);
+    const texture = loader.load('/' + path, map => onLoad?.(key, map));
     texture.wrapS = THREE.RepeatWrapping;
     texture.wrapT = THREE.ClampToEdgeWrapping;
     texture.anisotropy = anisotropy;

@@ -84,6 +84,11 @@ export const RECORDINGS = {
 export const TERRAIN = {
   wide: { width: 264, height: 264, west: -1200, east: 912, south: -1056, north: 1056, step: 8, lowM: -39.2, highM: 26.1 },
   near: { width: 192, height: 192, west: -192, east: 192, south: -192, north: 192, step: 2, lowM: -10.5, highM: 5.4 },
+  // The last approach looks north-east. Keep the southern foreground in
+  // the 50 cm photograph as well as the entire moonwalk.
+  detail: { west: -512, east: 512, south: -608, north: 416 },
+  // The orbital view uses degrees of longitude and latitude.
+  orbital: { west: 0, east: 64, south: -16, north: 48 },
   lander: { lat: 0.67414, lon: 23.4732, offEastM: 6.8, offNorthM: 1.9 },
 };
 // The two grids out of terrain.bin (an ArrayBuffer).
@@ -182,6 +187,20 @@ export function createFlight(data) {
     const row = sampleRows(columbia, day), moon = moonAt(day);
     return { fromEarth: [row[1] + moon[0], row[2] + moon[1], row[3] + moon[2]], kmPerSec: row[4], near: 'moon' };
   }
+
+  // The trajectory rounds times to six decimals of a day and positions
+  // to 10 m. End the drawn approach at the known site and exact event time.
+  function finalApproach() {
+    const touchdown = Number(DAYS.landing.toFixed(6));
+    const rows = eagle.filter(([day]) => day >= DAYS.landing - (FINAL_SECONDS + 30) / 86400 && day < touchdown);
+    const approach = rows.map(([day, x, y, z]) => {
+      const { east, north, up } = siteFrame(day);
+      const delta = [x, y, z].map((v, i) => 1000 * (v - up[i] * data.siteRadiusKm));
+      return [day, dot(delta, east), dot(delta, north), Math.max(0, dot(delta, up))];
+    });
+    approach.push([DAYS.landing, 0, 0, 0]);
+    return approach;
+  }
   // True while a spacecraft in lunar orbit (a position from the Moon's
   // centre) is behind the Moon as seen from Earth, and out of radio contact.
   function hidden(fromMoon, day) {
@@ -238,7 +257,7 @@ export function createFlight(data) {
   };
 
   return {
-    ...calendar, DAYS, out, back, columbia, eagle, moonAt, sunDirection, sunFromMoon, moonAxes, earthAxes, surface, onEarth, siteFrame, turning, inFrame,
+    ...calendar, DAYS, out, back, columbia, eagle, finalApproach, moonAt, sunDirection, sunFromMoon, moonAxes, earthAxes, surface, onEarth, siteFrame, turning, inFrame,
     at, hidden, live, chapterDay,
   };
 }

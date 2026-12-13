@@ -17,9 +17,9 @@ test('the Light Study payload has a compact tier for phones', () => {
   expect(index).toContain('const moonPaths = compact ? COMPACT_MOON_TEXTURE_PATHS : MOON_TEXTURE_PATHS;');
 
   const compact = ['earth/day-2k.webp', 'earth/normal-1k.webp', 'earth/specular-1k.webp', 'earth/lights-1k.webp',
-    'earth/clouds-512.webp', 'moon/color-1k.webp', 'moon/height-512.webp'];
+    'earth/cloud-cover-1k.webp', 'moon/color-1k.webp', 'moon/height-512.webp'];
   const full = ['earth/day-4k.jpg', 'earth/normal-2k.webp', 'earth/specular-2k.webp', 'earth/lights-2k.webp',
-    'earth/clouds-1k.webp', 'moon/color-2k.webp', 'moon/height-1k.webp'];
+    'earth/cloud-cover-2k.webp', 'moon/color-2k.webp', 'moon/height-1k.webp'];
   for (const path of [...compact, ...full]) {
     expect(earth, `${path} must be a declared texture path`).toContain(`assets/${path}`);
   }

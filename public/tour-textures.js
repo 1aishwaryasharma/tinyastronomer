@@ -5,23 +5,21 @@
    ───────────────────────────────────────────────────────── */
 import * as THREE from 'three';
 import { SPACE } from './common.bundle.js?v=20261211-3';
-import { createEarthSurface, loadEarthTextureSet, prefersCompactTextures } from './earth-visuals.js?v=20261211-3';
+import { createEarthSurface, createEarthClouds, createEarthAtmosphere, loadEarthTextureSet, prefersCompactTextures } from './earth-visuals.js?v=20261212-1';
 
-export function createTourTextures(renderer, { earthDetails = true } = {}) {
+export function createTourTextures(renderer) {
   const clamp = SPACE.clamp;
   const seededRandom = SPACE.seededRandom;
 
   const loadingManager = new THREE.LoadingManager();
   const earthTextures = loadEarthTextureSet(renderer, loadingManager, ['day'], { compact: true });
-  const earthDay = earthTextures.day;
-  const earthMaterials = new Set();
   let detailsLoaded = false;
   const earthSunDir = { value: new THREE.Vector3(1, 0, 0) };
 
   const textureLoader = new THREE.TextureLoader(loadingManager);
   const planetTextures = new Map();
   function planetTexture(p) {
-    if (p.type === 'earth') return earthDay;
+    if (p.type === 'earth') return earthTextures.day;
     if (!planetTextures.has(p.key)) {
       const tex = textureLoader.load(`assets/teaching-textures/${p.key}.webp`);
       tex.colorSpace = THREE.SRGBColorSpace;
@@ -45,23 +43,29 @@ export function createTourTextures(renderer, { earthDetails = true } = {}) {
       return new THREE.MeshStandardMaterial({ map: planetTexture(p), roughness: 1, metalness: 0 });
     }
 
-    const material = createEarthSurface(earthTextures, earthSunDir);
-    earthMaterials.add(material);
-    return material;
+    return createEarthSurface(earthTextures, earthSunDir);
   }
 
-  function loadEarthDetails() {
+  function loadEarthDetails(globe) {
     if (detailsLoaded) return;
     detailsLoaded = true;
-    Object.assign(earthTextures, loadEarthTextureSet(renderer, loadingManager,
-      ['normal', 'specular', 'lights'], { compact: prefersCompactTextures() }));
-    for (const material of earthMaterials) {
-      material.normalMap = earthTextures.normal;
-      material.specularMap = earthTextures.specular;
-      material.needsUpdate = true;
+    const compact = prefersCompactTextures();
+    const keys = ['normal', 'specular', 'lights', 'clouds'];
+    if (!compact) keys.push('day');
+    const material = globe.material;
+    // Keep the overview visible until each higher resolution map is ready.
+    function onLoad(key, map) {
+      if (key === 'day') material.map = map;
+      if (key === 'normal') {
+        material.normalMap = map;
+        material.needsUpdate = true;
+      }
     }
+    Object.assign(earthTextures, loadEarthTextureSet(renderer, loadingManager, keys, { compact, onLoad }));
+    material.specularMap = earthTextures.specular;
+    material.needsUpdate = true;
+    globe.add(createEarthClouds(1, earthTextures.clouds, earthSunDir), createEarthAtmosphere(1, earthSunDir));
   }
-  if (earthDetails) loadEarthDetails();
 
   function makeRingTexture() {
     const W = 512;

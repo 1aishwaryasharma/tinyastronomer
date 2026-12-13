@@ -323,8 +323,8 @@ const [THREE, { SPACE }, { SPACE_DATA }, { createEarthGeometry },
   import('three'),
   import('./common.bundle.js?v=20261211-3'),
   import('./data.js'),
-  import('./earth-visuals.js?v=20261211-3'),
-  import('./tour-textures.js?v=20261211-3'),
+  import('./earth-visuals.js?v=20261212-1'),
+  import('./tour-textures.js?v=20261212-1'),
   import('./planet-models.js?v=20261211-3'),
   import('./tour-cinema.js?v=20261211-3'),
   import('./tour-visibility.js?v=20261211-3'),
@@ -457,7 +457,7 @@ scene.add(sunLight);
 // ─────────────────────────────────────────────────────────
 // 4. PLANET TEXTURES (tour-textures.js)
 // ─────────────────────────────────────────────────────────
-const tourTextures = createTourTextures(renderer, { earthDetails: false });
+const tourTextures = createTourTextures(renderer);
 const loadingManager = tourTextures.loadingManager;
 const planetMaterial = tourTextures.planetMaterial;
 const makeRingTexture = tourTextures.makeRingTexture;
@@ -527,6 +527,7 @@ WORLDS.forEach((w, i) => {
   // Mission-derived NASA models retain the original globe UVs, proportions,
   // and observed detail. The neutral globe is a resilient loading fallback.
   w.loadDetail = () => {
+    if (w.type === 'earth') return tourTextures.loadEarthDetails(fallbackMesh);
     if (w.detailRequested || !hasScientificModel) return;
     w.detailRequested = true;
     // Track the deferred loader import as well as the eventual GLB request.
@@ -903,7 +904,6 @@ function chooseBody(key) {
   selectBody(key, { history: answeringQuiz ? 'replace' : 'push' });
 }
 function selectBody(key, options = {}) {
-  if (key === 'earth') tourTextures.loadEarthDetails();
   WORLDS.find(w => w.key === key)?.loadDetail();
   sim.selected = key;
   setActiveButton(key);
@@ -969,7 +969,6 @@ renderer.domElement.addEventListener('pointermove', (e) => {
 const cinema = createCinema({
   cam, camera, reducedMotion, canvas: renderer.domElement, announce: setup.accessibility.announce,
   showWorld(world) {
-    if (world.key === 'earth') tourTextures.loadEarthDetails();
     world.loadDetail();
     world.tilt.scale.setScalar(1);
     return controller.viewFor(world);
