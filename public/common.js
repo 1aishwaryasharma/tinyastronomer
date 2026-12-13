@@ -17,7 +17,7 @@ import {
   reducedMotion,
   revealRailButton,
   setText
-} from './chrome.js?v=20261211-3';
+} from './chrome.js?v=20261212-4';
 import * as THREE from 'three';
 import { buildCorona } from './solar-plasma.js';
 import { buildStarfield } from './starfield.js';

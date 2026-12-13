@@ -7,6 +7,7 @@
 # resolved (and that leaves HTTP /index.html as an extra hop after the
 # platform HTTPS upgrade).
 /index.html        https://tinyastronomer.com/               301
+/quizzes.html      https://tinyastronomer.com/quizzes        301
 /missions.html     https://tinyastronomer.com/missions       301
 /scale-walk.html   https://tinyastronomer.com/scale-walk     301
 /seasons.html      https://tinyastronomer.com/seasons        301
@@ -17,6 +18,7 @@
 # /missions/ to /missions, but with a temporary 307, so Google keeps the
 # slashed URL around as an "alternative page" instead of retiring it. Declared
 # here so the status is a 301 we own.
+/quizzes/          https://tinyastronomer.com/quizzes        301
 /missions/         https://tinyastronomer.com/missions       301
 /scale-walk/       https://tinyastronomer.com/scale-walk     301
 /seasons/          https://tinyastronomer.com/seasons        301

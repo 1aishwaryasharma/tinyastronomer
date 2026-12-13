@@ -17,7 +17,7 @@
    flight is trajectory.json, rebuilt from NASA's published record; the
    ground is terrain.bin, tranquility.jpg and approach.webp (Lunar Reconnaissance
    Orbiter). */
-import { SPACE } from '/common.bundle.js?v=20261211-3';
+import { SPACE } from '/common.bundle.js?v=20261212-4';
 import { clockTime, formatDate, lerp, sampleRows, smooth } from '/mission-orbits.js?v=20261121-2';
 import { createEarthAtmosphere, createEarthClouds, createEarthSurface, EARTH_SHAPE, loadEarthTextureSet } from '/earth-visuals.js?v=20261212-1';
 import { createMissionKit } from '/mission-scene.js?v=20261211-3';

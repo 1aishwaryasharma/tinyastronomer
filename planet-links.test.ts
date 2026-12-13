@@ -77,9 +77,8 @@ test('quiz questions hide the facts panel until answered, then reveal them with 
   // A right answer re-renders the panel with that world as the reward.
   expect(tour).toContain('if (answeringQuiz) quizPick(key);');
   expect(tour).toMatch(/quizPick\(key\);[\s\S]*?renderSelectionPanel\(\);/);
-  // Feedback stays for at least 1.5 s, in the aria-live stage, with a Next button.
-  expect(tour).toMatch(/const QUIZ_FEEDBACK_MS = (\d+);/);
-  expect(Number(tour.match(/const QUIZ_FEEDBACK_MS = (\d+);/)![1])).toBeGreaterThanOrEqual(1500);
+  // The reader controls how long the explanation stays on screen.
+  expect(tour).not.toContain('setTimeout(advanceQuiz');
   expect(tour).toContain('<div class="stage" id="stage" role="status" aria-live="polite">');
   expect(tour).toContain("stageNext.addEventListener('click', () => { if (tour.active) nextTourStep(); else if (quiz.active) advanceQuiz(); });");
   // Ending the quiz puts the selected body's facts back.
@@ -117,7 +116,7 @@ test('touch screens get touch words, placed under the chips instead of over the 
 function tourHarness() {
   const html = read('solar-system.html');
   const start = html.indexOf('const TOUR = [');
-  const end = html.indexOf('const QUIZ = [', start);
+  const end = html.indexOf('const quiz = {', start);
   const source = html.slice(start, end);
   const el = () => ({ innerHTML: '', textContent: '', style: {}, classList: { add() {}, remove() {} }, setAttribute() {} });
   const listeners: Record<string, () => void> = {};

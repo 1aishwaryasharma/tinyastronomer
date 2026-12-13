@@ -10,6 +10,28 @@ An accessible, responsive collection of interactive solar-system experiences:
 - **Missions** — nine real missions, in launch order, each a 3D story
   - **Voyager 1** (`/missions/voyager-1`), **Voyager 2** (`/missions/voyager-2`), **Cassini** (`/missions/cassini`), **James Webb** (`/missions/webb`), **New Horizons** (`/missions/new-horizons`), **Parker Solar Probe** (`/missions/parker-solar-probe`), **Perseverance** (`/missions/perseverance`), **Apollo 11** (`/missions/apollo-11`) and **Hubble** (`/missions/hubble`) — scroll-driven 3D stories along each mission's real path
 
+## Space quizzes
+
+Open **Quizzes** from the home header or Explore. Each study guide links
+to its own round at `/quizzes?topic=light`, `seasons`, `planets`, `scale`,
+`missions` or `sky`. The mixed Quick quiz draws five topics. Today’s five
+uses the local calendar date to pick the same questions and answer order
+for everyone. Topic rounds and model challenges earn Space Passport stamps.
+Only the stamps and latest daily completion date are saved, in this browser
+under `ta-quiz-passport-v1`. Reset stamps clears both.
+
+**Print passport** previews one illustrated page for Letter or A4 paper.
+The optional name is cleared when the preview closes. For a paper activity,
+print before playing and have each explorer color a star for every topic
+they finish.
+
+The questions live in `public/quiz-bank.js` and `public/quiz-planets.js`.
+The Planets study draws one clue per planet. Earth & Moon, Seasons and Scale
+Walk use `public/quiz-scene.js` to match a study control to a question’s
+target when the link includes `?quiz=1`. Run `bun test quizzes.test.ts
+quizzes-browser.test.ts` to check the question bank and play through the
+quizzes in Chrome.
+
 ## Run locally
 
 ```sh
@@ -86,7 +108,7 @@ For an additional HTML conformance check:
 ```sh
 bunx html-validate public/index.html public/solar-system.html \
   public/seasons.html public/scale-walk.html public/sky-tonight.html \
-  public/missions.html
+  public/missions.html public/quizzes.html
 ```
 
 ## How changes reach main
