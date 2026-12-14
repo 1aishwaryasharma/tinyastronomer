@@ -1,6 +1,6 @@
 import * as A from './vendor/astronomy-engine/astronomy.min.js';
 import { STAR_CATALOG } from './assets/stars/catalog.js';
-import { compassDirection } from './sky-forecast.js?v=1ba6bf359c';
+import { compassDirection } from './sky-forecast.js?v=73f419acf9';
 
 const MAS_TO_RAD = Math.PI / (180 * 3600000);
 const J2000 = Date.parse('2000-01-01T12:00:00Z');
@@ -37,8 +37,13 @@ export function starOpacity(magnitude, sunAltitude) {
   return darkness * Math.max(0.28, Math.min(1, 1 - (magnitude + 1.5) * 0.11));
 }
 
+export const MIN_STAR_ALTITUDE = 10;
+export function guideStar(star, sunAltitude) {
+  return Boolean(star.name) && star.altitude >= MIN_STAR_ALTITUDE && starOpacity(star.magnitude, sunAltitude) > 0;
+}
+
 export function brightStarsNow(positions, sunAltitude) {
   if (sunAltitude >= -6) return [];
-  return positions.filter(star => star.name && star.altitude >= 10 && starOpacity(star.magnitude, sunAltitude) > 0)
+  return positions.filter(star => guideStar(star, sunAltitude))
     .sort((a, b) => a.magnitude - b.magnitude).slice(0, 5);
 }

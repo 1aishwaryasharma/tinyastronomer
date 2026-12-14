@@ -451,7 +451,7 @@ function renderPresetInfo(name, announcer = null) {
 }
 renderPresetInfo('free');
 const challenge = new URLSearchParams(location.search).get('quiz') === '1'
-  ? (await import('./quiz-scene.js?v=20261212-1')).startChallenge('light')
+  ? (await import('./quiz-scene.js?v=20261213-1')).startChallenge('light')
   : null;
 if (challenge) {
   for (const el of presetEls) el.addEventListener('click', () => challenge(el.dataset.preset));

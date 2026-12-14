@@ -245,7 +245,7 @@ describe('Sky Tonight review regressions (written before their fixes)', () => {
       .toBe('The Moon, Venus, and 2 more are up now');
     expect(skyHeadline({ up: [], later: [item('Moon', new Date('2026-10-06T03:00:00Z'))] }, { when: 'now', time }))
       .toBe('The Moon is best later, around 3:00');
-    expect(skyHeadline({ up: [], later: [] }, { when: 'now', time, hasStars: true })).toBe('No planets up — look for bright stars');
+    expect(skyHeadline({ up: [], later: [] }, { when: 'now', time, hasStars: true })).toBe('Look for bright stars');
   });
 });
 

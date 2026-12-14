@@ -24,7 +24,7 @@
 <link rel="preload" href="assets/fonts/newsreader-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/fragment-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="common.css?v=20261212-4">
-<link rel="stylesheet" href="quizzes.css?v=20261212-4">
+<link rel="stylesheet" href="quizzes.css?v=20261213-1">
 <link rel="stylesheet" href="passport.css?v=20261212-1">
 </head>
 <body>
@@ -51,6 +51,11 @@
       </div>
       <p>Pick a topic and finish a round to earn its stamp.</p>
       <div id="topics"></div>
+      <section class="sighting-book" aria-labelledby="sighting-title">
+        <h3 id="sighting-title">Spotted outside</h3>
+        <ul id="sightings"></ul>
+        <a id="sighting-link" href="/sky-tonight"></a>
+      </section>
       <div class="tools">
         <button type="button" id="print" aria-haspopup="dialog" aria-controls="passport-preview">
           <svg class="ui-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path id="printer" d="M7 9V4h10v5M6 18H4a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-2M7 15h10v6H7zM17 12h1"/></svg>
@@ -111,7 +116,7 @@
 <dialog id="confirm-reset" aria-labelledby="reset-title" aria-describedby="reset-description">
   <form method="dialog">
     <h2 id="reset-title">Clear this passport?</h2>
-    <p id="reset-description">This clears the stamps and today’s check mark for everyone using this browser.</p>
+    <p id="reset-description">This clears all quiz stamps, sky sightings and today’s check mark for everyone using this browser.</p>
     <div class="actions">
       <button type="submit" value="cancel" class="primary" autofocus>Keep stamps</button>
       <button type="submit" value="reset">Reset stamps</button>
@@ -132,6 +137,7 @@
     <p>For shorter clues, turn off <strong>Include trickier questions</strong> before choosing a topic or a Quick quiz. Switch it back on to mix in questions about things like the length of a year on Neptune or the direction of a shadow. If you and a friend want to play the same round, choose <strong>Today’s five</strong>. Everyone on the same calendar date gets the same questions in the same order.</p>
     <h3>Collect your stamps</h3>
     <p>Finish a topic round to earn its stamp, even if you needed a few tries. A mixed round lets you sample different subjects. To collect a missing stamp, pick that subject in your passport. You can play any topic again, even after you have all six stamps.</p>
+    <p>On <a href="/sky-tonight">Sky Tonight</a>, choose a star, the Moon or a planet. When you find it outside, press <strong>I spotted it</strong>. Your observing stamps appear separately from the six quiz stamps. The passport keeps only the object names.</p>
     <p>Choose <strong>Print passport</strong> to see your stamps. Add a name for this printout or leave the line blank for handwriting. You can also print before you start and color in each star as you earn it.</p>
     <p>Stamps stay in this browser on this device. You do not need to sign in. If you share a computer, you share a passport. Print it before resetting the stamps for the next player. If your browser blocks saving, you can still play and print your progress while the page is open.</p>
     <h3>Find the answer in a model</h3>
@@ -163,6 +169,6 @@
   </article>
 </dialog>
 <script type="module" src="guide.js?v=20261201-2"></script>
-<script type="module" src="quizzes.js?v=20261212-2"></script>
+<script type="module" src="quizzes.js?v=20261213-1"></script>
 </body>
 </html>

@@ -94,13 +94,13 @@ export function compassWords(compass) {
 // A fist held at arm's length covers about 10° of sky, for adults and children
 // alike (smaller hands, shorter arms). Degrees mean little to a seven-year-old.
 // Above this, direction stops being useful: look straight up.
-const OVERHEAD = 75;
+export const isOverhead = altitude => altitude >= 75;
 
 export function fistHeight(altitude) {
   if (altitude < 3) return 'right on the horizon';
   // Below 7.5° the nearest half fist rounds to ½, which reads as "0½ fists".
   if (altitude < 7.5) return 'half a fist up';
-  if (altitude >= OVERHEAD) return 'almost straight overhead';
+  if (isOverhead(altitude)) return 'almost straight overhead';
   const halves = Math.round(altitude / 5) / 2;
   const whole = Math.floor(halves);
   return `${whole}${halves % 1 ? '½' : ''} fist${halves === 1 ? '' : 's'} up`;
@@ -108,12 +108,12 @@ export function fistHeight(altitude) {
 
 export function whereToLook(position) {
   const height = fistHeight(position.altitude);
-  return position.altitude >= OVERHEAD ? height : `${height} in the ${compassWords(position.compass)}`;
+  return isOverhead(position.altitude) ? height : `${height} in the ${compassWords(position.compass)}`;
 }
 
 // The same rule in a phone-width line: "east, 2 fists up" or "straight up".
 export function whereToLookShort(position) {
-  return position.altitude >= OVERHEAD ? 'straight up' : `${compassWords(position.compass)}, ${fistHeight(position.altitude)}`;
+  return isOverhead(position.altitude) ? 'straight up' : `${compassWords(position.compass)}, ${fistHeight(position.altitude)}`;
 }
 
 // Uranus and Neptune are in the forecast, but a child looking for them by eye
@@ -268,10 +268,9 @@ function darkBounds(window) {
 }
 
 
-// The Moon is plain to see in twilight, and even by day, so no Sun altitude
-// hides it: under the midnight sun a high Moon is still there to find. Venus
-// is bright enough to find in early twilight, once the Sun is a few degrees
-// down. Everything else, Mercury included, needs civil twilight to end.
+// A high Moon can be visible by day. The observing guide only offers
+// directions after sunset. Venus can appear earlier in twilight than the
+// other planets.
 const SUN_LIMIT = { Moon: Infinity, Venus: -3 };
 
 // Below this altitude an object is too low to see clearly.
@@ -284,8 +283,9 @@ export function darkEnoughFor(body, sunAltitudeDegrees) {
 
 // The one visibility rule: the nightly search, the pairings and the page's
 // "Up now" list all use it.
-export function isVisibleAt(body, altitude, sunAltitudeDegrees) {
-  return altitude > MIN_ALTITUDE && darkEnoughFor(body, sunAltitudeDegrees);
+export function isVisibleAt(body, altitude, sunAltitudeDegrees, time) {
+  if (!(altitude > MIN_ALTITUDE && darkEnoughFor(body, sunAltitudeDegrees))) return false;
+  return body !== 'Moon' || !time || moonPhaseName(A.MoonPhase(time)) !== 'New Moon';
 }
 
 // Every body is sampled on the same grid from sunset, then filtered by its
@@ -339,7 +339,7 @@ export function bodyReport(body, observer, window, sampleTime) {
   const at = asDate(sampleTime ?? darkStart(window) ?? window.start);
   const allSamples = skySamples(body, observer, window);
   const samples = allSamples.filter((sample) => darkEnoughFor(body, sample.sunAltitude));
-  const candidates = samples.filter((sample) => isVisibleAt(body, sample.position.altitude, sample.sunAltitude));
+  const candidates = samples.filter((sample) => isVisibleAt(body, sample.position.altitude, sample.sunAltitude, sample.time));
   const withCompass = (sample) => sample && { time: sample.time, position: { ...sample.position, compass: compassDirection(sample.position.azimuth) } };
   const best = candidates.reduce(
     (winner, sample) => !winner || sample.position.altitude > winner.position.altitude ? sample : winner,
@@ -369,7 +369,8 @@ export function bodyReport(body, observer, window, sampleTime) {
     set: sets.first,
     sets: sets.within,
     constellation: constellationAt(body, observer, at),
-    note: best ? '' : invisibleNote(allSamples, samples),
+    note: best ? '' : body === 'Moon' && highest(samples) > MIN_ALTITUDE
+      ? 'Too close to new Moon to spot.' : invisibleNote(allSamples, samples),
   };
 }
 
@@ -390,14 +391,20 @@ export function moonPhaseName(angle) {
   return 'Waning crescent';
 }
 
-export function moonReport(observer, window, sampleTime) {
-  const bounds = darkBounds(window);
-  const at = asDate(sampleTime ?? bounds.start ?? window.start);
+export function moonPhaseAt(at, upDuringDark) {
   const phaseAngle = A.MoonPhase(at);
   const illumination = A.Illumination('Moon', at).phase_fraction;
+  return {
+    phase: moonPhaseName(phaseAngle), phaseAngle, illumination,
+    illuminationPercent: Math.round(illumination * 100),
+    washesOutSky: illumination > 0.6 && upDuringDark,
+  };
+}
+
+export function moonNightInfo(observer, window) {
+  const bounds = darkBounds(window);
   const samples = samplesBetween(bounds.start, bounds.end);
   const upDuringDark = samples.some((time) => horizontal('Moon', observer, time).altitude > 0);
-  const position = horizontal('Moon', observer, at);
   const rise = window.moonRise ?? searchRiseSet('Moon', observer, +1, window.start, 2);
   const set = window.moonSet ?? searchRiseSet('Moon', observer, -1, window.start, 2);
   // Whether the Moon is up as the night opens and closes. A rise or set
@@ -411,15 +418,21 @@ export function moonReport(observer, window, sampleTime) {
   const upAllAlong = events.length ? null : horizontal('Moon', observer, middle).altitude > 0;
 
   return {
-    phase: moonPhaseName(phaseAngle),
-    phaseAngle,
-    illumination,
-    illuminationPercent: Math.round(illumination * 100),
     rise,
     set,
     upAtStart: events.length ? !events[0].up : upAllAlong,
     upAtEnd: events.length ? events.at(-1).up : upAllAlong,
-    washesOutSky: illumination > 0.6 && upDuringDark,
+    upDuringDark,
+  };
+}
+
+export function moonReport(observer, window, sampleTime) {
+  const at = asDate(sampleTime ?? darkBounds(window).start);
+  const night = moonNightInfo(observer, window);
+  const position = horizontal('Moon', observer, at);
+  return {
+    ...night,
+    ...moonPhaseAt(at, night.upDuringDark),
     altitude: position.altitude,
     azimuth: position.azimuth,
     compass: compassDirection(position.azimuth),
@@ -433,7 +446,7 @@ export function conjunctions(observer, window) {
   const upVectors = (body) => {
     if (!vectors.has(body)) {
       vectors.set(body, new Map(visibilitySamples(body, observer, window)
-        .filter((sample) => isVisibleAt(body, sample.position.altitude, sample.sunAltitude))
+        .filter((sample) => isVisibleAt(body, sample.position.altitude, sample.sunAltitude, sample.time))
         .map(({ time }) => [time.getTime(), A.Equator(body, time, observer, false, true).vec])));
     }
     return vectors.get(body);
@@ -530,12 +543,15 @@ export function displayName(name) {
 // Sorts tonight's reports for the selected moment. Reports are computed once
 // per night; positions are at `time`.
 export function sortSkyLists(reports, positions, time) {
+  // A high Moon can be above the horizon in polar day. Keep the almanac
+  // information, but don't give daytime pointing instructions or checklists.
+  if (positions.sun.altitude >= 0) return { up: [], later: [], earlier: [], missing: [], telescope: [] };
   const naked = reports.filter((report) => !TELESCOPE_BODIES.has(report.key));
   const up = [], later = [], earlier = [], missing = [];
   for (const report of naked) {
     // The chosen moment is checked exactly, so a body visible now is up even
     // when no 10-minute sample of the night caught it.
-    if (isVisibleAt(report.name, positions[report.key].altitude, positions.sun.altitude)) {
+    if (isVisibleAt(report.name, positions[report.key].altitude, positions.sun.altitude, time)) {
       up.push({ ...report, position: positions[report.key] });
       continue;
     }
@@ -557,12 +573,12 @@ export const capitalize = (text) => text.charAt(0).toUpperCase() + text.slice(1)
 const andList = new Intl.ListFormat('en', { type: 'conjunction' });
 
 // `when` is "now" or "at 9:30 pm"; `time` formats a Date for the reader.
-export function skyHeadline({ up, later }, { when, time, hasStars = false }) {
+export function skyHeadline({ up, later }, { when, time, hasStars = false, empty }) {
   const names = up.map((item) => displayName(item.name));
   if (names.length > 3) return `${capitalize(andList.format([...names.slice(0, 2), `${names.length - 2} more`]))} are up ${when}`;
   if (names.length) return `${capitalize(andList.format(names))} ${names.length === 1 ? 'is' : 'are'} up ${when}`;
   if (later.length) return `${capitalize(displayName(later[0].name))} is best later, around ${time(later[0].bestTime)}`;
-  return hasStars ? 'No planets up — look for bright stars' : 'No planets up at this time';
+  return empty ?? (hasStars ? 'Look for bright stars' : 'No easy targets at this time');
 }
 
 export { A as Astronomy };

@@ -13,17 +13,17 @@ for (const viewport of [320, 402, 820]) {
       for (const label of labels) {
         expect(label.labelX).toBeGreaterThanOrEqual(bounds.left);
         expect(label.labelX + label.width).toBeLessThanOrEqual(bounds.right);
-        expect(label.labelY - 12).toBeGreaterThanOrEqual(bounds.top);
-        expect(label.labelY + 4).toBeLessThanOrEqual(bounds.bottom);
+        expect(label.labelY).toBeGreaterThanOrEqual(bounds.top);
+        expect(label.labelY + label.height).toBeLessThanOrEqual(bounds.bottom);
         for (const other of labels) {
           if (other === label) continue;
           const overlap = label.labelX < other.labelX + other.width && label.labelX + label.width > other.labelX
-            && label.labelY - 12 < other.labelY + 4 && label.labelY + 4 > other.labelY - 12;
+            && label.labelY < other.labelY + other.height && label.labelY + label.height > other.labelY;
           expect(overlap).toBe(false);
         }
         for (const point of points) {
           const coversMarker = label.labelX < point.x + 8 && label.labelX + label.width > point.x - 8
-            && label.labelY - 12 < point.y + 8 && label.labelY + 4 > point.y - 8;
+            && label.labelY < point.y + 8 && label.labelY + label.height > point.y - 8;
           expect(coversMarker).toBe(false);
         }
       }

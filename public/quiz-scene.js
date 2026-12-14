@@ -1,6 +1,6 @@
 import { questions, topics } from './quiz-bank.js?v=20261212-1';
 import { draw } from './quiz-round.js?v=20261212-1';
-import { complete } from './quiz-passport.js?v=20261212-1';
+import { complete } from './quiz-passport.js?v=20261213-1';
 
 const instructions = {
   light: 'Choose a view.',

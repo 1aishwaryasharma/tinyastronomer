@@ -1432,9 +1432,9 @@ test('sky tonight can step the date by a day and pick one natively', () => {
   expect(sky).toContain('dateInput.onchange = () => applyDateInput(true)');
   expect(sky).toContain('if (announce) commitDate()');
   // Date steps remap the existing time-within-window; they must not reset the slider.
-  expect(sky).toContain('if (selectedTime) applyNightMinutes(activeWindow, timeSlider.value)');
-  expect(sky).toContain('else setDefaultTime(activeWindow)');
-  expect(sky).toContain('function applyNightMinutes');
+  expect(sky).toContain('time = timeInNight(activeWindow, timeSlider.value)');
+  expect(sky).toContain('else selectTime(defaultTime())');
+  expect(sky).toContain('function selectTime');
 });
 
 test('sky tonight builds a private local forecast before requesting precise location', () => {
@@ -1602,8 +1602,8 @@ test('sky tonight speaks to children: fists, words, and no telescope-only planet
   // Uranus and Neptune leave the chart and the lists unless the reader asks.
   expect(sky).toContain('id="telescope-planets"');
   expect(sky).toContain("telescopeDetails.open || !TELESCOPE_BODIES.has(body.key)");
-  // The drawer's one visible line names the easiest target, planets first.
-  expect(sky).toContain('whereToLookShort(best)');
+  expect(sky).toContain('currentLists.up[0]?.position ?? featuredStars[0]');
+  expect(readFileSync('sky-guide.js', 'utf8')).toContain('observingDirections(target)');
   // Which body is "up now" is decided by sortSkyLists (tested with real
   // astronomy in sky-forecast.test.ts), not by a rule copied into the page.
   expect(sky).toContain('sortSkyLists(currentReports, positions, selectedTime)');
@@ -1620,7 +1620,7 @@ test('sky tonight speaks to children: fists, words, and no telescope-only planet
   expect(sky).toContain('id="print-sky"');
   // No timer decides whether the card prints: one request per print, dropped
   // by the next interaction, so a stale card never replaces a later print.
-  expect(sky).toContain('body.printing-sky > :not(.sky-print-card)');
+  expect(readFileSync('sky-tonight.css', 'utf8')).toContain('body.printing-sky > :not(.sky-print-card)');
   expect(sky).toContain("addEventListener('pointerdown', dropPrintCard, true)");
   expect(sky).toContain("removeEventListener('pointerdown', dropPrintCard, true)");
   expect(sky).not.toContain('printCardRequestedAt');
@@ -1721,10 +1721,11 @@ test('sky tonight offers one horizon canvas with time and orbit controls', () =>
   expect(sky).toContain('id="view-horizon" aria-pressed="true"');
   expect(sky).toContain('id="view-orbit" aria-pressed="false"');
   expect(sky).toContain("localStorage.setItem('sky.view', viewMode)");
-  expect(sky).toContain("if (viewMode === 'horizon') drawHorizon(time); else drawOrbit(time)");
+  expect(sky).toContain("drawOrbit(ctx, orbitChart, stars, time)");
+  expect(sky).toContain('drawHorizon(ctx, {');
   // Today lands on now during the night, and Now turns on once the night
   // starts on a page left open.
-  expect(sky).toContain("document.getElementById('today-btn').onclick = () => { selectedTime = null; syncBaseDate(); setOffset(0); };");
+  expect(sky).toContain("document.getElementById('today-btn').onclick = () => { syncBaseDate(); setOffset(0, { time: null }); };");
   expect(sky).toMatch(/setInterval\(\(\) => \{[^\n]*updateNowButton\(\); \}, 60000\)/);
 });
 
@@ -1743,14 +1744,20 @@ test('the missions page is nine tiles that need no script, with no cards left to
   expect(missions).toContain('Each story lists its NASA sources');
 });
 
-test('sky tonight uses the shared mobile drawer so the sky stays visible', () => {
+test('sky tonight keeps the guide and location above the chart with the full forecast below on phones', () => {
   const sky = readFileSync('sky-tonight.html', 'utf8');
   const chromeJs = readFileSync('chrome.js', 'utf8');
   const commonCss = readFileSync('common.css', 'utf8');
   expect(sky).not.toContain('data-keep-open');
   expect(chromeJs).not.toContain('data-keep-open');
   expect(commonCss).not.toContain('[data-keep-open]');
-  expect(sky).toContain('class="info-panel"');
+  expect(sky).toContain('class="forecast-panel"');
+  expect(sky).not.toContain('class="info-panel"');
+  for (const id of ['choose-location', 'target-title', 'target-direction']) {
+    expect(sky.indexOf('id="' + id + '"')).toBeGreaterThan(0);
+    expect(sky.indexOf('id="' + id + '"')).toBeLessThan(sky.indexOf('id="sky"'));
+  }
+  expect(sky.indexOf('id="sky-info-panel"')).toBeGreaterThan(sky.indexOf('id="sky"'));
   expect(chromeJs).toContain('initMobileInfoPanels');
 });
 
@@ -1781,17 +1788,12 @@ test('the scene band is read from the resolved offset, not the sliding rect', ()
   expect(chromeJs).toContain("new CustomEvent('space:scene-metrics'");
 });
 
-test('sky tonight drops its horizon to the published band, not a fixed fraction', () => {
+test('sky tonight sizes its chart from the space available inside the guide', () => {
   const sky = readFileSync('sky-tonight.html', 'utf8');
-  // The compass row and the three "below" label lanes hang under the horizon, so
-  // the line needs a gutter above the chrome rather than a share of the screen.
-  expect(sky).toContain('const HORIZON_GUTTER = 56');
-  expect(sky).toContain('clamp(sceneBottom - HORIZON_GUTTER');
-  // Falls back to the full height when nothing publishes a band (no JS chrome).
-  expect(sky).toContain('SPACE.sceneInsets.bottom || height');
-  expect(sky).toContain("addEventListener('space:scene-metrics'");
-  // The fraction put the horizon inside the drawer peek on every phone measured.
-  expect(sky).not.toContain('height * 0.76');
+  expect(sky).toContain('width = canvas.clientWidth; height = canvas.clientHeight;');
+  expect(sky).toContain('new ResizeObserver(');
+  expect(sky).not.toContain('SPACE.sceneInsets');
+  expect(readFileSync('sky-tonight.css', 'utf8')).toContain('.sky-field { flex: 1; position: relative;');
 });
 
 test('landscape phones get the drawer or the desktop toggle, never both', () => {

@@ -257,7 +257,7 @@ test('short landscape screens align desktop/mobile panel queries and clear the v
   expect(chrome).toContain('const phoneLayout = window.matchMedia(PHONE_LAYOUT_QUERY);');
   expect(chrome).not.toContain("window.matchMedia('(min-width: 821px)')");
   const sky = readFileSync('sky-tonight.html', 'utf8');
-  expect(sky).toContain('phoneLayoutQuery.matches ? panel.querySelector(\'.mobile-info-toggle\')');
+  expect(sky).toContain('heading.scrollIntoView(');
   const tour = readFileSync('solar-system.html', 'utf8');
   expect(tour).toContain('@media (max-width: 820px), (max-height: 520px) and (orientation: landscape)');
   expect(css).toContain('body:has(.view-pad) :is(.scale-note, .stage)');
@@ -274,7 +274,7 @@ test('tablet telemetry, short-landscape mission heroes, narrow docks and 3D labe
   const missionCss = readFileSync('mission-page.css', 'utf8');
   const stageJs = readFileSync('mission-stage.js', 'utf8');
   expect(css).toContain('--tablet-meta-reserve: 52px;');
-  expect(readFileSync('sky-tonight.html', 'utf8')).toContain('max-height: calc(100dvh - 112px - var(--dock-height, 64px) - 96px)');
+  expect(readFileSync('sky-tonight.css', 'utf8')).toContain('.forecast-panel { max-height: none; overflow: visible;');
   expect(missionCss).toMatch(/\.hero-actions \{[\s\S]*position:\s*sticky;\s*bottom:\s*0;/);
   expect(missionCss).toContain('@media (max-height: 520px) and (orientation: landscape)');
   expect(missionCss).toContain('@media (max-width: 374px)');

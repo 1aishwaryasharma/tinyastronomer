@@ -1,8 +1,8 @@
 import { SPACE } from './chrome.js?v=20261212-4';
 import { questions, topics, exploreLink } from './quiz-bank.js?v=20261212-1';
 import { localDay, round } from './quiz-round.js?v=20261212-1';
-import { passport, complete, resetPassport } from './quiz-passport.js?v=20261212-1';
-import { passportArt, stamp } from './passport-art.js?v=20261212-1';
+import { passport, complete, resetPassport } from './quiz-passport.js?v=20261213-1';
+import { passportArt, stamp } from './passport-art.js?v=20261213-1';
 
 const $ = id => document.getElementById(id);
 const lobby = $('lobby'), game = $('game'), prompt = $('prompt'), next = $('next');
@@ -10,8 +10,14 @@ const preview = $('passport-preview'), sheet = $('passport-sheet'), explorer = $
 const topicKeys = Object.keys(topics);
 
 function showPassport() {
-  const { stamps, daily, temporary } = passport();
-  if (preview.open) drawPassport(stamps);
+  const { stamps, daily, temporary, sightings } = passport();
+  if (preview.open) drawPassport();
+  $('sightings').replaceChildren(...sightings.map(name => {
+    const badge = document.createElement('li');
+    badge.textContent = name;
+    return badge;
+  }));
+  $('sighting-link').textContent = sightings.length ? 'Find more in Sky Tonight' : 'Spot an object in Sky Tonight to earn a stamp';
   $('daily').textContent = daily === localDay() ? 'Today’s five · Done' : 'Today’s five';
   $('storage').textContent = temporary ? 'Saving is off. Stamps last until you leave this page.' : 'Saved in this browser only.';
   $('count').textContent = topicKeys.filter(t => stamps.includes(t)).length + ' / ' + topicKeys.length;
@@ -135,13 +141,14 @@ function personalize() {
   if (width > 514) name.setAttribute('font-size', size * 514 / width);
 }
 
-function drawPassport(stamps) {
-  sheet.innerHTML = passportArt(topics, stamps, new Date());
+function drawPassport() {
+  const { stamps, sightings } = passport();
+  sheet.innerHTML = passportArt(topics, stamps, new Date(), sightings.length);
   if (preview.open) personalize();
 }
 
 $('print').onclick = () => {
-  drawPassport(passport().stamps);
+  drawPassport();
   preview.showModal();
   document.fonts.ready.then(() => { if (preview.open) personalize(); });
 };
@@ -157,7 +164,7 @@ const quizTitle = document.title;
 window.addEventListener('beforeprint', () => {
   if ($('page-guide').open) return;
   document.title = 'Space Passport · tinyastronomer';
-  drawPassport(passport().stamps);
+  drawPassport();
 });
 window.addEventListener('afterprint', () => { document.title = quizTitle; });
 

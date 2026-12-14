@@ -1,9 +1,11 @@
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { runInNewContext } from 'node:vm';
 import * as THREE from './public/vendor/three/three.module.min.js';
 import { captureSceneView } from './public/capture.js';
-import { layoutSkyLabels } from './public/sky-labels.js';
+import { drawHorizon } from './public/sky-chart.js';
+import { orbitLayout } from './public/sky-orbits.js';
+import { orbitPositions } from './public/sky-forecast.js';
+import { SPACE_DATA } from './public/data.js';
 
 const read = (file: string) => readFileSync(new URL('./public/' + file, import.meta.url), 'utf8');
 const chrome = read('chrome.js');
@@ -31,7 +33,7 @@ test('the free band is the sky between the open desktop panel and the rail', () 
   expect(sideInsets(box(24, 330), box(1066, 190))).toEqual({ left: 354, right: 214 });
   // Hide info slides the panel aside: its column opens to the scene.
   expect(sideInsets(box(24, 330, ['is-collapsed']), box(1066, 190))).toEqual({ left: 0, right: 214 });
-  // A page with no rail (Sky Tonight) reserves only the panel.
+  // A page with no rail reserves only the panel.
   expect(sideInsets(box(24, 380), null)).toEqual({ left: 404, right: 0 });
   // Projector mode hides the panel; phones stack the chrome instead.
   expect(framingKit({ projector: true }).sideInsets(box(24, 330), box(1066, 190))).toEqual({ left: 0, right: 214 });
@@ -143,86 +145,81 @@ test('a wallpaper is captured centred, and the live framing comes back afterward
 
 // ── Sky Tonight ──
 const sky = read('sky-tonight.html');
-function horizonLabels(width: number, sceneInsets: Record<string, number>) {
-  const renderer = sky.slice(sky.indexOf('function horizonX('), sky.indexOf('const listEl ='));
-  const labels: { name: string; x: number; y: number }[] = [];
-  const gradient = () => ({ addColorStop() {} });
-  const ctx = new Proxy({
-    createLinearGradient: gradient,
-    createRadialGradient: gradient,
-    measureText: () => ({ width: 60 }),
-    fillText(name: string, x: number, y: number) { labels.push({ name, x, y }); },
-  }, { get: (target, key) => key in target ? Reflect.get(target, key) : () => {} });
-  const draw = runInNewContext(renderer + '; drawHorizon', {
-    ctx, width, height: 800, HORIZON_GUTTER: 56, layoutSkyLabels,
-    currentHorizonPositions: [
-      { key: 'moon', name: 'Moon', dot: '#fff', azimuth: 60, altitude: 25 },
-      { key: 'jupiter', name: 'Jupiter', dot: '#fff', azimuth: 95, altitude: 40 },
-    ],
-    stars: [], currentStars: [], featuredStars: [], highlightedBody: null,
-    clamp: (value: number, min: number, max: number) => Math.max(min, Math.min(max, value)),
-    SPACE: { prefersReducedMotion: true, sceneInsets },
-  });
-  draw(0);
-  return labels;
-}
-
-test('the desktop sky chart draws the whole horizon clear of the open panel', () => {
-  const panelRight = 404;
-  const labels = horizonLabels(1280, { bottom: 700, left: panelRight });
-  const compass = labels.filter(label => ['N', 'E', 'S', 'W'].includes(label.name));
-  expect(compass.map(label => label.name)).toEqual(['N', 'E', 'S', 'W', 'N']);
-  expect(compass[0].x).toBe(panelRight + 28);
-  for (const label of labels) expect(label.x, label.name).toBeGreaterThanOrEqual(panelRight + 28);
-  expect(compass.at(-1)!.x).toBeLessThanOrEqual(1280 - 26);
-  // North and East, where the Moon and Jupiter are, are no longer under the panel.
-  expect(labels.find(label => label.name === 'Moon')!.x).toBeGreaterThan(panelRight + 28);
-
-  // Hide info or projector mode reports no column: the chart takes the full width.
-  const full = horizonLabels(1280, { bottom: 700, left: 0 });
-  expect(full.find(label => label.name === 'N')!.x).toBeCloseTo(51.2, 6);
+test('the chart fits the full compass inside its own column and grows with it', () => {
+  for (const width of [298, 390, 816, 1280]) {
+    const compass: { name: string; x: number; y: number }[] = [];
+    const gradient = () => ({ addColorStop() {} });
+    const ctx = new Proxy({
+      createLinearGradient: gradient, createRadialGradient: gradient,
+      measureText: () => ({ width: 60 }),
+      fillText(name: string, x: number, y: number) { compass.push({ name, x, y }); },
+    }, { get: (target, key) => key in target ? Reflect.get(target, key) : () => {} });
+    const { labels } = drawHorizon(ctx, {
+      width, height: 282, sun: { azimuth: 0, altitude: -20 }, stars: [], illumination: 0.8,
+      targets: [
+        { key: 'moon', name: 'Moon', azimuth: 60, altitude: 25 },
+        { key: 'jupiter', name: 'Jupiter', azimuth: 95, altitude: 40 },
+      ],
+    });
+    expect(compass.map(label => label.name)).toEqual(['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW', 'N']);
+    expect(compass[4].x).toBeCloseTo(width / 2);
+    for (const label of compass) {
+      expect(label.x).toBeGreaterThan(10);
+      expect(label.x).toBeLessThan(width - 10);
+      expect(label.y).toBeLessThan(282);
+    }
+    for (const label of labels) {
+      expect(label.labelX).toBeGreaterThanOrEqual(0);
+      expect(label.labelX + label.width).toBeLessThanOrEqual(width);
+      expect(label.labelY).toBeLessThan(compass[0].y);
+    }
+  }
 });
 
-test('the orbit view centres the Sun in the open sky beside the panel', () => {
-  const source = sky.slice(sky.indexOf('function orbitRadiusPx('), sky.indexOf('function horizonX('));
-  const arcs: { x: number; r: number }[] = [];
-  const ctx = new Proxy({
-    createRadialGradient: () => ({ addColorStop() {} }),
-    arc(x: number, _y: number, r: number) { arcs.push({ x, r }); },
-  }, { get: (target, key) => key in target ? Reflect.get(target, key) : () => {} });
-  const centreFor = (left: number) => {
-    arcs.length = 0;
-    runInNewContext(source + '; drawOrbit', {
-      ctx, width: 1280, height: 800, stars: [], BODIES: [], currentOrbitPositions: {},
-      SPACE: { sceneInsets: { left } },
-    })(0);
-    return arcs.find(arc => arc.r === 7)!.x;
-  };
-  expect(centreFor(404)).toBe(404 + (1280 - 404) / 2);
-  expect(centreFor(0)).toBe(640);
+test('the orbit view keeps labels in bounds and apart, even with the inner planets clustered', () => {
+  const bodies = SPACE_DATA.planets();
+  const positions = orbitPositions(new Date('2026-12-14T01:20Z'));
+  for (const [width, height] of [[298, 320], [390, 350], [816, 320], [1280, 500]]) {
+    const ctx = { font: '', measureText: (name: string) => ({ width: 7 * name.length }) };
+    const chart = orbitLayout(ctx, bodies, positions, width, height, false);
+    expect(chart.centerX).toBe(width / 2);
+    expect(chart.centerY).toBe(height / 2);
+    expect(chart.labels).toHaveLength(8);
+    for (const a of chart.labels) {
+      expect(a.labelX).toBeGreaterThanOrEqual(0);
+      expect(a.labelY).toBeGreaterThanOrEqual(0);
+      expect(a.labelX + a.width).toBeLessThanOrEqual(width);
+      expect(a.labelY + a.height).toBeLessThanOrEqual(height);
+      for (const b of chart.labels) {
+        if (a === b) continue;
+        expect(a.labelX < b.labelX + b.width && b.labelX < a.labelX + a.width &&
+          a.labelY < b.labelY + b.height && b.labelY < a.labelY + a.height, a.name + ' / ' + b.name).toBe(false);
+      }
+    }
+  }
 });
 
-test('Print sky card is the first action in the panel, with a thin-line printer', () => {
+test('Print sky card is a secondary action after the forecast, with a thin-line printer', () => {
   expect(sky.match(/id="print-sky"/g)).toHaveLength(1);
   const button = sky.match(/<button[^>]*id="print-sky"[^>]*>[\s\S]*?<\/button>/)![0];
-  expect(button).toContain('class="sky-print-btn"');
+  expect(button).toContain('class="small-btn sky-print-btn"');
   expect(button).toContain('<rect x="4" y="9" width="16" height="7" rx="1.5"/>');
   expect(button).toContain('Print sky card');
   const at = sky.indexOf('id="print-sky"');
   expect(at).toBeGreaterThan(sky.indexOf('id="sky-headline"'));
-  expect(at).toBeLessThan(sky.indexOf('class="location-card"'));
-  expect(sky).toMatch(/\.sky-print-btn \{[^}]*background: var\(--accent\)/);
+  expect(at).toBeGreaterThan(sky.indexOf('id="night-window"'));
+  expect(at).toBeGreaterThan(sky.indexOf('id="spotted"'));
 });
 
 test('Sky Tonight chrome uses the observatory radii and type', () => {
-  const style = sky.slice(sky.indexOf('<style>'), sky.indexOf('@media print'));
+  const style = read('sky-tonight.css').split('@media print')[0];
   expect(style).not.toContain('border-radius: 2px');
   expect(style).not.toMatch(/font-family:\s*'(?:Newsreader|Fragment Mono)'/);
   expect(style).toMatch(/\.location-card, \.night-card \{[^}]*border-radius: var\(--radius-card\)/);
   expect(style).toMatch(/\.small-btn, \.location-change summary \{[^}]*border-radius: var\(--radius-pill\)[^}]*font-family: var\(--font-ui\)/);
   expect(style).toMatch(/\.step-btn \{[^}]*border-radius: var\(--radius-pill\)/);
   expect(style).toMatch(/\.date-input \{[^}]*border-radius: var\(--radius-control\)[^}]*font-family: var\(--font-mono\)/);
-  expect(style).toMatch(/\.date-controls \{[^}]*border-radius: var\(--radius-card\)[^}]*box-shadow: var\(--shadow-panel\)/);
+  expect(read('common.css')).toMatch(/\.date-controls, \.walk-controls\) \{[^}]*border-radius: var\(--radius-card\)[^}]*box-shadow: var\(--shadow-panel\)/);
   expect(style).toMatch(/\.highlights \{[^}]*border-radius: var\(--radius-card\)/);
 });
 
@@ -293,7 +290,7 @@ test('the Tour and Quiz stage is observatory glass with thin-line actions', () =
 
 // ── All five pages ──
 test('the labs, Sky Tonight, data catalog and runtime controls draw thin-line icons, never emoji or dingbats', () => {
-  for (const page of PAGES) {
+  for (const page of [...PAGES, 'sky-guide.js', 'sky-tonight.css']) {
     const html = read(page);
     expect(html, page).not.toMatch(/[✦✕✔✓▶›‹⌖☀☄◦◎]/);
     // Code comments may use typographic arrows; the shipped text may not.

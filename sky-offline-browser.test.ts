@@ -192,18 +192,26 @@ async function searchTown(page: Page, query: string) {
 async function pageWorks(page: Page) {
   await forecastShown(page);
 
-  const today = await text(page, 'meta-date');
+  const today = await page.evaluate("document.getElementById('date-input').value");
+  const clock = await text(page, 'meta-time');
+  await page.evaluate("document.getElementById('compare').click()");
+  expect(await text(page, 'day-action')).toStartWith('Back to ');
+  await page.evaluate("document.getElementById('compare').click()");
+  expect(await text(page, 'meta-time')).toBe(clock);
+  await page.evaluate("document.getElementById('night-vision').click()");
+  expect(await page.evaluate("document.documentElement.classList.contains('night-vision')")).toBe(true);
+  await page.evaluate("document.getElementById('night-vision').click()");
   await page.evaluate(`document.getElementById('date-next').click()`);
-  await page.waitFor(`document.getElementById('meta-date').textContent !== ${JSON.stringify(today)}`, 'Next day');
+  await page.waitFor(`document.getElementById('date-input').value !== ${JSON.stringify(today)}`, 'Next day');
   await page.evaluate(`document.getElementById('date-prev').click()`);
-  await page.waitFor(`document.getElementById('meta-date').textContent === ${JSON.stringify(today)}`, 'Previous day');
+  await page.waitFor(`document.getElementById('date-input').value === ${JSON.stringify(today)}`, 'Previous day');
 
   await page.evaluate(`document.getElementById('view-orbit').click()`);
   await page.waitFor(`document.getElementById('view-orbit').getAttribute('aria-pressed') === 'true'`, 'the orbit view');
   await page.evaluate(`document.getElementById('view-horizon').click()`);
   await page.waitFor(`document.getElementById('view-horizon').getAttribute('aria-pressed') === 'true'`, 'the horizon view');
 
-  await page.evaluate(`document.querySelector('.info-panel [data-guide-open]').click()`);
+  await page.evaluate(`document.querySelector('#sky-info-panel [data-guide-open]').click()`);
   await page.waitFor(`document.getElementById('page-guide').open`, 'the guide');
   expect(await text(page, 'guide-title')).toBe('How to find planets, stars and the Moon in tonight’s sky');
   await page.evaluate(`document.querySelector('#page-guide [data-guide-close]').click()`);

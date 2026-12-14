@@ -137,3 +137,12 @@ main small { color: var(--ink-dim); line-height: 1.5; }
   #topics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #badge { width: 50px; }
 }
+
+#passport { scroll-margin-top: 76px; }
+.sighting-book { padding-top: 18px; margin-top: 18px; border-top: 1px solid var(--line-strong); }
+.sighting-book h3 { font: 400 23px/1.2 var(--font-display); }
+#sightings { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin-top: 10px; }
+#sightings:empty { display: none; }
+#sightings li { padding: 6px 11px; color: var(--accent); border: 1px dashed var(--accent-line); border-radius: var(--radius-pill); font-size: 14px; overflow-wrap: anywhere; }
+#sightings li::before { content: ''; display: inline-block; width: 10px; height: 10px; background: currentColor; margin-right: 6px; clip-path: polygon(50% 0%,64% 36%,100% 50%,64% 64%,50% 100%,36% 64%,0 50%,36% 36%); }
+#sighting-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent-cool); font-size: 14px; text-underline-offset: 3px; }
