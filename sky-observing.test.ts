@@ -1,10 +1,17 @@
 import { expect, test } from 'bun:test';
 import { Astronomy, FORECAST_BODIES, nightWindow, positionAt } from './public/sky-forecast.js';
-import { compareTarget, emptySky, matchClock, observingDirections, targetVisible } from './public/sky-observing.js';
+import { compareTarget, emptySky, guideDusk, matchClock, observingDirections, targetVisible } from './public/sky-observing.js';
 
 const zone = 'America/Chicago';
 const night = (start: string, end: string) => ({ start: new Date(start), end: new Date(end) });
 const next = (from: string, window: ReturnType<typeof night>) => matchClock(new Date(from), zone, window, zone, true)?.toISOString();
+
+test('very short twilight without any guide stars offers no shortcut', () => {
+  const observer = new Astronomy.Observer(60.3, 0, 0);
+  const window = nightWindow(observer, new Date(2027, 5, 21, 12));
+  expect(window.civilDusk).not.toBeNull();
+  expect(guideDusk(observer, window).time).toBeNull();
+});
 
 test('a comparison keeps civil time across both DST transitions and rejects skipped hours', () => {
   const spring = night('2027-03-14T00:00Z', '2027-03-14T12:00Z');

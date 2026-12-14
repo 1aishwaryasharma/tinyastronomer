@@ -1,6 +1,6 @@
 import { layoutSkyLabels } from './sky-labels.js?v=74f8941638';
 import { disk, glow, line, terrain } from './sky-landscape.js?v=257a6546c9';
-import { starOpacity } from './sky-stars.js?v=0637292213';
+import { starOpacity } from './sky-stars.js?v=85274ea8e5';
 
 const RAD = Math.PI / 180;
 const GOLD = '#ffd47c';

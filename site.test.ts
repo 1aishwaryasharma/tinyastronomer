@@ -1606,7 +1606,7 @@ test('sky tonight speaks to children: fists, words, and no telescope-only planet
   expect(readFileSync('sky-guide.js', 'utf8')).toContain('observingDirections(target)');
   // Which body is "up now" is decided by sortSkyLists (tested with real
   // astronomy in sky-forecast.test.ts), not by a rule copied into the page.
-  expect(sky).toContain('sortSkyLists(currentReports, positions, selectedTime)');
+  expect(sky).toContain('sortSkyLists(currentReports, positions, selectedTime, activeWindow)');
   // Going stale relabels "now" without rebuilding rows under the reader.
   expect(sky).toContain('if (listsSayNow && !selectedIsNow()) renderNowWording()');
   // Crawlers and failed script loads see the searched question, not a placeholder.

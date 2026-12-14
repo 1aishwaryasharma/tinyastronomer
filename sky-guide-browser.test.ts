@@ -145,7 +145,9 @@ browserTest('sightings survive quiz visits, support undo and reset, and degrade 
     await page.evaluate("click('print')");
     expect(await page.evaluate("text('passport-sheet')")).toContain('2 SKY SIGHTINGS');
     await page.evaluate("click('close-preview'); click('reset'); document.querySelector('#confirm-reset [value=reset]').click()");
-    await page.waitFor(sightings + '.length === 0');
+    await page.waitFor("text('count') === '0 / 6'");
+    expect(await page.evaluate(sightings)).toBeNull();
+    expect(await page.evaluate(passport)).toBeNull();
     await page.goto(origin + sky);
     // Once saving fails, a later tap must not overwrite another tab's stamps.
     await page.evaluate(`
@@ -225,5 +227,73 @@ browserTest('a clock skipped by daylight saving falls back to the next night and
     await page.evaluate("click('compare')");
     expect(await page.evaluate("text('time-value')")).toBe('2:30 am');
     expect(await page.evaluate("text('meta-date')")).toBe('Mar 13, 2027');
+  });
+}, 60_000);
+
+browserTest('a London summer night opens on visible targets and the dusk shortcut returns there', async () => {
+  await checkGuide('2027-05-23T12:00Z', 'Europe/London', async (page, origin) => {
+    await viewport(page, 390, 844, true);
+    await page.goto(origin + sky);
+    const suggested = await page.evaluate("text('dark-time')");
+    expect(await page.evaluate("text('dark-label')")).toBe('Stars from');
+    expect(await page.evaluate("text('time-value')")).toBe(suggested);
+    expect(await page.evaluate("el('star-list').childElementCount")).toBeGreaterThan(0);
+    expect(await page.evaluate("text('target-title')")).toStartWith('Find ');
+    await page.evaluate("input('time-slider', 0)");
+    expect(await page.evaluate("el('better-time').hidden")).toBe(false);
+    expect(await page.evaluate("text('target-direction')")).toContain(suggested);
+    await page.evaluate("click('better-time')");
+    expect(await page.evaluate("text('time-value')")).toBe(suggested);
+    expect(await page.evaluate("el('better-time').hidden")).toBe(true);
+    expect(await page.evaluate("text('target-title')")).toStartWith('Find ');
+    await page.waitFor("el('sky-markers').childElementCount > 0");
+  });
+}, 60_000);
+
+browserTest('polar day has no directions even when the Sun’s center slips below the horizon', async () => {
+  await checkGuide('2027-04-18T22:12:12Z', 'Europe/Oslo', async (page, origin) => {
+    await page.goto(origin + sky);
+    await page.evaluate("click('choose-location'); el('latitude').value='78.2'; el('longitude').value='15.7'; click('set-location')");
+    await page.waitFor("text('meta-location').includes('78.2°N')");
+    await page.evaluate("input('time-slider', 675); window.print = () => {}; click('print-sky')");
+    expect(await page.evaluate("text('target-title')")).toBe('The Sun stays up');
+    expect(await page.evaluate("el('spotted').hidden")).toBe(true);
+    expect(await page.evaluate("text('sky-list')")).not.toContain('Moon');
+    expect(await page.evaluate("text('sky-summary')")).not.toContain('fist');
+    expect(await page.evaluate("el('sky-print-card').querySelectorAll('.check').length")).toBe(0);
+    await page.waitFor("el('sky-markers').childElementCount === 0");
+  });
+}, 60_000);
+
+browserTest('a night in Apia is labeled by the local date of sunset across the date line', async () => {
+  await checkGuide('2027-04-18T07:12:12Z', 'Pacific/Apia', async (page, origin) => {
+    await page.goto(origin + sky);
+    expect(await page.evaluate("text('meta-time')")).toStartWith('8:12 pm');
+    expect(await page.evaluate("text('meta-date')")).toBe('Apr 18, 2027');
+    expect(await page.evaluate("el('date-input').value")).toBe('2027-04-18');
+    expect(await page.evaluate("el('night-caption').hidden")).toBe(true);
+    await page.evaluate("input('time-slider', 420)");
+    expect(await page.evaluate("text('meta-date')")).toBe('Apr 19, 2027');
+    expect(await page.evaluate("el('night-caption').hidden")).toBe(false);
+    expect(await page.evaluate("text('night-caption')")).toContain('night of Apr 18');
+    await page.evaluate("input('date-input', '2027-04-21'); input('time-slider', 120)");
+    expect(await page.evaluate("text('meta-date')")).toBe('Apr 21, 2027');
+    expect(await page.evaluate("el('night-caption').hidden")).toBe(true);
+  });
+}, 60_000);
+
+browserTest('passport reset removes existing sightings even when storage is full', async () => {
+  await checkGuide('2026-12-14T01:20Z', 'America/Chicago', async (page, origin) => {
+    await page.goto(origin + sky);
+    await page.evaluate("click('sky-body-saturn'); click('spotted')");
+    await page.goto(origin + '/quizzes#passport');
+    expect(await page.evaluate("text('sightings')")).toContain('Saturn');
+    await page.evaluate(`
+      Storage.prototype.setItem = () => { throw new DOMException('Full', 'QuotaExceededError'); };
+      click('reset'); document.querySelector('#confirm-reset [value=reset]').click();
+    `);
+    await page.waitFor("!text('sightings').includes('Saturn')");
+    await page.reload();
+    expect(await page.evaluate("text('sightings')")).not.toContain('Saturn');
   });
 }, 60_000);

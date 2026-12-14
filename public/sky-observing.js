@@ -1,20 +1,7 @@
-import { compassWords, displayName, fistHeight, isOverhead, isVisibleAt, positionAt, MIN_ALTITUDE, TELESCOPE_BODIES } from './sky-forecast.js?v=73f419acf9';
-import { guideStar, MIN_STAR_ALTITUDE, starPositions } from './sky-stars.js?v=0637292213';
+import { compassWords, darkFrom, defaultNightMinutes, displayName, fistHeight, isDaylight, isOverhead, isVisibleAt, nightSpanMinutes, positionAt, timeInNight, wallClock, MIN_ALTITUDE, TELESCOPE_BODIES } from './sky-forecast.js?v=826ffea90d';
+import { guideStar, MIN_STAR_ALTITUDE, starPositions, starsMayShow } from './sky-stars.js?v=85274ea8e5';
 
 const DAY = 86400000;
-const clocks = new Map();
-
-// Interpret the site's wall clock as UTC for arithmetic on calendar days.
-function wallClock(date, zone) {
-  if (!clocks.has(zone)) {
-    clocks.set(zone, new Intl.DateTimeFormat('en-US', {
-      timeZone: zone, hourCycle: 'h23', year: 'numeric', month: 'numeric',
-      day: 'numeric', hour: 'numeric', minute: 'numeric',
-    }));
-  }
-  const parts = Object.fromEntries(clocks.get(zone).formatToParts(date).map(p => [p.type, Number(p.value)]));
-  return Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute);
-}
 
 // A night can span two dates. Test both sides of a clock change, rejecting
 // nonexistent local times and choosing the first match in a repeated hour.
@@ -46,15 +33,33 @@ export function targetTitle(target, moon) {
   return moon.phase === 'Full Moon' ? 'Find the full Moon' : 'Find the Moon';
 }
 
-export function targetVisible(target, sunAltitude, time) {
-  if (sunAltitude >= 0) return false;
+// Civil dusk uses the geometric Sun. The chart uses its apparent altitude,
+// so a summer evening can still be too bright at the end of civil twilight.
+export function guideDusk(observer, night) {
+  const dusk = darkFrom(night);
+  if (night.astroDusk || !night.civilDusk) return dusk;
+  const last = nightSpanMinutes(night);
+  for (let minutes = defaultNightMinutes(night, night.start, false); minutes <= last; minutes += 5) {
+    const time = timeInNight(night, minutes);
+    if (time >= (night.civilDawn ?? night.end)) break;
+    const sun = positionAt('Sun', observer, time).altitude;
+    if (starsMayShow(sun) && starPositions(observer, time).some(star => guideStar(star, sun))) {
+      return { ...dusk, time };
+    }
+  }
+  return { ...dusk, time: null };
+}
+
+export function targetVisible(target, sunAltitude, time, night) {
+  if (isDaylight(sunAltitude, night)) return false;
   if (target.key.startsWith('star-')) {
     return guideStar(target, sunAltitude);
   }
   return isVisibleAt(target.name, target.altitude, sunAltitude, time);
 }
 
-export function emptySky(positions) {
+export function emptySky(positions, night) {
+  if (night?.polar === 'day') return 'The Sun stays up';
   if (positions.some(p => p.key === 'sun' && p.altitude >= 0)) return 'The Sun is above the horizon';
   const above = positions.filter(p => p.key !== 'sun' && !TELESCOPE_BODIES.has(p.key) && p.altitude > 0);
   if (above.some(p => p.key === 'moon' && p.altitude > MIN_ALTITUDE)) return 'The new Moon is too faint to spot';
@@ -63,7 +68,7 @@ export function emptySky(positions) {
   return 'The Moon and planets are below the horizon';
 }
 
-export function compareTarget(target, observer, nextTime) {
+export function compareTarget(target, observer, nextTime, nextNight) {
   const star = target.key.startsWith('star-');
   const next = star ? starPositions(observer, nextTime).find(s => s.key === target.key)
     : { ...target, ...positionAt(target.name, observer, nextTime) };
@@ -73,7 +78,7 @@ export function compareTarget(target, observer, nextTime) {
   let movement;
   if (next.altitude <= 0) movement = 'below the horizon';
   else if (next.altitude <= MIN_ALTITUDE || (star && next.altitude < MIN_STAR_ALTITUDE)) movement = 'low on the horizon';
-  else if (!targetVisible(next, positionAt('Sun', observer, nextTime).altitude, nextTime)) movement = 'hard to spot at this time';
+  else if (!targetVisible(next, positionAt('Sun', observer, nextTime).altitude, nextTime, nextNight)) movement = 'hard to spot at this time';
   else if (hands === 0) movement = 'at nearly the same height';
   else {
     const amount = hands === 0.5 ? 'half a fist' : hands === 1 ? 'one fist' : hands + ' fists';

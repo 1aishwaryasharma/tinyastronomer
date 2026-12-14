@@ -1,5 +1,5 @@
-import { capitalize, displayName, TELESCOPE_BODIES, whereToLook } from './sky-forecast.js?v=73f419acf9';
-import { compareTarget, emptySky, observingDirections, targetTitle } from './sky-observing.js?v=6c2d7eb1da';
+import { capitalize, displayName, TELESCOPE_BODIES, whereToLook } from './sky-forecast.js?v=826ffea90d';
+import { compareTarget, emptySky, observingDirections, targetTitle } from './sky-observing.js?v=c43769325e';
 import { passport, setSighting } from './quiz-passport.js?v=20261213-1';
 
 const byId = id => document.getElementById(id);
@@ -41,7 +41,7 @@ export function showMarkers({ labels, size }, selectedKey, choose) {
   }
 }
 
-export function showGuide({ target, moon, bodies, report, sets, darkTime, earlier, polarDay, orbit, tonight, time }) {
+export function showGuide({ target, moon, bodies, report, sets, darkTime, earlier, night, orbit, tonight, time }) {
   markers.hidden = orbit;
   byId('constellations').disabled = orbit;
   byId('better-time').hidden = Boolean(orbit || target || !darkTime);
@@ -54,9 +54,9 @@ export function showGuide({ target, moon, bodies, report, sets, darkTime, earlie
     return;
   }
   if (!target) {
-    title.textContent = polarDay ? 'The Sun stays up' : emptySky(bodies);
+    title.textContent = emptySky(bodies, night);
     const action = earlier ? 'Move back to ' : 'Skip ahead to ';
-    direction.textContent = polarDay ? 'There’s no sunset here tonight. Try a different date.'
+    direction.textContent = night.polar === 'day' ? 'There’s no sunset here tonight. Try a different date.'
       : darkTime ? action + darkTime + ' for a darker sky.' : 'Try a different time or another night.';
     detail.textContent = 'Sky at ' + time;
     hint.textContent = 'Never look directly at the Sun.';
@@ -101,7 +101,7 @@ export function showComparison({ comparison, previousTarget, target, observer, n
   } else {
     dayAction.textContent = 'Same time tomorrow';
     difference.textContent = orbit ? 'See how the planets move around the Sun.'
-      : target ? compareTarget(target, observer, nextTime) : 'Compare the sky one day later.';
+      : target ? compareTarget(target, observer, nextTime, nextNight) : 'Compare the sky one day later.';
   }
 }
 

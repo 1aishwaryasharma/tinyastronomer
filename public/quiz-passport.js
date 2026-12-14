@@ -52,7 +52,9 @@ export function setSighting(name, observed) {
 export function resetPassport() {
   quiz = { stamps: [], daily: null };
   sightings = [];
-  write(QUIZ_KEY, quiz);
-  write(SKY_KEY, sightings);
+  for (const key of [QUIZ_KEY, SKY_KEY]) {
+    try { localStorage.removeItem(key); }
+    catch { temporary = true; }
+  }
   return passport();
 }

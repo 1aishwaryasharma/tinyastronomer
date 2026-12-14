@@ -52,13 +52,31 @@ function sunAltitude(observer, date) {
   return horizontal('Sun', observer, date).altitude;
 }
 
+const clocks = new Map();
+
+// Interpret the site's wall clock as UTC for arithmetic on calendar days.
+export function wallClock(date, zone) {
+  if (!clocks.has(zone)) {
+    clocks.set(zone, new Intl.DateTimeFormat('en-US', {
+      timeZone: zone, hourCycle: 'h23', year: 'numeric', month: 'numeric',
+      day: 'numeric', hour: 'numeric', minute: 'numeric',
+    }));
+  }
+  const parts = Object.fromEntries(clocks.get(zone).formatToParts(date).map(p => [p.type, Number(p.value)]));
+  return Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute);
+}
+
 // Anchor the night search at the observer's mean solar noon on the chosen
 // calendar date, so a manual location in another time zone gets the same
 // night as someone standing there, not the one nearest the device's noon.
-function localNoon(localDate, observer) {
+function localNoon(localDate, observer, zone) {
   const date = asDate(localDate);
   const utcNoon = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), 12);
-  return new Date(utcNoon - observer.longitude / 15 * 3600000);
+  const noon = new Date(utcNoon - observer.longitude / 15 * 3600000);
+  if (!zone) return noon;
+  // Across the date line, solar noon can fall on a neighboring civil date.
+  const dayShift = Math.round((wallClock(noon, zone) - utcNoon) / DAY_MS);
+  return new Date(noon.getTime() - dayShift * DAY_MS);
 }
 
 // A twilight search can run past sunrise and find a later night's event on
@@ -136,8 +154,8 @@ export function brightnessDescription(magnitude) {
   return 'telescope';
 }
 
-export function nightWindow(observer, localDate) {
-  const noon = localNoon(localDate, observer);
+export function nightWindow(observer, localDate, zone) {
+  const noon = localNoon(localDate, observer, zone);
   const sunset = searchRiseSet('Sun', observer, -1, noon, 1.5);
 
   if (!sunset) {
@@ -201,15 +219,14 @@ export function nightWindow(observer, localDate) {
 // The calendar date (at local noon) of the first night that has not ended at
 // the observing site. Before sunrise that night began at yesterday's sunset,
 // so someone out at 2 am gets the sky above them. The site can also be a
-// calendar day ahead of or behind the device, so the search runs from two
-// days back to tomorrow rather than assuming the device's own date.
-export function currentNightDate(observer, now = new Date()) {
+// different calendar day from the device, including across the date line.
+export function currentNightDate(observer, now = new Date(), zone) {
   const today = new Date(now);
   today.setHours(12, 0, 0, 0);
-  for (let shift = -2; shift <= 1; shift += 1) {
+  for (let shift = -2; shift <= 2; shift += 1) {
     const date = new Date(today);
     date.setDate(today.getDate() + shift);
-    if (now <= nightWindow(observer, date).end) return date;
+    if (now <= nightWindow(observer, date, zone).end) return date;
   }
   return today;
 }
@@ -540,12 +557,17 @@ export function displayName(name) {
   return name === 'Moon' ? 'the Moon' : name;
 }
 
+// During polar day the Sun's center can dip below the horizon without a sunset.
+export function isDaylight(sunAltitude, night) {
+  return night?.polar === 'day' || sunAltitude >= 0;
+}
+
 // Sorts tonight's reports for the selected moment. Reports are computed once
 // per night; positions are at `time`.
-export function sortSkyLists(reports, positions, time) {
+export function sortSkyLists(reports, positions, time, night) {
   // A high Moon can be above the horizon in polar day. Keep the almanac
   // information, but don't give daytime pointing instructions or checklists.
-  if (positions.sun.altitude >= 0) return { up: [], later: [], earlier: [], missing: [], telescope: [] };
+  if (isDaylight(positions.sun.altitude, night)) return { up: [], later: [], earlier: [], missing: [], telescope: [] };
   const naked = reports.filter((report) => !TELESCOPE_BODIES.has(report.key));
   const up = [], later = [], earlier = [], missing = [];
   for (const report of naked) {

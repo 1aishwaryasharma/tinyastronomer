@@ -199,13 +199,13 @@
 <script type="module">
 import { SPACE } from './chrome.js?v=20261212-4';
 import { SPACE_DATA } from './data.js';
-import { Astronomy, FORECAST_BODIES, TELESCOPE_BODIES, bodyReport, capitalize, conjunctions, currentNightDate, darkFrom, defaultNightMinutes, meteorShowers, moonPhaseAt, moonNightInfo, nightSpanMinutes, nightWindow, orbitPositions, positionAt, skyHeadline, sortSkyLists, timeInNight, whereToLook, whereToLookShort } from './sky-forecast.js?v=73f419acf9';
-import { starPositions, brightStarsNow } from './sky-stars.js?v=0637292213';
+import { Astronomy, FORECAST_BODIES, TELESCOPE_BODIES, bodyReport, capitalize, conjunctions, currentNightDate, meteorShowers, moonPhaseAt, moonNightInfo, nightSpanMinutes, nightWindow, orbitPositions, positionAt, skyHeadline, sortSkyLists, timeInNight, whereToLook, whereToLookShort } from './sky-forecast.js?v=826ffea90d';
+import { starPositions, brightStarsNow, starsMayShow } from './sky-stars.js?v=85274ea8e5';
 import { describeLocation, forgetLocation, loadPlaces, locationTimeZone, placeOptions, requestDeviceLocation, resolveLocation, searchPlaces, setManualLocation, setPlaceLocation, timeZoneLabel } from './sky-location.js?v=3402cca99e';
 import { drawOrbit, orbitLayout } from './sky-orbits.js?v=720afeb3d0';
-import { drawHorizon } from './sky-chart.js?v=c5981cb906';
-import { emptySky, matchClock, targetVisible } from './sky-observing.js?v=6c2d7eb1da';
-import { refreshSightings, showComparison, showGuide, showMarkers, toggleSighting } from './sky-guide.js?v=a514d45d06';
+import { drawHorizon } from './sky-chart.js?v=5677d36e2c';
+import { emptySky, guideDusk, matchClock, targetVisible } from './sky-observing.js?v=c43769325e';
+import { refreshSightings, showComparison, showGuide, showMarkers, toggleSighting } from './sky-guide.js?v=3a78d7b11a';
 
 const clamp = SPACE.clamp;
 const BODIES = SPACE_DATA.planets();
@@ -292,7 +292,7 @@ const MAX_OFFSET = parseInt(slider.max, 10);
 let baseDate = new Date(); baseDate.setHours(12, 0, 0, 0);
 let offset = 0;
 let location = resolveLocation();
-let activeWindow = null;
+let activeWindow = null, guideStart;
 let currentReports = [];
 let allPositions = [];
 let moonText = '';
@@ -348,7 +348,7 @@ function updateNowButton() {
 function defaultTime() {
   const now = new Date();
   if (offset === 0 && insideWindow(now, activeWindow)) return now;
-  return timeInNight(activeWindow, defaultNightMinutes(activeWindow, now, false));
+  return guideStart.time ?? activeWindow.start;
 }
 function sourceDescription() {
   // A device fix keeps the zone it was taken in, so after travel it can be
@@ -479,7 +479,7 @@ function makeOtherItem(report, position, note = report.note) {
   const { row, copy } = skyRow(report);
   copy.append(` · ${note}`);
   if (position.altitude <= 0) rowLine(copy, 'tag', 'Below the horizon at the selected time');
-  else if (targetVisible(position, allPositions[0].altitude, selectedTime)) {
+  else if (targetVisible(position, allPositions[0].altitude, selectedTime, activeWindow)) {
     rowLine(copy, 'tag', `${whereToLookShort(position)} at ${formatTime(selectedTime)}`);
   }
   return row;
@@ -495,7 +495,7 @@ function renderNowWording() {
   listsSayNow = now;
   document.getElementById('stars-heading').textContent = now ? 'Bright stars now' : `Bright stars at ${formatTime(selectedTime)}`;
   upNowHeading.textContent = now ? 'Visible now' : `Visible at ${formatTime(selectedTime)}`;
-  headline.textContent = skyHeadline(currentLists, { when: now ? 'now' : `at ${formatTime(selectedTime)}`, time: formatTime, empty: emptySky(allPositions) });
+  headline.textContent = skyHeadline(currentLists, { when: now ? 'now' : `at ${formatTime(selectedTime)}`, time: formatTime, empty: emptySky(allPositions, activeWindow) });
 }
 // The page does not move the time on by itself, so once the moment shown is
 // more than a few minutes old, stop calling it "now". Only the wording
@@ -514,14 +514,14 @@ function renderExploreLinks(up) {
   slot.replaceChildren(...(nodes.length ? [' ', ...nodes] : []));
 }
 function renderLists(positions) {
-  const { up, later, earlier, missing, telescope } = sortSkyLists(currentReports, positions, selectedTime);
+  const { up, later, earlier, missing, telescope } = sortSkyLists(currentReports, positions, selectedTime, activeWindow);
   currentLists = { up, later };
   renderNowWording();
 
   listEl.replaceChildren(...up.map(makeUpNowItem));
   renderExploreLinks(up);
   if (!up.length) {
-    listEl.appendChild(element('p', emptySky(allPositions) + '.', 'empty-list'));
+    listEl.appendChild(element('p', emptySky(allPositions, activeWindow) + '.', 'empty-list'));
   }
   laterSection.hidden = later.length === 0;
   laterList.replaceChildren(...later.map(makeLaterItem));
@@ -542,11 +542,11 @@ function renderLists(positions) {
 
 function renderGuide() {
   const report = currentReports.find(body => body.key === target?.key);
-  const dark = darkFrom(activeWindow).time;
+  const dark = guideStart.time;
   const orbit = viewMode === 'orbit';
   showGuide({
     target, moon, bodies: allPositions, report, sets: report && setsText(report),
-    darkTime: dark && formatTime(dark), earlier: dark < selectedTime, polarDay: activeWindow.polar === 'day',
+    darkTime: dark && formatTime(dark), earlier: dark < selectedTime, night: activeWindow,
     orbit, tonight: offset === 0, time: formatTime(selectedTime),
   });
   previousTarget = !orbit && comparison?.previous?.find(body => body.key === target?.key);
@@ -578,10 +578,10 @@ function chooseTarget(key, fromList = false) {
 function updateChartBodies() {
   const sun = allPositions[0];
   const visible = allPositions.filter(body => body !== sun && (telescopeDetails.open || !TELESCOPE_BODIES.has(body.key))
-    && targetVisible(body, sun.altitude, selectedTime));
+    && targetVisible(body, sun.altitude, selectedTime, activeWindow));
   targets = [...visible, ...featuredStars];
   target = targets.find(body => body.key === chosenKey) ?? currentLists.up[0]?.position ?? featuredStars[0] ?? visible[0];
-  const summary = visible.length ? visible.map(body => `${body.name}: ${whereToLook(body)}`).join('; ') : emptySky(allPositions);
+  const summary = visible.length ? visible.map(body => `${body.name}: ${whereToLook(body)}`).join('; ') : emptySky(allPositions, activeWindow);
   skySummary.textContent = `At ${formatTime(selectedTime)} from ${location.label}: ${summary}. Stars: ${featuredStars.map(star => `${star.name}: ${whereToLook(star)}`).join('; ') || 'none in the bright-star guide'}.`;
   renderGuide();
 }
@@ -593,11 +593,12 @@ function updateTimeState() {
   const bodies = [{ key: 'sun', name: 'Sun', dot: '#f4c560' }, ...FORECAST_BODIES.map((name) => BODY_DATA[name.toLowerCase()])];
   allPositions = bodies.map((body) => ({ ...body, ...positionAt(body.name, observer, selectedTime) }));
   const sunAltitude = allPositions[0].altitude;
-  currentStars = sunAltitude < -6 ? starPositions(observer, selectedTime) : [];
+  const showStars = starsMayShow(sunAltitude);
+  currentStars = showStars ? starPositions(observer, selectedTime) : [];
   featuredStars = brightStarsNow(currentStars, sunAltitude);
   const tracked = currentStars.find(star => star.key === chosenKey);
-  if (tracked && !featuredStars.includes(tracked) && targetVisible(tracked, sunAltitude, selectedTime)) featuredStars.push(tracked);
-  document.getElementById('stars-status').textContent = sunAltitude >= -6
+  if (tracked && !featuredStars.includes(tracked) && targetVisible(tracked, sunAltitude, selectedTime, activeWindow)) featuredStars.push(tracked);
+  document.getElementById('stars-status').textContent = !showStars
     ? 'The sky is too bright for this star guide. Move the time into the night.'
     : `At ${formatTime(selectedTime)} · tap a star below to find it on the horizon chart.`;
   document.getElementById('star-list').replaceChildren(...featuredStars.map(star => {
@@ -609,18 +610,20 @@ function updateTimeState() {
     button.onclick = () => chooseTarget(star.key, true);
     return button;
   }));
-  if (!featuredStars.length && sunAltitude < -6) document.getElementById('stars-status').textContent = 'No named bright stars are high enough in this guide at the selected time. Try later tonight.';
+  if (!featuredStars.length && showStars) document.getElementById('stars-status').textContent = 'No named bright stars are high enough in this guide at the selected time. Try later tonight.';
   renderLists(Object.fromEntries(allPositions.map((body) => [body.key, body])));
   updateChartBodies();
   timeValue.textContent = formatTime(selectedTime);
   timeSlider.setAttribute('aria-valuetext', formatTime(selectedTime));
   const shown = new Date(Math.round(+selectedTime / 60000) * 60000);
-  metaDate.textContent = shown.toLocaleDateString(undefined, { timeZone: displayTimeZone, year: 'numeric', month: 'short', day: 'numeric' });
+  const dateOptions = { timeZone: displayTimeZone, year: 'numeric', month: 'short', day: 'numeric' };
+  metaDate.textContent = shown.toLocaleDateString(undefined, dateOptions);
   metaTime.textContent = formatTime(selectedTime) + ' ' + new Intl.DateTimeFormat('en-US', { timeZone: displayTimeZone, timeZoneName: 'short' })
     .formatToParts(shown).find(part => part.type === 'timeZoneName').value;
   const caption = document.getElementById('night-caption');
-  caption.hidden = metaDate.textContent === fmtDate(offset);
-  caption.textContent = 'After midnight on the night of ' + fmtDate(offset) + '.';
+  const sunsetDate = activeWindow.sunset?.toLocaleDateString(undefined, dateOptions);
+  caption.hidden = !sunsetDate || metaDate.textContent === sunsetDate;
+  caption.textContent = caption.hidden ? '' : 'After midnight on the night of ' + sunsetDate + '.';
   orbitChart = null;
 }
 
@@ -637,8 +640,9 @@ function renderHighlights(observer, window) {
 
 function renderForecast(time, previousZone) {
   observer = new Astronomy.Observer(location.lat, location.lon, 0);
-  activeWindow = nightWindow(observer, dateAt(offset));
-  nextNight = offset < MAX_OFFSET ? nightWindow(observer, dateAt(offset + 1)) : null;
+  activeWindow = nightWindow(observer, dateAt(offset), displayTimeZone);
+  guideStart = guideDusk(observer, activeWindow);
+  nextNight = offset < MAX_OFFSET ? nightWindow(observer, dateAt(offset + 1), displayTimeZone) : null;
   // Date controls keep the slider's distance from sunset. An explicit time
   // from a city change or comparison keeps the local clock instead.
   if (previousZone && time) time = matchClock(time, previousZone, activeWindow, displayTimeZone);
@@ -646,7 +650,10 @@ function renderForecast(time, previousZone) {
   if (time) selectTime(time, manualTime);
   else selectTime(defaultTime());
   currentReports = FORECAST_BODIES.map((body) => bodyReport(body, observer, activeWindow, selectedTime));
-  sunsetTime.textContent = formatTime(activeWindow.sunset); const dark = darkFrom(activeWindow); darkLabel.textContent = dark.label; darkTime.textContent = formatTime(dark.time); sunriseTime.textContent = formatTime(activeWindow.sunrise);
+  sunsetTime.textContent = formatTime(activeWindow.sunset);
+  darkLabel.textContent = guideStart.label;
+  darkTime.textContent = formatTime(guideStart.time);
+  sunriseTime.textContent = formatTime(activeWindow.sunrise);
   if (activeWindow.polar === 'day') { polarNote.textContent = 'The Sun does not set at this location tonight.'; windowTimes.hidden = true; }
   else if (activeWindow.polar === 'night') { polarNote.textContent = 'The Sun stays below the horizon at this location.'; windowTimes.hidden = true; }
   else { polarNote.textContent = ''; windowTimes.hidden = false; }
@@ -678,7 +685,7 @@ function applyDateInput(announce) {
 // night in progress, and any other chosen date is kept. Returns whether the
 // base date moved.
 function syncBaseDate() {
-  const next = currentNightDate(new Astronomy.Observer(location.lat, location.lon, 0));
+  const next = currentNightDate(new Astronomy.Observer(location.lat, location.lon, 0), new Date(), locationTimeZone(location));
   const shift = Math.round((baseDate - next) / DAY_MS);
   baseDate = next;
   if (offset) offset = clamp(offset + shift, 0, MAX_OFFSET);
@@ -731,7 +738,7 @@ function buildPrintCard() {
   for (const report of up) targets.appendChild(item(report.name, `${capitalize(whereToLook(report.position))}. ${capitalize(report.brightness)}.`));
   for (const report of later.slice(0, 3)) targets.appendChild(item(report.name, `Around ${formatTime(report.bestTime)}: ${whereToLook(report.bestPosition)}.`));
   for (const star of featuredStars.slice(0, 3)) targets.appendChild(item(star.name, `A bright star, ${whereToLook(star)}.`));
-  if (!targets.children.length) targets.appendChild(element('li', emptySky(allPositions) + '. Try a different time.'));
+  if (!targets.children.length) targets.appendChild(element('li', emptySky(allPositions, activeWindow) + '. Try a different time.'));
   const tips = element('ul', '', 'tips');
   for (const tip of [
     'Stretch out your arm and make a fist: one fist is about 10° of sky. Count fists up from the horizon.',
@@ -917,8 +924,9 @@ addEventListener('storage', refreshPassport);
 addEventListener('pageshow', event => { if (event.persisted) refreshPassport(); });
 
 betterTime.onclick = () => {
+  if (!guideStart.time) return;
   comparison = null;
-  selectTime(darkFrom(activeWindow).time, true);
+  selectTime(guideStart.time, true);
   updateTimeState();
   document.getElementById('target-title').focus();
   announceForecast();

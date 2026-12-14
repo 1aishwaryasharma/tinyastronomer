@@ -1,6 +1,6 @@
 import * as A from './vendor/astronomy-engine/astronomy.min.js';
 import { STAR_CATALOG } from './assets/stars/catalog.js';
-import { compassDirection } from './sky-forecast.js?v=73f419acf9';
+import { compassDirection } from './sky-forecast.js?v=826ffea90d';
 
 const MAS_TO_RAD = Math.PI / (180 * 3600000);
 const J2000 = Date.parse('2000-01-01T12:00:00Z');
@@ -28,10 +28,13 @@ export function starPositions(observer, date) {
   });
 }
 
+const TWILIGHT_LIMIT = -6;
+export const starsMayShow = sunAltitude => sunAltitude < TWILIGHT_LIMIT;
+
 // A drawing convention, not a prediction of naked-eye visibility.
 export function starOpacity(magnitude, sunAltitude) {
-  if (sunAltitude >= -6) return 0;
-  const darkness = Math.min(1, (-sunAltitude - 6) / 12);
+  if (!starsMayShow(sunAltitude)) return 0;
+  const darkness = Math.min(1, (TWILIGHT_LIMIT - sunAltitude) / 12);
   const limit = 1 + 3.5 * darkness;
   if (magnitude > limit) return 0;
   return darkness * Math.max(0.28, Math.min(1, 1 - (magnitude + 1.5) * 0.11));
@@ -43,7 +46,6 @@ export function guideStar(star, sunAltitude) {
 }
 
 export function brightStarsNow(positions, sunAltitude) {
-  if (sunAltitude >= -6) return [];
   return positions.filter(star => guideStar(star, sunAltitude))
     .sort((a, b) => a.magnitude - b.magnitude).slice(0, 5);
 }
