@@ -180,7 +180,7 @@ import { SPACE_DATA } from './data.js';
 import { createTourTextures } from './tour-textures.js?v=20261212-1';
 const clamp = SPACE.clamp;
 const challenge = new URLSearchParams(location.search).get('quiz') === '1'
-  ? (await import('./quiz-scene.js?v=20261212-1')).startChallenge('scale')
+  ? (await import('./quiz-scene.js?v=20261213-1')).startChallenge('scale')
   : null;
 
 const AU = 40; // display units per AU (distances are honest, sizes gently enlarged)

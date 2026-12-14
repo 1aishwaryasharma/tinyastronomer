@@ -245,7 +245,7 @@ describe('Sky Tonight review regressions (written before their fixes)', () => {
       .toBe('The Moon, Venus, and 2 more are up now');
     expect(skyHeadline({ up: [], later: [item('Moon', new Date('2026-10-06T03:00:00Z'))] }, { when: 'now', time }))
       .toBe('The Moon is best later, around 3:00');
-    expect(skyHeadline({ up: [], later: [] }, { when: 'now', time, hasStars: true })).toBe('No planets up — look for bright stars');
+    expect(skyHeadline({ up: [], later: [] }, { when: 'now', time, hasStars: true })).toBe('Look for bright stars');
   });
 });
 
@@ -406,7 +406,18 @@ describe('Sky Tonight night in progress', () => {
   test('west of the date line on an eastern clock, 3 am is still inside the night shown', () => {
     const apia = new Astronomy.Observer(-13.8, -171.8, 0);
     const now = new Date('2026-11-08T14:00:00Z'); // 03:00 on Nov 9 in Apia (UTC+13)
-    const night = nightWindow(apia, currentNightDate(apia, now));
+    const date = currentNightDate(apia, now, 'Pacific/Apia');
+    expect(calendarDay(date)).toEqual([2026, 10, 8]);
+    const night = nightWindow(apia, date, 'Pacific/Apia');
+    expect(now >= night.start && now <= night.end).toBe(true);
+  });
+
+  test('the western Aleutians keep the previous evening on an American clock', () => {
+    const observer = new Astronomy.Observer(51.9, 179.6, 0);
+    const now = new Date('2026-12-31T13:20:00Z');
+    const date = currentNightDate(observer, now, 'America/Adak');
+    expect(calendarDay(date)).toEqual([2026, 11, 30]);
+    const night = nightWindow(observer, date, 'America/Adak');
     expect(now >= night.start && now <= night.end).toBe(true);
   });
 });

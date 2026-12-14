@@ -13,7 +13,7 @@ import { writeOfflineWorker } from './build-sky-offline.ts';
 // Modules only Sky Tonight imports. chrome.js, frame-loop.js and data.js are
 // shared with every page and the common bundle, and keep the site's
 // hand-bumped dates.
-export const VERSIONED_MODULES = ['sky-forecast.js', 'sky-stars.js', 'sky-location.js', 'sky-labels.js', 'tz-coords.js', 'sky-places.js', 'sky-offline.js'];
+export const VERSIONED_MODULES = ['sky-forecast.js', 'sky-stars.js', 'sky-location.js', 'sky-labels.js', 'sky-observing.js', 'sky-guide.js', 'sky-chart.js', 'sky-orbits.js', 'sky-landscape.js', 'tz-coords.js', 'sky-places.js', 'sky-offline.js'];
 
 // Hash the text as git stores it: a CRLF checkout must stamp what CI and the
 // deploy will serve.

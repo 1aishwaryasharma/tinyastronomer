@@ -332,7 +332,7 @@
 <script type="module">
 import { planetQuestions } from './quiz-planets.js?v=20261212-1';
 import { draw } from './quiz-round.js?v=20261212-1';
-import { complete } from './quiz-passport.js?v=20261212-1';
+import { complete } from './quiz-passport.js?v=20261213-1';
 const quizRequested = new URLSearchParams(location.search).get('quiz') === '1';
 // Initialize navigation and mobile controls before requesting the 3D graph.
 import { createViewFraming, sceneInsets, reducedMotion } from './chrome.js?v=20261212-4';
@@ -433,7 +433,7 @@ if (!setup) {
   const valid = requested && (requested === 'sun' || requested === 'comet' || worlds.some(w => w.key === requested)) ? requested : null;
   showStaticBody(valid, false);
   if (quizRequested) {
-    const pick = (await import('./quiz-scene.js?v=20261212-1')).startChallenge('planets');
+    const pick = (await import('./quiz-scene.js?v=20261213-1')).startChallenge('planets');
     bodiesEl.addEventListener('click', event => pick(event.target.closest('button')?.dataset.key));
   }
 } else {

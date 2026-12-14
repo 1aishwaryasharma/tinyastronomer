@@ -150,7 +150,7 @@ const DEG = THREE.MathUtils.degToRad;
 const TILT = DEG(SPACE_DATA.BODIES.earth.tiltDeg);
 SPACE.buildNav('seasons');
 const challenge = new URLSearchParams(location.search).get('quiz') === '1'
-  ? (await import('./quiz-scene.js?v=20261212-1')).startChallenge('seasons')
+  ? (await import('./quiz-scene.js?v=20261213-1')).startChallenge('seasons')
   : null;
 
 const MARKERS = [

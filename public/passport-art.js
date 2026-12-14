@@ -244,11 +244,12 @@ const foothills = `
   </g>
   ${sparkle(303,893,7)}${sparkle(352,885,4)}${sparkle(495,907,7)}${sparkle(522,880,5)}`;
 
-export function passportArt(topics, stamps, today) {
+export function passportArt(topics, stamps, today, sightingCount = 0) {
   const date = today.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
   const earned = Object.keys(topics).filter(key => stamps.includes(key)).map(key => topics[key].name);
+  const heading = sightingCount ? `EXPLORER STAMPS · ${sightingCount} SKY ${sightingCount === 1 ? 'SIGHTING' : 'SIGHTINGS'}` : 'EXPLORER STAMPS';
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1060" role="img" fill="${ink}" text-anchor="middle"
-      aria-label="Space Passport. Issued on Earth, ${date}. ${earned.length ? 'Stamps earned: ' + earned.join(', ') : 'No stamps earned yet'}">
+      aria-label="Space Passport. Issued on Earth, ${date}. ${sightingCount} sky sightings. ${earned.length ? 'Stamps earned: ' + earned.join(', ') : 'No stamps earned yet'}">
     <defs>
       ${ornaments}${globe}
       <path id="top-arc" d="M-52 0a52 52 0 0 1 104 0"/>
@@ -264,12 +265,11 @@ export function passportArt(topics, stamps, today) {
     <path d="M128 451H672" stroke="${ink}" stroke-width="1.2"/>
     ${sparkle(126,451,6,ink)}${sparkle(674,451,6,ink)}
     <g class="engraving" fill="${brass}">
-      <text x="401" y="499" font-size="15" letter-spacing="3">EXPLORER STAMPS</text>
+      <text x="401" y="499" font-size="15" letter-spacing="${sightingCount ? 1 : 3}">${heading}</text>
       <text x="188" y="895" font-size="13" letter-spacing="2">ISSUED BY</text>
       <text x="612" y="895" font-size="13" letter-spacing="2">DATE OF ISSUE</text>
     </g>
-    <path d="M119 494H278M522 494H681" stroke="${gold}"/>
-    ${sparkle(284,494,6)}${sparkle(516,494,6)}
+    ${sightingCount ? '' : `<path d="M119 494H278M522 494H681" stroke="${gold}"/>${sparkle(284,494,6)}${sparkle(516,494,6)}`}
     ${Object.entries(topics).map(([key, { name }], i) => seal(key, name, stamps.includes(key), i)).join('')}
     <text x="188" y="923" font-size="24" font-weight="500">tinyastronomer</text>
     <text x="612" y="923" font-size="22">${date}</text>
