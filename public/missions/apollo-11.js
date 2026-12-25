@@ -278,7 +278,8 @@ function buildEarthMoon(kit) {
   const earth = earthGlobe(kit, EARTH_RADIUS_KM / UNIT), moon = moonGlobe(kit, MOON_RADIUS_KM / UNIT);
   group.add(earth, moon);
   // Both globes are specks at this scale; a dot of light marks each.
-  const earthDot = addGlow(group, 0x6ab0ff, 0.014, 1.6), moonDot = addGlow(group, 0xd8d4c8, 0.01, 1.4);
+  addGlow(group, 0x6ab0ff, 0.014, 1.6);
+  const moonDot = addGlow(group, 0xd8d4c8, 0.01, 1.4);
   const turned = (rows) => rows.map((row) => [row[0], ...flight.inFrame(flight.turning(row[0]), row.slice(1, 4))]);
   const outward = kit.trail(group, kit.track(turned(flight.out.filter((row) => row[0] >= DAYS.tli - 0.004)), UNIT), { width: 2.6, ahead: 0.2 });
   const homeward = kit.trail(group, kit.track(turned(flight.back.filter((row) => row[0] <= DAYS.entry)), UNIT), { color: BLUE, width: 2.6, ahead: 0.2 });
