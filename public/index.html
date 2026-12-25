@@ -1218,6 +1218,7 @@ function offerObservation() {
 
 function applyPreset(name, announce = true) {
   if (panel.dataset.prompt === 'first') {
+    if (name === 'free') setPlaying(!SPACE.prefersReducedMotion);
     try { localStorage.setItem(visitKey, 'done'); } catch { /* Private browsing. */ }
   }
   if (name === 'daynight' && !challenge) {

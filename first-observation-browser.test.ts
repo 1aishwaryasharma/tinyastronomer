@@ -14,7 +14,7 @@ for (const [width, height] of [[390, 844], [1440, 810]]) {
       const page = await chrome.open('about:blank', () => origin);
       const mobile = width < 820;
       await page.send('Emulation.setDeviceMetricsOverride', { width, height, mobile, deviceScaleFactor: 1 });
-      await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+      if (!mobile) await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
       const click = (selector: string) => page.evaluate(`document.querySelector('${selector}').click()`);
       const visible = (selector: string) => page.evaluate(`document.querySelector('${selector}').checkVisibility({visibilityProperty:true})`);
       async function start() {
@@ -33,17 +33,19 @@ for (const [width, height] of [[390, 844], [1440, 810]]) {
       if (mobile) {
         await page.waitFor(`Math.abs(parseFloat(document.documentElement.style.getPropertyValue('--scene-bottom')) -
           document.querySelector('#light-info-panel').getBoundingClientRect().top) <= 1`, 'prompt clears the scene');
-        await click('#try-daynight');
-      } else {
+        await page.waitFor('!document.body.classList.contains("is-arriving")', 'camera settled', 30000);
+        expect(await page.evaluate('document.querySelector("#play-btn").ariaLabel')).toBe('Play simulation');
         await click('#explore-freely');
-        expect(await visible('#info-body')).toBe(true);
+        expect(await page.evaluate('document.querySelector("#play-btn").ariaLabel')).toBe('Pause simulation');
         expect(await page.evaluate('document.querySelector(".preset-btn.active").dataset.preset')).toBe('free');
         await click('[data-preset=daynight]');
+      } else {
+        await click('#try-daynight');
       }
       expect(await page.evaluate('document.querySelector(".preset-btn.active").dataset.preset')).toBe('daynight');
       expect(await visible('#daynight-clue')).toBe(true);
       expect(await visible('#info-body')).toBe(false);
-      expect(await page.evaluate('document.querySelector("#play-btn").ariaLabel')).toBe('Play simulation');
+      expect(await page.evaluate('document.querySelector("#play-btn").ariaLabel')).toBe(mobile ? 'Pause simulation' : 'Play simulation');
       await click(mobile ? '.mobile-info-toggle' : '#read-daynight');
       expect(await visible('#info-body')).toBe(true);
       if (mobile) {
