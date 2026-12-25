@@ -156,11 +156,13 @@ export class Chrome {
   constructor(readonly connection: Connection, readonly process: ReturnType<typeof Bun.spawn>, readonly profile: string) {}
 
   // env adds to the browser's environment; TZ there sets its time zone.
-  static async launch(path: string, env: Record<string, string> = {}) {
+  static async launch(path: string, env: Record<string, string> = {}, options: { softwareGL?: boolean } = {}) {
     const profile = mkdtempSync(join(tmpdir(), 'chrome-profile-'));
     const process = Bun.spawn([
       path,
       '--headless=new',
+      // Hosted Linux runners have no GPU for the 3D studies.
+      ...(options.softwareGL ? ['--use-angle=swiftshader'] : []),
       '--remote-debugging-port=0',
       `--user-data-dir=${profile}`,
       '--no-first-run',

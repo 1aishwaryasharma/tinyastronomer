@@ -7,7 +7,7 @@ const browserTest = path || process.env.CI ? test : test.skip;
 
 for (const [width, height] of [[390, 844], [1440, 810]]) {
   browserTest(`Start exploring offers one first observation at ${width}px`, async () => {
-    const chrome = await Chrome.launch(path!);
+    const chrome = await Chrome.launch(path!, {}, { softwareGL: true });
     const server = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: handleRequest });
     const origin = server.url.origin;
     try {
@@ -22,7 +22,8 @@ for (const [width, height] of [[390, 844], [1440, 810]]) {
         expect(await visible('#loader')).toBe(false);
         await click('#launch-start');
         expect(await page.evaluate('document.querySelector("#loader").textContent')).toContain('Loading the 3D model');
-        await page.waitFor('!!document.querySelector("#loader.hidden")', 'Earth and Moon loaded', 30000);
+        await page.waitFor('!!document.querySelector("#loader.hidden, #loader.loader-failed")', 'Earth and Moon loaded', 30000);
+        expect(await page.evaluate('document.querySelector("#loader.loader-failed")?.innerText')).toBeUndefined();
       }
 
       await start();
