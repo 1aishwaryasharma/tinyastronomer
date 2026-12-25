@@ -27,6 +27,8 @@ for (const [width, height] of [[390, 844], [1440, 810]]) {
       }
 
       await start();
+      const description = () => page.evaluate('document.querySelector("#canvas-container canvas").getAttribute("aria-describedby")');
+      expect(await description()).toContain('first-observation');
       expect(await visible('#try-daynight')).toBe(true);
       expect(await visible('#explore-freely')).toBe(true);
       expect(await page.evaluate('document.querySelector("#light-info-panel").scrollHeight <= document.querySelector("#light-info-panel").clientHeight')).toBe(true);
@@ -42,6 +44,7 @@ for (const [width, height] of [[390, 844], [1440, 810]]) {
       } else {
         await click('#try-daynight');
       }
+      expect(await description()).toBe('scene-description');
       expect(await page.evaluate('document.querySelector(".preset-btn.active").dataset.preset')).toBe('daynight');
       expect(await visible('#daynight-clue')).toBe(true);
       expect(await visible('#info-body')).toBe(false);

@@ -1218,6 +1218,7 @@ function offerObservation() {
 
 function applyPreset(name, announce = true) {
   if (panel.dataset.prompt === 'first') {
+    renderer.domElement.setAttribute('aria-describedby', 'scene-description');
     if (name === 'free') setPlaying(!SPACE.prefersReducedMotion);
     try { localStorage.setItem(visitKey, 'done'); } catch { /* Private browsing. */ }
   }
@@ -1407,6 +1408,10 @@ applyPreset('free', false);
 offerObservation();
 
 SPACE.buildNav('light');
+if (panel.dataset.prompt === 'first') {
+  renderer.domElement.setAttribute('aria-describedby', 'first-observation scene-description');
+  setup.accessibility.announce('First observation: Try Day & Night or explore freely.');
+}
 renderer.domElement.focus({ preventScroll: true });
   } catch (error) {
     console.error('Light Study could not start.', error);
