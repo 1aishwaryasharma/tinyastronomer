@@ -1782,8 +1782,10 @@ test('the scene band is read from the resolved offset, not the sliding rect', ()
   const chromeJs = readFileSync('chrome.js', 'utf8');
   // The panel's rect animates while the drawer opens. Reading it there makes the
   // scene reflow mid-transition, so the peek is derived from computed `bottom`.
-  expect(chromeJs).toContain("parseFloat(getComputedStyle(panel).bottom)");
-  expect(chromeJs).toContain('window.innerHeight - offset - 64');
+  expect(chromeJs).toContain('const style = getComputedStyle(panel)');
+  expect(chromeJs).toContain('parseFloat(style.bottom)');
+  expect(chromeJs).toContain('fullPeek ? panel.offsetHeight : 64 + extraPeek');
+  expect(chromeJs).toContain('window.innerHeight - offset - peekHeight');
   expect(chromeJs).toContain("root.style.setProperty('--scene-bottom'");
   expect(chromeJs).toContain("new CustomEvent('space:scene-metrics'");
 });

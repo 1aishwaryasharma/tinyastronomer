@@ -581,11 +581,12 @@ function createViewFraming(camera) {
     const jump = !active || reducedMotion.matches || applied === null;
     shift += (target - shift) * (jump ? 1 : 1 - Math.exp(-Math.min(dt, 0.1) * 7));
     if (Math.abs(target - shift) < 0.5) shift = target;
-    const key = shift === 0 ? 'none' : `${width}x${height}:${shift.toFixed(2)}`;
+    const y = active ? sceneInsets.promptShift || 0 : 0;
+    const key = shift === 0 && !y ? 'none' : `${width}x${height}:${shift.toFixed(2)}:${y}`;
     if (key === applied) return;
     applied = key;
-    if (shift === 0) camera.clearViewOffset();
-    else camera.setViewOffset(width, height, -shift, 0, width, height);
+    if (shift === 0 && !y) camera.clearViewOffset();
+    else camera.setViewOffset(width, height, -shift, -y, width, height);
   };
 }
 
@@ -609,15 +610,20 @@ function initSceneMetrics() {
     Object.assign(sceneInsets, sideInsets(panel, rail));
 
     let bottom = window.innerHeight;
+    sceneInsets.promptShift = 0;
     // Projector mode hides the drawer, so its peek no longer covers the scene.
     if (panel && panel.classList.contains('mobile-info-panel') && !root.classList.contains(PROJECTOR_CLASS)) {
       // Derive the peek from the resolved offset, not the live rect: the rect
       // slides during the open and close transition and the scene must not
       // reflow with it.
-      const offset = parseFloat(getComputedStyle(panel).bottom) || 0;
+      const style = getComputedStyle(panel);
+      const offset = parseFloat(style.bottom) || 0;
       const peekEl = panel.querySelector(':scope > .mobile-peek-line');
       const extraPeek = peekEl && peekEl.textContent.trim() ? 18 : 0;
-      bottom = Math.min(bottom, Math.round(window.innerHeight - offset - 64 - extraPeek));
+      const fullPeek = style.getPropertyValue('--full-peek') === '1';
+      const peekHeight = fullPeek ? panel.offsetHeight : 64 + extraPeek;
+      bottom = Math.min(bottom, Math.round(window.innerHeight - offset - peekHeight));
+      if (fullPeek) sceneInsets.promptShift = Math.round((sceneInsets.top + bottom - window.innerHeight) / 2);
     }
     if (dock) bottom = Math.min(bottom, Math.round(dock.getBoundingClientRect().top));
     sceneInsets.bottom = bottom;

@@ -34,17 +34,17 @@ function setSceneAvailable(available) {
 
 function showLightStudy() {
   const wasOpen = document.body.classList.contains('is-study-open');
-  const rect = earthViewport.getBoundingClientRect();
   sky.abort();
   document.body.classList.add('is-study-open');
   document.body.append(canvasContainer);
   deck.hidden = true;
-  if (!directStudy && !wasOpen && !reducedMotion.matches && !window.taVisualBaselines
-      && rect.bottom > 0 && rect.top < window.innerHeight && earthViewport.querySelector('img').naturalWidth) {
-    Object.assign(earthViewport.style, {
-      left: rect.left + 'px', top: rect.top + 'px', width: rect.width + 'px', height: rect.height + 'px'
-    });
-    document.getElementById('loader').append(earthViewport);
+  if (!wasOpen) {
+    if (!moonPose) earthViewport.querySelector('.home-sky')?.remove();
+    if (directStudy || reducedMotion.matches || window.taVisualBaselines || !earthViewport.querySelector('img').naturalWidth) {
+      earthViewport.classList.add('static-preview');
+    }
+    earthViewport.setAttribute('aria-hidden', 'true');
+    document.getElementById('loader').prepend(earthViewport);
   }
   setSceneAvailable(true);
   if (window.location.hash !== '#light-study') {
@@ -56,6 +56,7 @@ function showLightStudy() {
 
 function openLightStudy(event) {
   event.preventDefault();
+  if (event.currentTarget.id === 'launch-start') document.body.classList.add('from-start');
   showLightStudy();
 }
 
@@ -79,7 +80,7 @@ if (directStudy) {
 } else if (!reducedMotion.matches && !navigator.connection?.saveData && !window.taVisualBaselines) {
   // Keep the captured Earth as the first paint and the fallback if maps fail.
   earthViewport.querySelector('img').decode()
-    .then(() => import('./home-sky.js?v=20261212-1'))
+    .then(() => import('./home-sky.js?v=20261225-1'))
     .then(({ animateHome }) => !sky.signal.aborted && animateHome(earthViewport, sky.signal, pose => { moonPose = pose; }))
     .catch(stopSky);
 }

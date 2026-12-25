@@ -43,7 +43,7 @@
 <link rel="preload" href="assets/fonts/newsreader-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/fragment-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="common.css?v=20261212-4">
-<link rel="stylesheet" href="home.css?v=20261212-4">
+<link rel="stylesheet" href="home.css?v=20261225-1">
 <style>
   /* Shared design tokens & component styles live in common.css.
      Only page-specific rules for the light study remain here. */
@@ -237,7 +237,9 @@
 
 <div class="loader" id="loader" role="status" aria-live="polite">
   <div class="loader-inner">
-    <div class="loader-text">Igniting the sun…</div>
+    <div class="info-label">Earth &amp; Moon</div>
+    <div class="loader-text">Loading the 3D model…</div>
+    <div class="loader-note">This may take a few seconds.</div>
     <div class="loader-bar" role="progressbar" aria-label="Loading the Earth and Moon" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="loader-bar-fill"></span></div>
   </div>
 </div>
@@ -260,7 +262,20 @@
 
 <aside class="info-panel" id="light-info-panel">
   <div class="info-label" id="info-label">— Observation —</div>
-  <h2 class="info-title" id="info-title">A world half-lit</h2>
+  <h2 class="info-title" id="info-title" tabindex="-1">A world half-lit</h2>
+  <div id="first-observation">
+    <div class="info-label">— First observation —</div>
+    <h2 class="info-title">Try Day &amp; Night</h2>
+    <p>Can you spot the city lights as Earth turns dark?</p>
+    <div class="observation-actions">
+      <button type="button" id="try-daynight">Day &amp; Night →</button>
+      <button type="button" id="explore-freely">Explore freely</button>
+    </div>
+  </div>
+  <div id="daynight-clue">
+    <p>Look just past the edge of daylight. Can you see the city lights?</p>
+    <button type="button" id="read-daynight">Read more →</button>
+  </div>
   <p class="info-body" id="info-body">
     The Sun illuminates roughly the half of Earth that faces it; twilight softens the boundary. As Earth spins on its tilted axis,
     the boundary between day and night — called the <strong>terminator</strong> — sweeps across
@@ -361,7 +376,7 @@
 </div>
 
 
-<script type="module" src="home-launch.js?v=20261212-1"></script>
+<script type="module" src="home-launch.js?v=20261225-1"></script>
 <script type="module">
 let sceneStarted = false;
 async function startLightStudy(event) {
@@ -376,7 +391,7 @@ const [THREE, { SPACE }, { bindSaveViewControl }, { SPACE_DATA }, earthVisuals, 
   import('./earth-visuals.js?v=20261212-1'),
   import('./eclipse-study.js?v=20261211-3'),
   import('./chrome.js?v=20261212-4'),
-  import('./home-sky.js?v=20261212-1')
+  import('./home-sky.js?v=20261225-1')
 ]);
 const { createEarthGeometry, createEarthSurface, createEarthClouds, createEarthAtmosphere, EARTH_SHAPE, loadEarthTextureSet,
   prefersCompactTextures, MOON_TEXTURE_PATHS, COMPACT_MOON_TEXTURE_PATHS } = earthVisuals;
@@ -1190,7 +1205,28 @@ const presetData = {
   }
 };
 
+const panel = document.getElementById('light-info-panel');
+const visitKey = 'ta-first-observation-v1';
+function offerObservation() {
+  if (!document.body.classList.contains('from-start') || challenge) return;
+  try {
+    if (localStorage.getItem(visitKey)) return;
+  } catch { /* Storage is optional. */ }
+  panel.dataset.prompt = 'first';
+  if (matchMedia('(max-width: 820px)').matches) setPlaying(false);
+}
+
 function applyPreset(name, announce = true) {
+  if (panel.dataset.prompt === 'first') {
+    try { localStorage.setItem(visitKey, 'done'); } catch { /* Private browsing. */ }
+  }
+  if (name === 'daynight' && !challenge) {
+    if (panel.classList.contains('is-expanded')) panel.querySelector('.mobile-info-toggle').click();
+    panel.dataset.prompt = 'daynight';
+  } else {
+    delete panel.dataset.prompt;
+  }
+  panel.scrollTop = 0;
   sim.preset = name;
   // At this close, freely orbitable view the outer corona can cross the
   // viewport edge and make the bloom pass flash. Keep the Sun and its inner
@@ -1210,6 +1246,18 @@ function applyPreset(name, announce = true) {
 }
 presetEls.forEach(el => {
   el.addEventListener('click', () => applyPreset(el.dataset.preset));
+});
+document.getElementById('try-daynight').addEventListener('click', () => {
+  applyPreset('daynight');
+  infoTitle.focus({ preventScroll: true });
+});
+document.getElementById('explore-freely').addEventListener('click', () => {
+  applyPreset('free');
+  renderer.domElement.focus({ preventScroll: true });
+});
+document.getElementById('read-daynight').addEventListener('click', () => {
+  delete panel.dataset.prompt;
+  infoTitle.focus({ preventScroll: true });
 });
 
 // ─────────────────────────────────────────────────────────
@@ -1355,6 +1403,7 @@ bindSaveViewControl(setup, {
 
 // Start with free preset info
 applyPreset('free', false);
+offerObservation();
 
 SPACE.buildNav('light');
 renderer.domElement.focus({ preventScroll: true });
