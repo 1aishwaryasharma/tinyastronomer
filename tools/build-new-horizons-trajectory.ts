@@ -177,7 +177,6 @@ function shadow(body: State[], radiusKm: number) {
 }
 const shadows = { pluto: shadow(bodyFine.pluto, PLUTO_KM), charon: shadow(bodyFine.charon, CHARON_KM) };
 const plutoHelio = await stateAt("9", SUN, PLUTO_AT);
-const nhAtPluto = await stateAt(NH, SUN, PLUTO_AT);
 const encounter = {
   plutoKm: PLUTO_KM, charonKm: CHARON_KM,
   // Unit vector from the system toward the Sun, and how far the Sun is.
