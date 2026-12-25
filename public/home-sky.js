@@ -182,7 +182,7 @@ export function openingView(progress, initialScale) {
 }
 
 export function openObservatory(cam, camera, moon, sim, insets, moonPose, reducedMotion) {
-  const preview = document.querySelector('#loader .observatory-viewport');
+  const preview = document.querySelector('#loader .observatory-viewport:not(.static-preview)');
   if (!preview) return null;
   if (reducedMotion.matches) {
     preview.remove();
@@ -229,7 +229,7 @@ export function openObservatory(cam, camera, moon, sim, insets, moonPose, reduce
       const y = box.top + box.height / 2 - innerHeight / 2;
       camera.zoom = zoom;
       camera.setViewOffset(innerWidth, innerHeight, -x * (1-t) - (insets.left - insets.right) / 2 * t,
-        -y * (1-t), innerWidth, innerHeight);
+        -y * (1-t) - (insets.promptShift || 0) * t, innerWidth, innerHeight);
 
       if (moonPose) {
         // Match the preview in the initial camera plane, then open the

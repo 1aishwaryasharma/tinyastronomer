@@ -325,7 +325,7 @@ test('system reduced-motion preference uses play state as the animation policy',
   }
   expect(index).toContain('if (sim.playing) {\n    sim.time +=');
   expect(index).not.toContain('playing && !SPACE.prefersReducedMotion');
-  expect(index.match(/setPlaying\(!SPACE\.prefersReducedMotion\)/g)?.length).toBe(4);
+  expect(index.match(/setPlaying\(!SPACE\.prefersReducedMotion\)/g)?.length).toBe(5);
   expect(index).not.toContain('setPlaying(true)');
   expect(solar).toContain('if (sim.playing) {\n    sim.timeDays +=');
   expect(seasons).toContain('if (state.playing){\n    state.theta=');
@@ -1782,8 +1782,10 @@ test('the scene band is read from the resolved offset, not the sliding rect', ()
   const chromeJs = readFileSync('chrome.js', 'utf8');
   // The panel's rect animates while the drawer opens. Reading it there makes the
   // scene reflow mid-transition, so the peek is derived from computed `bottom`.
-  expect(chromeJs).toContain("parseFloat(getComputedStyle(panel).bottom)");
-  expect(chromeJs).toContain('window.innerHeight - offset - 64');
+  expect(chromeJs).toContain('const style = getComputedStyle(panel)');
+  expect(chromeJs).toContain('parseFloat(style.bottom)');
+  expect(chromeJs).toContain('fullPeek ? panel.offsetHeight : 64 + extraPeek');
+  expect(chromeJs).toContain('window.innerHeight - offset - peekHeight');
   expect(chromeJs).toContain("root.style.setProperty('--scene-bottom'");
   expect(chromeJs).toContain("new CustomEvent('space:scene-metrics'");
 });
