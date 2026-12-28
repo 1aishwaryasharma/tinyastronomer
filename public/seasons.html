@@ -380,7 +380,8 @@ function animate(now, rawDt){
   if (state.playing){
     state.theta=(state.theta+dt*22)%360;
     state.motionTime+=dt;
-    slider.value=state.theta;
+    const rounded = String(Math.round(state.theta));
+    if (slider.value !== rounded) slider.value = rounded;
   }
   const motionTime = SPACE.prefersReducedMotion ? 0 : state.motionTime;
   const a=DEG(state.theta);
@@ -424,7 +425,7 @@ function animate(now, rawDt){
   setup.render();
 }
 SPACE.createLoader(loadingManager);
-SPACE.createFrameLoop(animate, { element: renderer.domElement });
+SPACE.createFrameLoop(animate, { fps: 0, element: renderer.domElement });
 }
 </script>
 <dialog class="page-guide" id="page-guide" aria-labelledby="guide-title" tabindex="-1">

@@ -499,11 +499,22 @@ float fbm(vec3 p) {
       cam.distanceTarget = pose.distanceTarget;
     };
     cam.maxDistance = maxDFn;
-    cam.update = function () {
-      cam.azimuth   += (cam.azimuthTarget   - cam.azimuth)   * damp;
-      cam.elevation += (cam.elevationTarget - cam.elevation) * damp;
+    let lastUpdate = 0;
+    cam.update = function (dt) {
+      const now = typeof performance !== 'undefined' ? performance.now() : 0;
+      let step = 1;
+      if (dt > 0) {
+        step = Math.min(dt, 0.1) * 60;
+      } else if (lastUpdate && now - lastUpdate > 1) {
+        step = Math.min((now - lastUpdate) / 1000, 0.1) * 60;
+      }
+      lastUpdate = now;
+      const k = step === 1 ? damp : 1 - Math.pow(1 - damp, step);
+      const dk = step === 1 ? distDamp : 1 - Math.pow(1 - distDamp, step);
+      cam.azimuth   += (cam.azimuthTarget   - cam.azimuth)   * k;
+      cam.elevation += (cam.elevationTarget - cam.elevation) * k;
       cam.distanceTarget = clamp(cam.distanceTarget, minD, maxDFn());
-      cam.distance  += (cam.distanceTarget  - cam.distance)  * distDamp;
+      cam.distance  += (cam.distanceTarget  - cam.distance)  * dk;
       applyCamera();
     };
     return cam;
@@ -686,18 +697,27 @@ float fbm(vec3 p) {
       _v.z < -1 || _v.z > 1 ||
       Math.abs(_v.x) > 1.1 || Math.abs(_v.y) > 1.1
     ) {
-      el.style.opacity = 0;
-      el.style.display = 'none';
+      if (el._pVis !== false) {
+        el._pVis = false;
+        el.style.opacity = 0;
+        el.style.display = 'none';
+      }
       return;
     }
-    el.style.display = '';
+    if (el._pVis !== true) {
+      el._pVis = true;
+      el.style.display = '';
+      el.style.opacity = 1;
+    }
     // transform keeps per-frame label movement on the compositor; left/top
     // stay at their CSS defaults (0) so no layout work is triggered.
-    el.style.transform =
-      'translate(-50%, -50%) translate(' +
-      ((_v.x * 0.5 + 0.5) * (sceneSize ? sceneSize.width : window.innerWidth)) + 'px, ' +
-      ((_v.y * -0.5 + 0.5) * (sceneSize ? sceneSize.height : window.innerHeight) + offsetY) + 'px)';
-    el.style.opacity = 1;
+    const x = Math.round((_v.x * 0.5 + 0.5) * (sceneSize ? sceneSize.width : window.innerWidth) * 2) / 2;
+    const y = Math.round(((_v.y * -0.5 + 0.5) * (sceneSize ? sceneSize.height : window.innerHeight) + offsetY) * 2) / 2;
+    if (el._pX !== x || el._pY !== y) {
+      el._pX = x;
+      el._pY = y;
+      el.style.transform = 'translate(-50%, -50%) translate(' + x + 'px, ' + y + 'px)';
+    }
   }
 
   // ── WebGL renderer with a visible failure path ──
@@ -851,11 +871,21 @@ float fbm(vec3 p) {
         // r155 light migration so brighter direct lighting does not turn
         // reflective planets into white orbs.
         bloomPass = new UnrealBloomPass(
-          new THREE.Vector2(window.innerWidth, window.innerHeight),
+          new THREE.Vector2(initialSize.width, initialSize.height),
           b.strength != null ? b.strength : 0.55,
           b.radius != null ? b.radius : 0.4,
           b.threshold != null ? b.threshold : 1.35 * Math.PI
         );
+        // Bloom is a wide Gaussian glow; running it at 1x logical resolution
+        // on Retina displays cuts bloom fill-rate by 4x with identical glow.
+        const realBloomSetSize = bloomPass.setSize.bind(bloomPass);
+        bloomPass.setSize = (w, h) => {
+          const scale = Math.max(1, renderer.getPixelRatio());
+          return realBloomSetSize(
+            Math.max(1, Math.round(w / scale)),
+            Math.max(1, Math.round(h / scale))
+          );
+        };
         composer.addPass(bloomPass);
         // Tone mapping + color space conversion must precede FXAA (sRGB input).
         composer.addPass(new OutputPass());

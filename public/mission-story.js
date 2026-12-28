@@ -87,7 +87,7 @@ function createStory(root) {
 
   // The one place the story moves on: it works out the state, keeps the rail
   // current on the scroll (the stage keeps its own), then tells whoever listens.
-  function publish(next) {
+  function publish(next, notify = true) {
     const chapter = chapters[next.index];
     state = { ...next, id: chapter.id, stage: chapter.stage, side: chapter.side };
     if (next.index !== current) {
@@ -100,11 +100,12 @@ function createStory(root) {
       }
       for (const fn of chapterListeners) fn(chapter);
     }
-    for (const fn of stateListeners) fn(state);
+    if (notify) for (const fn of stateListeners) fn(state);
   }
 
+  let stageDriver = null;
   if (staged) {
-    mountStage({ root, chapters, rail, publish });
+    stageDriver = mountStage({ root, chapters, rail, publish });
   } else {
     const advance = () => publish(storyState(chapters, window.scrollY, window.innerHeight));
     // A chapter that grows or shrinks moves the reader within the story
@@ -127,6 +128,8 @@ function createStory(root) {
   return {
     chapters,
     state: () => state,
+    step: (now) => stageDriver?.step(now),
+    setDriven: (on) => stageDriver?.setDriven(on),
     onState(fn) { stateListeners.add(fn); fn(state); },
     onChapter(fn) { chapterListeners.add(fn); fn(chapters[current]); },
   };

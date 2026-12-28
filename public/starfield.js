@@ -44,7 +44,7 @@ function milkyWay(THREE, uExposure, random) {
   grain.minFilter = THREE.LinearMipmapLinearFilter;
   grain.magFilter = THREE.LinearFilter;
   grain.needsUpdate = true;
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(1, 96, 48), new THREE.ShaderMaterial({
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 32), new THREE.ShaderMaterial({
     side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     uniforms: { light: { value: light }, grain: { value: grain }, uExposure },
     vertexShader: project + `
@@ -94,7 +94,7 @@ export function buildStarfield(THREE, sun, random) {
         tint = mix(tint, vec3(1.0, 0.54, 0.27), smoothstep(0.5, 1.8, bv));
         brightness = exp2(1.38 - 0.72 * mag);
         rays = 1.0 - smoothstep(0.0, 1.8, mag);
-        size = 5.0 + 8.0 * (1.0 - smoothstep(1.0, 5.0, mag)) + 18.0 * rays;
+        size = 3.6 + 9.4 * (1.0 - smoothstep(1.0, 5.2, mag)) + 18.0 * rays;
         gl_PointSize = size * uScale;
         gl_Position = skyPosition(position);
       }`,
@@ -105,9 +105,10 @@ export function buildStarfield(THREE, sun, random) {
       void main() {
         vec2 p = abs(gl_PointCoord - 0.5) * size;
         float r2 = dot(p, p);
+        if (rays < 0.005 && r2 > 18.0) discard;
         float core = exp(-r2 / (0.77 + 0.39 * brightness));
         float halo = 0.023 * exp(-r2 / 11.0);
-        float spikes = 0.095 * rays * exp(-3.8 * min(p.x, p.y) - 0.29 * sqrt(r2));
+        float spikes = rays > 0.005 ? 0.095 * rays * exp(-3.8 * min(p.x, p.y) - 0.29 * sqrt(r2)) : 0.0;
         gl_FragColor = vec4(tint * brightness * uExposure * (core + halo + spikes), 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

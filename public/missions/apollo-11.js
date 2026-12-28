@@ -143,6 +143,7 @@ function deferredMap(kit, url, apply) {
     new kit.THREE.TextureLoader().load(url, (map) => {
       map.anisotropy = kit.renderer.capabilities.getMaxAnisotropy();
       apply(map);
+      kit.warmTexture(map);
       kit.invalidate();
     }, undefined, () => { requested = false; });
   };
@@ -181,10 +182,14 @@ function buildEarth(kit) {
   function load() {
     if (!skyLoaded) {
       skyLoaded = true;
-      const textures = loadEarthTextureSet(kit.renderer, undefined, ['specular', 'clouds'], { compact, onLoad: kit.invalidate });
+      const textures = loadEarthTextureSet(kit.renderer, undefined, ['specular', 'clouds'], {
+        compact,
+        onLoad: (_key, map) => { kit.warmTexture(map); kit.invalidate(); },
+      });
       earth.material = createEarthSurface(textures, sunDir);
       earth.material.color.set(0x2a4a7a);
       earth.add(createEarthClouds(radius, textures.clouds, sunDir));
+      kit.warmObject(earth);
     }
     earth.userData.load();
   }
@@ -690,6 +695,7 @@ function buildBase(kit, photos) {
         if (!LEFT_BEHIND.includes(node.name)) cabin.push(node);
       });
       sunlight.needsUpdate = true;
+      setTimeout(() => kit.warmObject(group, { shadow: true }), 600);
     },
     chapters: {
       surface: {

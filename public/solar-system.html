@@ -989,9 +989,14 @@ function handlePick(clientX, clientY) {
   const key = pickAt(clientX, clientY);
   if (key) chooseBody(key);
 }
+let lastCursor = '';
 renderer.domElement.addEventListener('pointermove', (e) => {
-  if (cinema.active || e.pointerType === 'touch') return;
-  renderer.domElement.style.cursor = pickAt(e.clientX, e.clientY) ? 'pointer' : '';
+  if (cinema.active || cam.interacting || e.pointerType === 'touch') return;
+  const cursor = pickAt(e.clientX, e.clientY) ? 'pointer' : '';
+  if (cursor !== lastCursor) {
+    lastCursor = cursor;
+    renderer.domElement.style.cursor = cursor;
+  }
 });
 
 const cinema = createCinema({
@@ -1261,7 +1266,7 @@ try {
 }
 animate(performance.now(), 0);
 loadingManager.itemEnd('scene-startup');
-SPACE.createFrameLoop(animate, { element: renderer.domElement });
+SPACE.createFrameLoop(animate, { fps: 0, element: renderer.domElement });
 // Upgrade Saturn in the overview too, after the first frame. Its flattened
 // globe and observed rings must not stay placeholders until it is selected.
 WORLDS.find(w => w.key === 'saturn').loadDetail();

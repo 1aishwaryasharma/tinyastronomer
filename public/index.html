@@ -1391,7 +1391,7 @@ function animate(now, frameDt) {
 }
 
 SPACE.createLoader(loadingManager);
-SPACE.createFrameLoop(animate, { element: renderer.domElement });
+SPACE.createFrameLoop(animate, { fps: 0, element: renderer.domElement });
 
 function syncBloomOutputScale() {
   sunUniforms.uOutputScale.value = setup.bloomPass && setup.bloomPass.enabled ? Math.PI : 1;

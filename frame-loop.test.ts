@@ -107,3 +107,24 @@ test('a canvas that animates in one mode idles in the other and resumes on inval
   expect(h.pending.size).toBe(0);
   h.loop.dispose();
 });
+
+test('fps: 0 follows native display refresh rate on 120 Hz without dropping frames', () => {
+  const h = harness({ fps: 0 });
+  for (let i = 0; i < 120; i++) h.tick(i * 1000 / 120);
+  expect(h.frames.length).toBe(120);
+  const elapsed = h.frames.reduce((sum, frame) => sum + frame.dt, 0);
+  expect(elapsed).toBeCloseTo(h.frames.at(-1)!.now / 1000, 8);
+  h.loop.dispose();
+});
+
+test('invalidate during an active capped loop preserves steady frame cadence', () => {
+  const h = harness({ fps: 60 });
+  for (let i = 0; i < 120; i++) {
+    if (i % 3 === 1) h.loop.invalidate();
+    h.tick(i * 1000 / 120);
+  }
+  expect(h.frames.length).toBe(60);
+  const dts = h.frames.slice(1).map((f) => f.dt);
+  expect(Math.max(...dts) - Math.min(...dts)).toBeLessThan(0.001);
+  h.loop.dispose();
+});

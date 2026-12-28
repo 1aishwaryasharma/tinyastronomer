@@ -129,7 +129,8 @@ export function mountStage({ root, chapters, rail, publish }) {
   // `active` is the chapter whose card is up. The scene follows it, except
   // in the first half of a dip, when it still shows `dip.from`.
   let active = 0, progress = 0, playing = false, dip = null, started = false;
-  let raf = 0, lastFrame = 0;
+  let raf = 0, lastFrame = 0, driven = false;
+  let lastFill = '', lastAriaText = '';
   let guideOpen = false, guideOpener = null, stopsOpen = false, expanded = false;
 
   /* ── Cards: a sheet bar on each for phones, a way in on the title ── */
@@ -427,7 +428,7 @@ export function mountStage({ root, chapters, rail, publish }) {
   }
 
   /* ── Playback: one animation frame loop while playing or dipping ── */
-  function emit(now = performance.now()) {
+  function emit(now = performance.now(), { notify = true } = {}) {
     let index = active, at = progress, dim = 0;
     if (dip) {
       const t = now - dip.t0;
@@ -437,25 +438,39 @@ export function mountStage({ root, chapters, rail, publish }) {
         if (t < DIP_MS / 2) { index = dip.from; at = dip.progress; }
       }
     }
-    publish({ index, progress: at, dim, past: guideOpen });
+    publish({ index, progress: at, dim, past: guideOpen }, notify);
     const value = Math.round(progress * 1000);
     if (scrub.valueAsNumber !== value) scrub.value = String(value);
-    scrub.style.setProperty('--fill', (progress * 100).toFixed(2) + '%');
-    scrub.setAttribute('aria-valuetext', Math.round(progress * 100) + '% through ' + titles[active]);
+    const fill = (Math.round(progress * 1000) / 10).toFixed(1) + '%';
+    if (fill !== lastFill) {
+      lastFill = fill;
+      scrub.style.setProperty('--fill', fill);
+    }
+    const ariaText = Math.round(progress * 100) + '% through ' + titles[active];
+    if (ariaText !== lastAriaText) {
+      lastAriaText = ariaText;
+      scrub.setAttribute('aria-valuetext', ariaText);
+    }
   }
-  function tick(now) {
-    raf = 0;
-    const dt = lastFrame ? Math.min(0.1, (now - lastFrame) / 1000) : 0;
+  function advance(now) {
+    if (!playing && !dip) { lastFrame = 0; return; }
+    const dt = lastFrame ? Math.min(0.1, Math.max(0, (now - lastFrame) / 1000)) : 0;
     lastFrame = now;
     if (playing) {
       progress = playStep(progress, dt, chapterSeconds(chapters[active].el));
       if (progress >= 1) { playing = false; syncPlay(); }
     }
-    emit(now);
+    emit(now, { notify: !driven });
+    if (!playing && !dip) lastFrame = 0;
+  }
+  function tick(now) {
+    raf = 0;
+    if (driven) return;
+    advance(now);
     if (playing || dip) raf = requestAnimationFrame(tick);
-    else lastFrame = 0;
   }
   function kick() {
+    if (driven) return;
     if (!raf && (playing || dip)) raf = requestAnimationFrame(tick);
   }
   function syncPlay() {
@@ -527,4 +542,13 @@ export function mountStage({ root, chapters, rail, publish }) {
   const startAt = Math.max(0, chapters.findIndex((c) => '#' + c.id === location.hash));
   goTo(startAt, { hash: false });
   if (startAt === 0 && location.hash) fromHash();
+
+  return {
+    step: advance,
+    setDriven(on) {
+      driven = Boolean(on);
+      if (driven && raf) { cancelAnimationFrame(raf); raf = 0; }
+      else if (!driven) kick();
+    },
+  };
 }

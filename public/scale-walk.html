@@ -478,7 +478,8 @@ function place(obj, el) {
 function animate(now, rawDt) {
   quality.frame(rawDt, cam.interacting);
   const motionNow = SPACE.prefersReducedMotion ? 0 : now;
-  cam.target.lerp(targetPos(), 0.06);
+  const targetBlend = 1 - Math.pow(1 - 0.06, Math.min(rawDt, 0.1) * 60);
+  cam.target.lerp(targetPos(), targetBlend);
   cam.update();
   frameView(rawDt);
   SUN.uniforms.uOutputScale.value = setup.bloomPass && setup.bloomPass.enabled ? Math.PI : 1;
@@ -495,7 +496,7 @@ function animate(now, rawDt) {
 idx = stopFromUrl();
 cam.target.copy(targetPos());
 cam.distance = cam.distanceTarget = targetDist();
-SPACE.createFrameLoop(animate, { element: renderer.domElement });
+SPACE.createFrameLoop(animate, { fps: 0, element: renderer.domElement });
 }
 </script>
 <dialog class="page-guide" id="page-guide" aria-labelledby="guide-title" tabindex="-1">

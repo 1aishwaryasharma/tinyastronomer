@@ -300,6 +300,7 @@ function buildSun(kit) {
       void main() {
         vec2 q = (vUv - 0.5) * 2.0 * uReach;
         float r = length(q);
+        if (r < 0.98 || r > uReach) discard;
         vec2 dir = q / max(r, 0.001);
         // 0 at the poles, 1 at the equator.
         float equator = 1.0 - abs(dot(dir, uNorth));

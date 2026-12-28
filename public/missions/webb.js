@@ -160,12 +160,14 @@ function buildTelescope(kit) {
     deploy.setLoop(THREE.LoopOnce);
     deploy.clampWhenFinished = true;
     deploy.play();
+    sunLight.shadow.needsUpdate = true;
     kit.addHotspots(gltf.scene, picker);
   });
   sunLight.shadow.mapSize.set(2048, 2048);
   Object.assign(sunLight.shadow.camera, { left: -15, right: 15, top: 15, bottom: -15, near: 1, far: 140 });
   sunLight.shadow.bias = -0.0004;
   sunLight.shadow.normalBias = 0.06;
+  sunLight.shadow.autoUpdate = false;
 
   // The mirror chapter's yardsticks, to scale: Hubble's 2.4 m mirror and a
   // child 1.35 m tall, standing in the plane of Webb's mirror.
@@ -195,6 +197,7 @@ function buildTelescope(kit) {
       posed = second;
       deploy.time = Math.min(second, CLIP.seconds - 1e-3);
       mixer.update(0);
+      sunLight.shadow.needsUpdate = true;
     },
     showYardsticks(grown) {
       yardsticks.visible = grown > 0.01;
@@ -472,6 +475,7 @@ function startScene(kit) {
   const flightSet = buildFlight(kit);
   const nebula = buildNebula(kit);
 
+  let lastCast = false, lastSunY = NaN;
   kit.run({
     sets: { craft: [telescope.group, kit.stars.points], l2: [flightSet.group, kit.stars.points], nebula: [nebula.mesh] },
     chapters: {
@@ -487,7 +491,13 @@ function startScene(kit) {
     },
     studio: SHOWN,
     frame(state) {
-      kit.sunLight.castShadow = kit.stage === 'craft';
+      const cast = kit.stage === 'craft';
+      kit.sunLight.castShadow = cast;
+      if (cast && (!lastCast || kit.sunLight.position.y !== lastSunY)) {
+        kit.sunLight.shadow.needsUpdate = true;
+        lastSunY = kit.sunLight.position.y;
+      }
+      lastCast = cast;
       telescope.unfoldTo(unfolded(state));
       telescope.showYardsticks(yardsticksIn(state));
     },
