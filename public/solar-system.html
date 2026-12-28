@@ -14,7 +14,7 @@
 }
 </script>
 <script type="module" src="scene-load-failure.js"></script>
-<script type="module" async src="chrome.js?v=20261212-4"></script>
+<script type="module" async src="chrome.js?v=20261227-1"></script>
 <meta name="theme-color" content="#050810">
 <link rel="canonical" href="https://tinyastronomer.com/solar-system">
 <link rel="icon" href="favicon.svg?v=20260816-20" type="image/svg+xml">
@@ -33,7 +33,7 @@
 <meta name="twitter:image" content="https://tinyastronomer.com/assets/og-cover.png">
 <link rel="preload" href="assets/fonts/newsreader-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/fragment-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="common.css?v=20261212-4">
+<link rel="stylesheet" href="common.css?v=20261227-1">
 <style>
   /* ── Page-specific styling for the grand tour; shared .facts / .fact-row /
      .fact-callout / .side-rail / .rail-btn live in common.css ── */
@@ -335,7 +335,7 @@ import { draw } from './quiz-round.js?v=20261212-1';
 import { complete } from './quiz-passport.js?v=20261213-1';
 const quizRequested = new URLSearchParams(location.search).get('quiz') === '1';
 // Initialize navigation and mobile controls before requesting the 3D graph.
-import { createViewFraming, sceneInsets, reducedMotion } from './chrome.js?v=20261212-4';
+import { createViewFraming, sceneInsets, reducedMotion } from './chrome.js?v=20261227-1';
 const [THREE, { SPACE }, { SPACE_DATA }, { createEarthGeometry },
   { createTourTextures }, { createPlanetModelLoader },
   { createCinema },
@@ -345,10 +345,10 @@ const [THREE, { SPACE }, { SPACE_DATA }, { createEarthGeometry },
   { portraitRate, worldExtent }
 ] = await Promise.all([
   import('three'),
-  import('./common.bundle.js?v=20261212-4'),
+  import('./common.bundle.js?v=20261227-1'),
   import('./data.js'),
   import('./earth-visuals.js?v=20261212-1'),
-  import('./tour-textures.js?v=20261212-1'),
+  import('./tour-textures.js?v=20261227-1'),
   import('./planet-models.js?v=20261211-3'),
   import('./tour-cinema.js?v=20261211-3'),
   import('./tour-visibility.js?v=20261211-3'),
@@ -1025,7 +1025,7 @@ function updateSystem(rawDt, dt) {
     sim.visualTime += dt;
   }
 
-  scaleMix += ((sim.trueScale ? 1 : 0) - scaleMix) * 0.06;
+  scaleMix += ((sim.trueScale ? 1 : 0) - scaleMix) * SPACE.damp(0.06, rawDt);
 
   WORLDS.forEach(w => {
     const orbitR = currentOrbit(w), dispR = currentRadius(w);
@@ -1068,17 +1068,22 @@ const isolate = createIsolation({
   }
 });
 
+let lastLayerOpacity = '';
 function animate(now, rawDt) {
   const dt = Math.min(rawDt, 0.05);
   quality.frame(rawDt, cam.interacting);
   if (cinema.active) cinema.update(dt);
   else updateSystem(rawDt, dt);
-  cam.update();
+  cam.update(rawDt);
   frameView(rawDt, !cinema.active);
 
   tourTextures.earthSunDir.value.copy(earthWorld.holder.position).negate().normalize();
   const context = THREE.MathUtils.smoothstep(controller.distanceRatio(), 1.1, 2.3);
-  labelLayer.style.opacity = controller.arriving || cinema.active ? '0' : '1';
+  const layerOp = controller.arriving || cinema.active ? '0' : '1';
+  if (layerOp !== lastLayerOpacity) {
+    lastLayerOpacity = layerOp;
+    labelLayer.style.opacity = layerOp;
+  }
   isolate(cinema.world || controller.portrait, cinema.active ? 1 : 1 - context, cinema.active);
   if (cinema.active) { setup.render(); return; }
 

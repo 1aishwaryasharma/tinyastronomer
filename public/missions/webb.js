@@ -7,11 +7,11 @@
    each chapter turns progress into a date, a pose of the telescope and a
    camera. Every position Webb takes on the l2 set comes from
    trajectory.json (JPL Horizons). */
-import { SPACE } from '/common.bundle.js?v=20261212-4';
+import { SPACE } from '/common.bundle.js?v=20261227-1';
 import { clamp01, formatDate, lerp, smooth } from '/mission-orbits.js?v=20261121-2';
-import { mountMissionSound } from '/mission-audio.js?v=20261201-2';
-import { createMissionKit } from '/mission-scene.js?v=20261211-3';
-import { createChart, createPartPicker } from '/mission-story.js?v=20261201-2';
+import { mountMissionSound } from '/mission-audio.js?v=20261227-1';
+import { createMissionKit } from '/mission-scene.js?v=20261227-1';
+import { createChart, createPartPicker } from '/mission-story.js?v=20261227-1';
 import {
   CLIP, PARTS, RECORDINGS, SHIELD_C, alignmentCaption, celsius, createFlight, infraredCaption,
 } from '/missions/webb-mission.js?v=20261201-2';
@@ -475,7 +475,6 @@ function startScene(kit) {
   const flightSet = buildFlight(kit);
   const nebula = buildNebula(kit);
 
-  let lastCast = false, lastSunY = NaN;
   kit.run({
     sets: { craft: [telescope.group, kit.stars.points], l2: [flightSet.group, kit.stars.points], nebula: [nebula.mesh] },
     chapters: {
@@ -491,13 +490,7 @@ function startScene(kit) {
     },
     studio: SHOWN,
     frame(state) {
-      const cast = kit.stage === 'craft';
-      kit.sunLight.castShadow = cast;
-      if (cast && (!lastCast || kit.sunLight.position.y !== lastSunY)) {
-        kit.sunLight.shadow.needsUpdate = true;
-        lastSunY = kit.sunLight.position.y;
-      }
-      lastCast = cast;
+      kit.sunLight.castShadow = kit.stage === 'craft';
       telescope.unfoldTo(unfolded(state));
       telescope.showYardsticks(yardsticksIn(state));
     },

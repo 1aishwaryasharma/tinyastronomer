@@ -128,3 +128,32 @@ test('invalidate during an active capped loop preserves steady frame cadence', (
   expect(Math.max(...dts) - Math.min(...dts)).toBeLessThan(0.001);
   h.loop.dispose();
 });
+
+test('re-entrant invalidate inside draw does not break frame cadence', () => {
+  const pending = new Map<number, FrameRequestCallback>();
+  const document = Object.assign(new EventTarget(), { hidden: false });
+  const window = new EventTarget();
+  let id = 0;
+  const frames: number[] = [];
+  const source = readFileSync(new URL('./public/frame-loop.js', import.meta.url), 'utf8');
+  const create = new Function('document', 'window', 'requestAnimationFrame', 'cancelAnimationFrame', 'IntersectionObserver', 'globalThis',
+    source.replace('export function', 'function') + '; return createFrameLoop;')(
+    document, window,
+    (fn: FrameRequestCallback) => { pending.set(++id, fn); return id; },
+    (key: number) => pending.delete(key),
+    undefined,
+    { taVisualBaselines: false },
+  );
+  let loop: { invalidate: (force?: boolean) => void; dispose: () => void };
+  loop = create((now: number) => {
+    frames.push(now);
+    loop?.invalidate();
+  }, { fps: 60 });
+  for (let i = 0; i < 120; i++) {
+    const cbs = [...pending.values()];
+    pending.clear();
+    cbs.forEach((fn) => fn(i * 1000 / 120));
+  }
+  expect(frames.length).toBe(60);
+  loop.dispose();
+});

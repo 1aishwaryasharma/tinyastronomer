@@ -428,7 +428,7 @@ export function mountStage({ root, chapters, rail, publish }) {
   }
 
   /* ── Playback: one animation frame loop while playing or dipping ── */
-  function emit(now = performance.now(), { notify = true } = {}) {
+  function emit(now = performance.now()) {
     let index = active, at = progress, dim = 0;
     if (dip) {
       const t = now - dip.t0;
@@ -438,7 +438,7 @@ export function mountStage({ root, chapters, rail, publish }) {
         if (t < DIP_MS / 2) { index = dip.from; at = dip.progress; }
       }
     }
-    publish({ index, progress: at, dim, past: guideOpen }, notify);
+    publish({ index, progress: at, dim, past: guideOpen });
     const value = Math.round(progress * 1000);
     if (scrub.valueAsNumber !== value) scrub.value = String(value);
     const fill = (Math.round(progress * 1000) / 10).toFixed(1) + '%';
@@ -460,7 +460,7 @@ export function mountStage({ root, chapters, rail, publish }) {
       progress = playStep(progress, dt, chapterSeconds(chapters[active].el));
       if (progress >= 1) { playing = false; syncPlay(); }
     }
-    emit(now, { notify: !driven });
+    emit(now);
     if (!playing && !dip) lastFrame = 0;
   }
   function tick(now) {
@@ -543,12 +543,11 @@ export function mountStage({ root, chapters, rail, publish }) {
   goTo(startAt, { hash: false });
   if (startAt === 0 && location.hash) fromHash();
 
-  return {
-    step: advance,
-    setDriven(on) {
-      driven = Boolean(on);
-      if (driven && raf) { cancelAnimationFrame(raf); raf = 0; }
-      else if (!driven) kick();
-    },
+  // Hand playback stepping over to an external render loop (mission-scene.js)
+  // so chapter progress and WebGL frames stay in lockstep on one rAF.
+  return function drive() {
+    driven = true;
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    return advance;
   };
 }

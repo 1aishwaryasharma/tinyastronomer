@@ -17,7 +17,7 @@ import {
   reducedMotion,
   revealRailButton,
   setText
-} from './chrome.js?v=20261212-4';
+} from './chrome.js?v=20261227-1';
 import * as THREE from 'three';
 import { buildCorona } from './solar-plasma.js';
 import { buildStarfield } from './starfield.js';
@@ -30,6 +30,12 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 'use strict';
 
 const SPACE = (function () {
+
+  // Frame-rate-independent exponential damping from a 60 Hz reference factor.
+  function damp(factor, dt) {
+    if (!(dt > 0)) return 0;
+    return 1 - Math.pow(1 - factor, Math.min(dt, 0.1) * 60);
+  }
 
   // Deterministic PRNG for procedural content (belts, textures, etc.).
   function seededRandom(seed) {
@@ -383,8 +389,8 @@ float fbm(vec3 p) {
       ? opts.maxDistance : (() => (opts.maxDistance != null ? opts.maxDistance : 55));
     const zoomSpeed = opts.zoomSpeed != null ? opts.zoomSpeed : 0.012;
     const zoomScale = opts.zoomDistanceScale != null ? opts.zoomDistanceScale : 0;
-    const damp = opts.damping != null ? opts.damping : 0.12;
-    const distDamp = opts.distanceDamping != null ? opts.distanceDamping : damp;
+    const dampFactor = opts.damping != null ? opts.damping : 0.12;
+    const distDamp = opts.distanceDamping != null ? opts.distanceDamping : dampFactor;
     const onPick = opts.onPick;
     const pickThresh = opts.pickThreshold != null ? opts.pickThreshold : 6;
     const EL = Math.PI / 2 - 0.05;
@@ -499,22 +505,15 @@ float fbm(vec3 p) {
       cam.distanceTarget = pose.distanceTarget;
     };
     cam.maxDistance = maxDFn;
-    let lastUpdate = 0;
-    cam.update = function (dt) {
-      const now = typeof performance !== 'undefined' ? performance.now() : 0;
-      let step = 1;
-      if (dt > 0) {
-        step = Math.min(dt, 0.1) * 60;
-      } else if (lastUpdate && now - lastUpdate > 1) {
-        step = Math.min((now - lastUpdate) / 1000, 0.1) * 60;
-      }
-      lastUpdate = now;
-      const k = step === 1 ? damp : 1 - Math.pow(1 - damp, step);
-      const dk = step === 1 ? distDamp : 1 - Math.pow(1 - distDamp, step);
-      cam.azimuth   += (cam.azimuthTarget   - cam.azimuth)   * k;
-      cam.elevation += (cam.elevationTarget - cam.elevation) * k;
+    cam.update = function (dt = 1 / 60) {
       cam.distanceTarget = clamp(cam.distanceTarget, minD, maxDFn());
-      cam.distance  += (cam.distanceTarget  - cam.distance)  * dk;
+      if (dt > 0) {
+        const k = damp(dampFactor, dt);
+        const dk = damp(distDamp, dt);
+        cam.azimuth   += (cam.azimuthTarget   - cam.azimuth)   * k;
+        cam.elevation += (cam.elevationTarget - cam.elevation) * k;
+        cam.distance  += (cam.distanceTarget  - cam.distance)  * dk;
+      }
       applyCamera();
     };
     return cam;
@@ -688,8 +687,14 @@ float fbm(vec3 p) {
   // The size createScene last gave its renderer, which can lag the window
   // while resize() rides out an address bar.
   let sceneSize = null;
-  function projectToScreen(obj, el, camera, offsetY, visible) {
+  const projectedCache = new WeakMap();
+  function projectToScreen(obj, el, camera, offsetY, visible, opacity = 1) {
     if (!_v) _v = new THREE.Vector3();
+    let cache = projectedCache.get(el);
+    if (!cache) {
+      cache = { vis: null, x: NaN, y: NaN, op: null };
+      projectedCache.set(el, cache);
+    }
     obj.getWorldPosition(_v);
     _v.project(camera);
     if (
@@ -697,25 +702,29 @@ float fbm(vec3 p) {
       _v.z < -1 || _v.z > 1 ||
       Math.abs(_v.x) > 1.1 || Math.abs(_v.y) > 1.1
     ) {
-      if (el._pVis !== false) {
-        el._pVis = false;
+      if (cache.vis !== false) {
+        cache.vis = false;
+        cache.op = 0;
         el.style.opacity = 0;
         el.style.display = 'none';
       }
       return;
     }
-    if (el._pVis !== true) {
-      el._pVis = true;
+    if (cache.vis !== true) {
+      cache.vis = true;
       el.style.display = '';
-      el.style.opacity = 1;
+    }
+    if (cache.op !== opacity) {
+      cache.op = opacity;
+      el.style.opacity = opacity;
     }
     // transform keeps per-frame label movement on the compositor; left/top
     // stay at their CSS defaults (0) so no layout work is triggered.
     const x = Math.round((_v.x * 0.5 + 0.5) * (sceneSize ? sceneSize.width : window.innerWidth) * 2) / 2;
     const y = Math.round(((_v.y * -0.5 + 0.5) * (sceneSize ? sceneSize.height : window.innerHeight) + offsetY) * 2) / 2;
-    if (el._pX !== x || el._pY !== y) {
-      el._pX = x;
-      el._pY = y;
+    if (cache.x !== x || cache.y !== y) {
+      cache.x = x;
+      cache.y = y;
       el.style.transform = 'translate(-50%, -50%) translate(' + x + 'px, ' + y + 'px)';
     }
   }
@@ -878,13 +887,18 @@ float fbm(vec3 p) {
         );
         // Bloom is a wide Gaussian glow; running it at 1x logical resolution
         // on Retina displays cuts bloom fill-rate by 4x with identical glow.
+        // Divide by composer._pixelRatio (the factor EffectComposer applied)
+        // and skip reallocation when the logical size is unchanged.
         const realBloomSetSize = bloomPass.setSize.bind(bloomPass);
+        let bloomW = initialSize.width, bloomH = initialSize.height;
         bloomPass.setSize = (w, h) => {
-          const scale = Math.max(1, renderer.getPixelRatio());
-          return realBloomSetSize(
-            Math.max(1, Math.round(w / scale)),
-            Math.max(1, Math.round(h / scale))
-          );
+          const scale = Math.max(1, composer._pixelRatio || 1);
+          const lw = Math.max(1, Math.round(w / scale));
+          const lh = Math.max(1, Math.round(h / scale));
+          if (lw === bloomW && lh === bloomH) return;
+          bloomW = lw;
+          bloomH = lh;
+          return realBloomSetSize(lw, lh);
         };
         composer.addPass(bloomPass);
         // Tone mapping + color space conversion must precede FXAA (sRGB input).
@@ -937,7 +951,24 @@ float fbm(vec3 p) {
       else renderer.render(scene, camera);
     }
 
-    const setup = { accessibility, bloomPass, camera, composer, fxaaPass, quality, render, renderer, resize, scene };
+    // Pre-compile shaders against the live composer target so the first frame
+    // showing a newly visible object reuses the compiled programs.
+    function compile(target = scene) {
+      if (typeof renderer.compileAsync !== 'function') return Promise.resolve();
+      const previousTarget = renderer.getRenderTarget();
+      let ready;
+      try {
+        if (composer) renderer.setRenderTarget(composer.readBuffer);
+        ready = renderer.compileAsync(target, camera, scene);
+      } catch (err) {
+        return Promise.reject(err);
+      } finally {
+        renderer.setRenderTarget(previousTarget);
+      }
+      return Promise.resolve(ready);
+    }
+
+    const setup = { accessibility, bloomPass, camera, compile, composer, fxaaPass, quality, render, renderer, resize, scene };
     if (/[?&]diag=1\b/.test(window.location.search)) installDiagnostics(setup);
     return setup;
   }
@@ -1179,6 +1210,7 @@ float fbm(vec3 p) {
     createStarfield: sun => buildStarfield(THREE, sun, seededRandom(537)),
     createSun,
     createViewPad,
+    damp,
     failWebGL,
     GLSL_NOISE,
     glowShell,

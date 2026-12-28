@@ -42,7 +42,7 @@
 <link rel="stylesheet" href="tokens.css?v=20261201-2">
 <link rel="preload" href="assets/fonts/newsreader-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/fragment-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="common.css?v=20261212-4">
+<link rel="stylesheet" href="common.css?v=20261227-1">
 <link rel="stylesheet" href="home.css?v=20261225-1">
 <style>
   /* Shared design tokens & component styles live in common.css.
@@ -376,7 +376,7 @@
 </div>
 
 
-<script type="module" src="home-launch.js?v=20261225-1"></script>
+<script type="module" src="home-launch.js?v=20261227-1"></script>
 <script type="module">
 let sceneStarted = false;
 async function startLightStudy(event) {
@@ -385,13 +385,13 @@ async function startLightStudy(event) {
   try {
 const [THREE, { SPACE }, { bindSaveViewControl }, { SPACE_DATA }, earthVisuals, { createEclipseStudy }, { createViewFraming, sceneInsets, reducedMotion }, { openObservatory }] = await Promise.all([
   import('three'),
-  import('./common.bundle.js?v=20261212-4'),
+  import('./common.bundle.js?v=20261227-1'),
   import('./capture.js?v=20261201-2'),
   import('./data.js'),
   import('./earth-visuals.js?v=20261212-1'),
   import('./eclipse-study.js?v=20261211-3'),
-  import('./chrome.js?v=20261212-4'),
-  import('./home-sky.js?v=20261225-1')
+  import('./chrome.js?v=20261227-1'),
+  import('./home-sky.js?v=20261227-1')
 ]);
 const { createEarthGeometry, createEarthSurface, createEarthClouds, createEarthAtmosphere, EARTH_SHAPE, loadEarthTextureSet,
   prefersCompactTextures, MOON_TEXTURE_PATHS, COMPACT_MOON_TEXTURE_PATHS } = earthVisuals;
@@ -1054,9 +1054,6 @@ toggleLabels.addEventListener('click', () => {
   sim.showLabels = !sim.showLabels;
   toggleLabels.classList.toggle('active', sim.showLabels);
   toggleLabels.setAttribute('aria-pressed', String(sim.showLabels));
-  [labelSun, labelEarth, labelMoon].forEach(l => {
-    l.style.display = sim.showLabels ? '' : 'none';
-  });
 });
 toggleAxis.addEventListener('click', () => {
   sim.showAxis = !sim.showAxis;
@@ -1362,7 +1359,7 @@ function animate(now, frameDt) {
 
   if (arrival?.active) arrival.frame(rawDt);
   else {
-    if (!eclipse.fixed) cam.update();
+    if (!eclipse.fixed) cam.update(rawDt);
     if (eclipse.active || eclipse.fixed) eclipse.frame();
   }
   if (!arrival?.active) frameView(rawDt, !homeVisible);

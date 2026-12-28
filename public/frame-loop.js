@@ -8,7 +8,7 @@ export function createFrameLoop(draw, {
   element = null,
 } = {}) {
   const interval = fps > 0 && Number.isFinite(fps) ? 1000 / fps : 0;
-  let frame = null, last = null, previousDraw = null, visible = true, dirty = true, disposed = false;
+  let frame = null, last = null, previousDraw = null, visible = true, dirty = true, drawing = false, disposed = false;
 
   const isMoving = () => (typeof animated === 'function' ? animated() : animated);
 
@@ -26,22 +26,18 @@ export function createFrameLoop(draw, {
     if (dirty || due) {
       const dt = previousDraw === null ? 0 : Math.min((now - previousDraw) / 1000, 0.1);
       previousDraw = now;
-      if (interval === 0) {
-        last = now;
-      } else if (dirty && !due) {
-        // An explicit early draw re-anchors the cadence instead of pulling the
-        // following frame early too (which causes 8ms/16ms judder at 120 Hz).
-        last = now;
-      } else {
-        const remainder = elapsed % interval;
+      if (interval > 0) {
+        const remainder = !due ? 0 : elapsed % interval;
         last = now - (remainder < interval - 0.5 ? remainder : 0);
       }
       dirty = false;
-      draw(now, dt);
+      drawing = true;
+      try { draw(now, dt); } finally { drawing = false; }
     }
     if (isMoving() && !globalThis.taVisualBaselines) schedule();
   }
   function invalidate(force = false) {
+    if (drawing && !force) return;
     // When an animated loop is already scheduled on cadence, avoid setting
     // `dirty` so input events (pointermove, playback ticks) cannot break
     // frame pacing. Always mark dirty when idle, paused, or forced (resize).

@@ -24,7 +24,7 @@
    the dark; on the stage the dim is a short dip in time instead. */
 
 import { clamp01, sampleRows, smooth } from './mission-orbits.js?v=20261121-2';
-import { mountStage } from './mission-stage.js?v=20261201-2';
+import { mountStage } from './mission-stage.js?v=20261227-1';
 
 // Pure: `chapters` are { top, height, stage } in document pixels.
 export function storyState(chapters, scrollY, viewportHeight) {
@@ -87,7 +87,7 @@ function createStory(root) {
 
   // The one place the story moves on: it works out the state, keeps the rail
   // current on the scroll (the stage keeps its own), then tells whoever listens.
-  function publish(next, notify = true) {
+  function publish(next) {
     const chapter = chapters[next.index];
     state = { ...next, id: chapter.id, stage: chapter.stage, side: chapter.side };
     if (next.index !== current) {
@@ -100,12 +100,12 @@ function createStory(root) {
       }
       for (const fn of chapterListeners) fn(chapter);
     }
-    if (notify) for (const fn of stateListeners) fn(state);
+    for (const fn of stateListeners) fn(state);
   }
 
-  let stageDriver = null;
+  let takeStageClock = null;
   if (staged) {
-    stageDriver = mountStage({ root, chapters, rail, publish });
+    takeStageClock = mountStage({ root, chapters, rail, publish });
   } else {
     const advance = () => publish(storyState(chapters, window.scrollY, window.innerHeight));
     // A chapter that grows or shrinks moves the reader within the story
@@ -128,8 +128,7 @@ function createStory(root) {
   return {
     chapters,
     state: () => state,
-    step: (now) => stageDriver?.step(now),
-    setDriven: (on) => stageDriver?.setDriven(on),
+    takeClock: () => (takeStageClock ? takeStageClock() : () => {}),
     onState(fn) { stateListeners.add(fn); fn(state); },
     onChapter(fn) { chapterListeners.add(fn); fn(chapters[current]); },
   };
@@ -137,7 +136,7 @@ function createStory(root) {
 
 // The share of the way to its target the camera covers in a frame `dt`
 // seconds long. A cut between sets, or reduced motion, jumps straight there.
-export const follow = (dt, jump) => (jump ? 1 : 1 - Math.exp(-dt * 6));
+export const follow = (dt, jump, rate = 6) => (jump ? 1 : 1 - Math.exp(-dt * rate));
 
 // Which of one frame's labels should give way. `boxes` are { x, y, w, h, rank }
 // in screen pixels, in a stable order. A label with a rank gives way to a

@@ -14,7 +14,7 @@
 }
 </script>
 <script type="module" src="scene-load-failure.js"></script>
-<script type="module" async src="chrome.js?v=20261212-4"></script>
+<script type="module" async src="chrome.js?v=20261227-1"></script>
 <link rel="modulepreload" href="vendor/three/three.module.min.js">
 <link rel="modulepreload" href="vendor/three/three.core.min.js">
 <meta name="theme-color" content="#050810">
@@ -35,7 +35,7 @@
 <meta name="twitter:image" content="https://tinyastronomer.com/assets/og-cover.png">
 <link rel="preload" href="assets/fonts/newsreader-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/fragment-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="common.css?v=20261212-4">
+<link rel="stylesheet" href="common.css?v=20261227-1">
 <style>
   .info-panel { --info-panel-top: 128px; width: 340px; }
   .info-title { font-size: 26px; line-height: 1.1; }
@@ -141,8 +141,8 @@
 
 <script type="module">
 import * as THREE from 'three';
-import { SPACE } from './common.bundle.js?v=20261212-4';
-import { createViewFraming } from './chrome.js?v=20261212-4';
+import { SPACE } from './common.bundle.js?v=20261227-1';
+import { createViewFraming } from './chrome.js?v=20261227-1';
 import { SPACE_DATA } from './data.js';
 import { createEarthGeometry, EARTH_SHAPE, loadEarthTextureSet } from './earth-visuals.js?v=20261212-1';
 const clamp = SPACE.clamp;
@@ -407,7 +407,7 @@ function animate(now, rawDt){
   });
 
   // Keep a stable, Sun-centred reference frame so only Earth moves around the orbit.
-  cam.update();
+  cam.update(rawDt);
   frameView(rawDt);
 
   SUN.uniforms.uOutputScale.value = setup.bloomPass && setup.bloomPass.enabled ? Math.PI : 1;
@@ -415,8 +415,7 @@ function animate(now, rawDt){
 
   // labels
   MARKERS.forEach(m=>{
-    SPACE.projectToScreen(m.mesh, m.label, camera, -22, true);
-    if (m.label.style.display !== 'none') m.label.style.opacity = 0.85;
+    SPACE.projectToScreen(m.mesh, m.label, camera, -22, true, 0.85);
   });
 
   // info — DOM writes only fire when the value actually changes

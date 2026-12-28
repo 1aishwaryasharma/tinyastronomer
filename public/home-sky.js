@@ -1,4 +1,4 @@
-import { createFrameLoop } from './frame-loop.js?v=20260910-1';
+import { createFrameLoop } from './frame-loop.js?v=20261227-1';
 
 // The captured globe and the opening camera share their pose. Positions in
 // the preview are in apparent Earth radii, with +Y up and +Z toward the eye.
@@ -222,7 +222,7 @@ export function openObservatory(cam, camera, moon, sim, insets, moonPose, reduce
       const { t, distance, zoom, azimuth } = openingView(progress, Math.min(box.width, box.height) / innerHeight);
       cam.distance = cam.distanceTarget = distance;
       cam.azimuth = cam.azimuthTarget = azimuth;
-      cam.update();
+      cam.update(dt);
       if (progress === 1) { finish(); return; }
 
       const x = box.left + box.width / 2 - innerWidth / 2;
