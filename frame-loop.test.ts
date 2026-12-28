@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 
-function harness(options = {}, visualBaselines = false) {
+function harness(options = {}, visualBaselines = false, onDraw?: (now: number, dt: number, loop: any) => void) {
   const pending = new Map<number, FrameRequestCallback>();
   const document = Object.assign(new EventTarget(), { hidden: false });
   const window = new EventTarget();
@@ -17,7 +17,11 @@ function harness(options = {}, visualBaselines = false) {
     class { constructor(fn: typeof intersection) { intersection = fn; } observe() {} disconnect() {} },
     { taVisualBaselines: visualBaselines },
   );
-  const loop = create((now: number, dt: number) => frames.push({ now, dt }), options);
+  let loop: any;
+  loop = create((now: number, dt: number) => {
+    frames.push({ now, dt });
+    onDraw?.(now, dt, loop);
+  }, options);
   return {
     document, window, frames, pending, loop,
     visibility(visible: boolean) { intersection([{ isIntersecting: visible }]); },
@@ -106,4 +110,44 @@ test('a canvas that animates in one mode idles in the other and resumes on inval
   h.tick(120);
   expect(h.pending.size).toBe(0);
   h.loop.dispose();
+});
+
+test('fps: 0 follows native display refresh rate on 120 Hz without dropping frames', () => {
+  const h = harness({ fps: 0 });
+  for (let i = 0; i < 120; i++) h.tick(i * 1000 / 120);
+  expect(h.frames.length).toBe(120);
+  const elapsed = h.frames.reduce((sum, frame) => sum + frame.dt, 0);
+  expect(elapsed).toBeCloseTo(h.frames.at(-1)!.now / 1000, 8);
+  h.loop.dispose();
+});
+
+test('invalidate during an active capped loop preserves steady frame cadence', () => {
+  const h = harness({ fps: 60 });
+  for (let i = 0; i < 120; i++) {
+    if (i % 3 === 1) h.loop.invalidate();
+    h.tick(i * 1000 / 120);
+  }
+  expect(h.frames.length).toBe(60);
+  const dts = h.frames.slice(1).map((f) => f.dt);
+  expect(Math.max(...dts) - Math.min(...dts)).toBeLessThan(0.001);
+  h.loop.dispose();
+});
+
+test('re-entrant invalidate inside draw preserves cadence when animated and reschedules when static', () => {
+  const capped = harness({ fps: 60 }, false, (_now, _dt, loop) => loop.invalidate());
+  for (let i = 0; i < 120; i++) capped.tick(i * 1000 / 120);
+  expect(capped.frames.length).toBe(60);
+  capped.loop.dispose();
+
+  let once = true;
+  const staticLoop = harness({ animated: false }, false, (_now, _dt, loop) => {
+    if (once) { once = false; loop.invalidate(); }
+  });
+  staticLoop.tick(0);
+  expect(staticLoop.frames.length).toBe(1);
+  expect(staticLoop.pending.size).toBe(1);
+  staticLoop.tick(10);
+  expect(staticLoop.frames.length).toBe(2);
+  expect(staticLoop.pending.size).toBe(0);
+  staticLoop.loop.dispose();
 });

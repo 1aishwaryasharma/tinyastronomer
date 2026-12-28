@@ -99,7 +99,7 @@ test('every lab frames its camera after the orbit update and before labels are p
     expect(html, page).toMatch(new RegExp(`createViewFraming\\b[^\\n]*from '\\./${chromeUrl.replace(/[.?]/g, '\\$&')}'|import\\('\\./${chromeUrl.replace(/[.?]/g, '\\$&')}'\\)`));
     expect(html, page).toContain('const frameView = createViewFraming(camera);');
     const animate = html.slice(html.indexOf('function animate('));
-    const update = animate.indexOf('cam.update();');
+    const update = animate.indexOf('cam.update(');
     const framed = animate.indexOf('frameView(rawDt');
     expect(update, page).toBeGreaterThan(-1);
     expect(framed, page).toBeGreaterThan(update);

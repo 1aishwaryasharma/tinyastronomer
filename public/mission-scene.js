@@ -46,14 +46,14 @@
    State, read-only: kit.time, kit.stage, kit.wide, kit.reduced
    kit.run({ sets, chapters, studio, frame, onChapter })   start the story; see below */
 import * as THREE from 'three';
-import { SPACE } from './common.bundle.js?v=20261212-4';
+import { SPACE } from './common.bundle.js?v=20261227-1';
 import { Line2 } from 'three/addons/lines/Line2.js';
 import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import {
   approach, clamp01, equatorialToEcliptic, indexAt, lerp, planetOrbit, planetPosition,
 } from './mission-orbits.js?v=20261121-2';
-import { follow, theStory, yieldingLabels } from './mission-story.js?v=20261201-2';
+import { follow, theStory, yieldingLabels } from './mission-story.js?v=20261227-1';
 import { createPlanetModelLoader } from './planet-models.js?v=20261211-3';
 
 const FOV = 35;
@@ -106,7 +106,7 @@ export function createMissionKit(sceneOptions = {}) {
     fov: FOV, near: 0.05, far: 4000, bloom: { strength: 0.7, radius: 0.55, threshold: 3.2 }, ...sceneOptions,
   });
   if (!setup) return null;
-  const { scene, camera, renderer, render, quality } = setup;
+  const { scene, camera, renderer, compile, render, quality } = setup;
   const reduced = SPACE.prefersReducedMotion;
   const container = document.getElementById('canvas-container');
   const labelLayer = document.getElementById('scene-labels');
@@ -261,6 +261,62 @@ export function createMissionKit(sceneOptions = {}) {
   }
 
   /* ── Worlds ── */
+  const TEXTURE_SLOTS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'alphaMap', 'emissiveMap', 'bumpMap', 'envMap'];
+  function warmTexture(texture) {
+    if (texture && texture.isTexture && typeof renderer.initTexture === 'function') {
+      try { renderer.initTexture(texture); } catch {}
+    }
+  }
+  async function compileObject(object, { shadow = false } = {}) {
+    if (!object) return;
+    object.traverse((node) => {
+      if (!node.isMesh) return;
+      const mats = Array.isArray(node.material) ? node.material : [node.material];
+      for (const mat of mats) {
+        if (!mat) continue;
+        for (const key of TEXTURE_SLOTS) if (mat[key]?.isTexture) warmTexture(mat[key]);
+      }
+    });
+    const wasVisible = object.visible;
+    const wasShadow = sunLight.castShadow;
+    object.visible = true;
+    if (shadow) sunLight.castShadow = true;
+    let ready;
+    try {
+      ready = compile(object);
+    } finally {
+      object.visible = wasVisible;
+      sunLight.castShadow = wasShadow;
+    }
+    try { await ready; } catch {}
+  }
+  // Serialized background warmup queue: compiles hidden sets and deferred
+  // meshes without competing with active drags or hidden tabs.
+  const warmQueue = [];
+  let warmTimer = 0, warming = false, warmStarted = false;
+  function scheduleWarm(delay = 120) {
+    if (warmTimer || warming || !warmQueue.length || document.hidden) return;
+    warmTimer = setTimeout(() => {
+      warmTimer = 0;
+      if (!warmQueue.length || document.hidden) return;
+      if (kit.drag.active) { scheduleWarm(200); return; }
+      warming = true;
+      warmStarted = true;
+      const job = warmQueue.shift();
+      compileObject(job.object, job).finally(() => {
+        warming = false;
+        if (warmQueue.length) scheduleWarm(120);
+      });
+    }, delay);
+  }
+  function warmObject(object, { shadow = false } = {}) {
+    if (!object) return;
+    warmQueue.push({ object, shadow });
+    scheduleWarm(warmStarted ? 120 : 450);
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && warmQueue.length) scheduleWarm(120);
+  });
   function planets(parent, names, orbitDate) {
     const loops = new Map(), dots = new Map();
     for (const name of names) {
@@ -289,7 +345,7 @@ export function createMissionKit(sceneOptions = {}) {
     function load() {
       if (requested) return;
       requested = true;
-      models.load(key, (root) => {
+      models.load(key, async (root) => {
         root.traverse((node) => {
           if (!node.isMesh || !/ring/i.test(node.name)) return;
           // Rings are a sheet seen from both faces, with the globe showing
@@ -297,6 +353,7 @@ export function createMissionKit(sceneOptions = {}) {
           node.material.side = THREE.DoubleSide;
           node.material.depthWrite = false;
         });
+        await compileObject(root);
         spin.remove(stand);
         spin.add(root);
         invalidate();
@@ -317,14 +374,34 @@ export function createMissionKit(sceneOptions = {}) {
     if (projected.z < -1 || projected.z > 1) return null;
     return [(projected.x * 0.5 + 0.5) * size.x, (projected.y * -0.5 + 0.5) * size.y];
   }
+  const memo = (apply) => { let prev; return (value) => { if (value !== prev) { prev = value; apply(value); } }; };
+  function setVisible(item, el, visible) {
+    if (item.shown === visible) return;
+    item.shown = visible;
+    el.style.display = visible ? '' : 'none';
+  }
+  function setTransform(item, el, x, y) {
+    const tr = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0)';
+    if (item.tr === tr) return;
+    item.tr = tr;
+    el.style.transform = tr;
+  }
   // Call every frame the label should show; one not placed is hidden.
   // `rank` (any number) opts a label into giving way: it fades out while a
   // higher-ranked label would print over it. Without one it never moves.
   function place(key, text, world, { cls = '', dx = 10, dy = -6, alpha = 1, rank = null } = {}) {
     let label = labels.get(key);
     if (!label) {
-      label = { el: document.createElement('span'), world: new THREE.Vector3(), width: 0, height: 0, x: 0, y: 0, fade: 1, wanted: false };
-      labelLayer.appendChild(label.el);
+      const el = document.createElement('span');
+      el.style.display = 'none';
+      label = {
+        el, world: new THREE.Vector3(), width: 0, height: 0, x: 0, y: 0, px: 0, py: 0,
+        fade: 1, wanted: false, shown: false, tr: '',
+        setCls: memo((v) => { el.className = v; }),
+        setOp: memo((v) => { el.style.opacity = v; }),
+        lastText: '',
+      };
+      labelLayer.appendChild(el);
       labels.set(key, label);
     }
     Object.assign(label, { text, cls, dx, dy, alpha, rank, wanted: alpha > 0.02 });
@@ -332,27 +409,38 @@ export function createMissionKit(sceneOptions = {}) {
   }
   function drawLabels(dt, jump) {
     const shown = [];
+    const needsMeasure = [];
+    // Pass 1: apply visibility/class/text mutations before any layout reads
+    // so multiple new labels never interleave style writes with offsetWidth.
     for (const label of labels.values()) {
       const at = label.wanted && project(label.world);
       label.wanted = false;
-      label.el.style.display = at ? '' : 'none';
+      setVisible(label, label.el, Boolean(at));
       if (!at) continue;
-      label.el.className = 'scene-label ' + label.cls;
-      if (label.text !== label.el.textContent) {
+      label.setCls('scene-label ' + label.cls);
+      if (label.text !== label.lastText) {
+        label.lastText = label.text;
         label.el.textContent = label.text;
-        label.width = label.el.offsetWidth;
-        label.height = label.el.offsetHeight;
+        needsMeasure.push(label);
       }
-      label.x = at[0] + label.dx + label.width > size.x ? at[0] - label.dx - label.width : at[0] + label.dx;
-      label.y = at[1] + label.dy;
+      label.px = at[0];
+      label.py = at[1];
       shown.push(label);
+    }
+    for (const label of needsMeasure) {
+      label.width = label.el.offsetWidth;
+      label.height = label.el.offsetHeight;
+    }
+    for (const label of shown) {
+      label.x = label.px + label.dx + label.width > size.x ? label.px - label.dx - label.width : label.px + label.dx;
+      label.y = label.py + label.dy;
     }
     const gives = yieldingLabels(shown.map((l) => ({ x: l.x, y: l.y, w: l.width, h: l.height, rank: l.rank })));
     shown.forEach((label, i) => {
       const target = gives.has(i) ? 0 : 1;
       label.fade = jump ? target : approach(label.fade, target, dt * LABEL_FADE);
-      label.el.style.opacity = label.alpha * label.fade;
-      label.el.style.transform = 'translate(' + label.x.toFixed(1) + 'px,' + label.y.toFixed(1) + 'px)';
+      label.setOp((label.alpha * label.fade).toFixed(3));
+      setTransform(label, label.el, label.x, label.y);
     });
   }
 
@@ -374,18 +462,21 @@ export function createMissionKit(sceneOptions = {}) {
       btn.addEventListener('click', () => picker.select(part.key));
       btn.style.display = 'none';
       labelLayer.appendChild(btn);
-      hotspots.set(part.key, btn);
+      hotspots.set(part.key, {
+        btn, shown: false, tr: '',
+        setActive: memo((on) => btn.classList.toggle('is-active', on)),
+      });
     }
   }
   // Call from a chapter that wants the markers; they hide again otherwise.
   function showHotspots() { hotspotsWanted = true; }
   function drawHotspots() {
-    for (const [key, btn] of hotspots) {
+    for (const [key, item] of hotspots) {
       const at = hotspotsWanted && project(anchors.get(key).getWorldPosition(anchorAt));
-      btn.style.display = at ? '' : 'none';
+      setVisible(item, item.btn, Boolean(at));
       if (!at) continue;
-      btn.style.transform = 'translate(' + at[0].toFixed(1) + 'px,' + at[1].toFixed(1) + 'px)';
-      btn.classList.toggle('is-active', key === picker.selected);
+      setTransform(item, item.btn, at[0], at[1]);
+      item.setActive(key === picker.selected);
     }
     hotspotsWanted = false;
   }
@@ -433,6 +524,7 @@ export function createMissionKit(sceneOptions = {}) {
     THREE, scene, camera, renderer, reduced, stars, sunLight,
     E, canvasTexture, addGlow, fatLine, setSegment, thinLine, thinLoop, track, trail,
     planets, globe, aimSun, light, place, setClock, loadModel, addHotspots, showHotspots, anchors,
+    warmObject, warmTexture,
     pose, orbit, fit, invalidate,
     time: 0, stage: '', wide: true,
     // On the scroll, vertical drags stay with the page on touch screens
@@ -481,8 +573,24 @@ export function createMissionKit(sceneOptions = {}) {
     const studioLight = { ...STUDIO, ...studio };
     const shift = { x: 0, y: 0 };
     let cut = true, past = false;
+    const setClockOn = memo((on) => clock.classList.toggle('is-on', on));
+    const setSceneOpacity = memo((op) => { container.style.opacity = labelLayer.style.opacity = op; });
+    const setClockHidden = memo((hidden) => { clock.style.visibility = hidden ? 'hidden' : ''; });
+    const shadowPos = new THREE.Vector3(NaN, NaN, NaN), shadowTarget = new THREE.Vector3(NaN, NaN, NaN);
+    let shadowCast = false;
+
+    // Drive stage playback inside this loop so chapter progress and WebGL
+    // render in strict lockstep within a single requestAnimationFrame.
+    const stepStory = story.takeClock();
+
+    // Pre-compile hidden 3D sets asynchronously after initial frames settle.
+    const initialSet = sets[story.state().stage] ?? [];
+    for (const object of members) {
+      if (!initialSet.includes(object)) warmObject(object);
+    }
 
     function step(now, dt) {
+      stepStory(now);
       const state = story.state();
       const chapter = chapters[state.id];
       past = state.past;
@@ -499,7 +607,7 @@ export function createMissionKit(sceneOptions = {}) {
       pose.fov = FOV;
       light(studioSet ? studioLight : DEEP_SPACE);
       const clockOn = chapter.clock ?? !studioSet;
-      clock.classList.toggle('is-on', clockOn);
+      setClockOn(clockOn);
       const phoneLayout = staged() ? (clockOn ? LAYOUTS.phoneStageClock : LAYOUTS.phoneStage) : clockOn ? LAYOUTS.phoneClock : LAYOUTS.phone;
       layout = kit.wide ? LAYOUTS[state.side] : phoneLayout;
 
@@ -507,7 +615,7 @@ export function createMissionKit(sceneOptions = {}) {
       if (!kit.wide && chapter.phoneBack) pose.position.sub(pose.target).multiplyScalar(chapter.phoneBack).add(pose.target);
 
       const jumped = cut || reduced;
-      const k = follow(dt, jumped);
+      const k = follow(dt, jumped, drag.active ? 24 : 6);
       cut = false;
       current.position.lerp(pose.position, k);
       current.target.lerp(pose.target, k);
@@ -522,18 +630,27 @@ export function createMissionKit(sceneOptions = {}) {
 
       if (onFrame) onFrame(state);
 
+      if (!sunLight.shadow.autoUpdate) {
+        const cast = sunLight.castShadow;
+        if (cast && (!shadowCast || !shadowPos.equals(sunLight.position) || !shadowTarget.equals(sunLight.target.position))) {
+          sunLight.shadow.needsUpdate = true;
+          shadowPos.copy(sunLight.position);
+          shadowTarget.copy(sunLight.target.position);
+        }
+        shadowCast = cast;
+      }
+
       const lens = 2 * Math.tan((camera.fov * Math.PI) / 360);
       for (const sprite of sprites) sprite.scale.setScalar(sprite.userData.fraction * lens);
       drawLabels(dt, jumped);
       drawHotspots();
-      container.style.opacity = (1 - state.dim).toFixed(3);
-      labelLayer.style.opacity = (1 - state.dim).toFixed(3);
-      clock.style.visibility = state.dim > 0.6 ? 'hidden' : '';
+      setSceneOpacity((1 - state.dim).toFixed(3));
+      setClockHidden(state.dim > 0.6);
       quality.frame(dt, drag.active);
       render();
     }
 
-    loop = SPACE.createFrameLoop(step, { fps: 60, animated: () => !past, element: container });
+    loop = SPACE.createFrameLoop(step, { fps: 0, animated: () => !past, element: container });
     story.onState(invalidate);
   };
 

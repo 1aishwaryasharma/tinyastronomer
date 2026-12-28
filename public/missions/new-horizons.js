@@ -13,10 +13,10 @@
    each chapter turns progress into a mission date and a camera pose. Every
    position New Horizons, a planet's moon, Pluto or Arrokoth takes comes from
    trajectory.json (JPL Horizons). */
-import { SPACE } from '/common.bundle.js?v=20261212-4';
+import { SPACE } from '/common.bundle.js?v=20261227-1';
 import { AU_KM, DAY_MS, PLANETS, clockTime, equatorialToEcliptic, formatDate, formatLightTime, lerp, smooth } from '/mission-orbits.js?v=20261121-2';
-import { createMissionKit } from '/mission-scene.js?v=20261211-3';
-import { createChart, createPartPicker } from '/mission-story.js?v=20261201-2';
+import { createMissionKit } from '/mission-scene.js?v=20261227-1';
+import { createChart, createPartPicker } from '/mission-story.js?v=20261227-1';
 import { CROSSED, EARTH, JUPITER, PARTS, PLUTO, createFlight } from '/missions/new-horizons-mission.js?v=20261201-2';
 
 const ASSETS = '/assets/missions/new-horizons/';

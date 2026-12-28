@@ -40,6 +40,7 @@
   --line: rgba(180, 208, 255, 0.14);
   --line-strong: rgba(180, 208, 255, 0.24);
   --panel: rgba(10, 16, 30, 0.84);
+  --panel-chip: rgba(10, 16, 30, 0.88);
   --panel-bright: rgba(18, 28, 50, 0.94);
   --panel-solid: rgba(8, 13, 25, 0.96);
   --hover-wash: rgba(180, 208, 255, 0.08);
@@ -53,7 +54,7 @@
   --radius-control: 8px;
   --radius-pill: 999px;
   --shadow-panel: 0 12px 32px rgba(2, 6, 16, 0.45);
-  --glass-blur: blur(20px) saturate(140%);
+  --glass-blur: blur(12px);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   /* Newsreader for titles, the system's own sans for reading and pressing,
      Fragment Mono only for numbers, dates, coordinates and small kickers. */
@@ -272,9 +273,7 @@ canvas { display: block; }
 /* chrome.js measures the overflow on each edge; a 0px fade is fully opaque. */
 .side-rail { --rail-fade-start: 0px; --rail-fade-end: 0px; --rail-fade-top: 0px; --rail-fade-bottom: 0px; }
 .rail-btn {
-  background: var(--panel);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  background: var(--panel-chip);
   border: 1px solid var(--line);
   border-radius: var(--radius-control);
   padding: 10px 14px;
@@ -543,8 +542,7 @@ canvas { display: block; }
 .view-pad-btn {
   width: 36px; height: 36px; padding: 0;
   display: inline-flex; align-items: center; justify-content: center;
-  background: var(--panel); color: var(--ink-dim);
-  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  background: var(--panel-chip); color: var(--ink-dim);
   border: 1px solid var(--control-border); border-radius: var(--radius-pill);
   font-family: var(--font-mono); font-size: 16px; line-height: 1;
   cursor: pointer; transition: color 0.2s, border-color 0.2s, background-color 0.2s;
@@ -556,14 +554,15 @@ canvas { display: block; }
 /* ──── 3D labels ──── */
 .label-layer {
   position: fixed; inset: 0; z-index: 5; pointer-events: none; overflow: clip;
+  contain: layout style;
 }
 .label-3d {
   position: absolute; left: 0; top: 0; font-family: var(--font-mono);
   font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase;
   color: var(--ink); pointer-events: none; transform: translate(-50%, -50%);
-  padding: 3px 9px; background: rgba(6, 10, 20, 0.55); border: 1px solid var(--line);
+  padding: 3px 9px; background: rgba(6, 10, 20, 0.78); border: 1px solid var(--line);
   border-radius: var(--radius-pill); white-space: nowrap; z-index: 5;
-  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  will-change: transform;
   transition: opacity 0.3s, color 0.2s, border-color 0.2s, font-size 0.2s;
 }
 html.no-webgl .hint { display: none !important; }
@@ -583,6 +582,7 @@ html.no-webgl .hint { display: none !important; }
   opacity: 0; pointer-events: none; visibility: hidden;
   transition: opacity 0.8s, visibility 0s 0.8s;
 }
+.loader.hidden:not(.loader-failed) .loader-text { animation: none; }
 .loader.loader-failed:not(.loader-js-required) {
   inset: calc(82px + env(safe-area-inset-top, 0px)) auto auto 50%;
   transform: translateX(-50%);
@@ -858,8 +858,8 @@ html.no-webgl .hint { display: none !important; }
     justify-content: center;
     padding: 7px 14px;
     background: var(--panel);
-    backdrop-filter: blur(16px) saturate(140%);
-    -webkit-backdrop-filter: blur(16px) saturate(140%);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
     border: 1px solid var(--line);
     border-radius: var(--radius-pill);
     font-size: 11px;

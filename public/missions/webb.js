@@ -7,11 +7,11 @@
    each chapter turns progress into a date, a pose of the telescope and a
    camera. Every position Webb takes on the l2 set comes from
    trajectory.json (JPL Horizons). */
-import { SPACE } from '/common.bundle.js?v=20261212-4';
+import { SPACE } from '/common.bundle.js?v=20261227-1';
 import { clamp01, formatDate, lerp, smooth } from '/mission-orbits.js?v=20261121-2';
-import { mountMissionSound } from '/mission-audio.js?v=20261201-2';
-import { createMissionKit } from '/mission-scene.js?v=20261211-3';
-import { createChart, createPartPicker } from '/mission-story.js?v=20261201-2';
+import { mountMissionSound } from '/mission-audio.js?v=20261227-1';
+import { createMissionKit } from '/mission-scene.js?v=20261227-1';
+import { createChart, createPartPicker } from '/mission-story.js?v=20261227-1';
 import {
   CLIP, PARTS, RECORDINGS, SHIELD_C, alignmentCaption, celsius, createFlight, infraredCaption,
 } from '/missions/webb-mission.js?v=20261201-2';
@@ -160,12 +160,14 @@ function buildTelescope(kit) {
     deploy.setLoop(THREE.LoopOnce);
     deploy.clampWhenFinished = true;
     deploy.play();
+    sunLight.shadow.needsUpdate = true;
     kit.addHotspots(gltf.scene, picker);
   });
   sunLight.shadow.mapSize.set(2048, 2048);
   Object.assign(sunLight.shadow.camera, { left: -15, right: 15, top: 15, bottom: -15, near: 1, far: 140 });
   sunLight.shadow.bias = -0.0004;
   sunLight.shadow.normalBias = 0.06;
+  sunLight.shadow.autoUpdate = false;
 
   // The mirror chapter's yardsticks, to scale: Hubble's 2.4 m mirror and a
   // child 1.35 m tall, standing in the plane of Webb's mirror.
@@ -195,6 +197,7 @@ function buildTelescope(kit) {
       posed = second;
       deploy.time = Math.min(second, CLIP.seconds - 1e-3);
       mixer.update(0);
+      sunLight.shadow.needsUpdate = true;
     },
     showYardsticks(grown) {
       yardsticks.visible = grown > 0.01;

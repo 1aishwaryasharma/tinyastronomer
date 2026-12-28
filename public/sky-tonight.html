@@ -24,7 +24,7 @@
 <meta name="twitter:image" content="https://tinyastronomer.com/assets/og-cover.png">
 <link rel="preload" href="assets/fonts/newsreader-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/fragment-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="common.css?v=20261212-4">
+<link rel="stylesheet" href="common.css?v=20261227-1">
 <link rel="stylesheet" href="sky-tonight.css?v=20261213-1">
 <style>
   @media screen {
@@ -197,7 +197,7 @@
 <section class="sky-print-card" id="sky-print-card" aria-hidden="true"></section>
 
 <script type="module">
-import { SPACE } from './chrome.js?v=20261212-4';
+import { SPACE } from './chrome.js?v=20261227-1';
 import { SPACE_DATA } from './data.js';
 import { Astronomy, FORECAST_BODIES, TELESCOPE_BODIES, bodyReport, capitalize, conjunctions, currentNightDate, meteorShowers, moonPhaseAt, moonNightInfo, nightSpanMinutes, nightWindow, orbitPositions, positionAt, skyHeadline, sortSkyLists, timeInNight, whereToLook, whereToLookShort } from './sky-forecast.js?v=826ffea90d';
 import { starPositions, brightStarsNow, starsMayShow } from './sky-stars.js?v=85274ea8e5';
@@ -973,7 +973,7 @@ function loop() {
 // is not repainting the sky 30 times a second.
 const drawing = SPACE.createFrameLoop(loop, { fps: 30, animated: () => viewMode === 'orbit' && !SPACE.prefersReducedMotion, element: canvas });
 resize();
-new ResizeObserver(() => { resize(); drawing.invalidate(); }).observe(canvas);
+new ResizeObserver(() => { resize(); drawing.invalidate(true); }).observe(canvas);
 document.addEventListener('space:projector-change', () => {
   orbitChart = null;
   chooseLocation.disabled = document.documentElement.classList.contains('is-projector-mode');
@@ -981,7 +981,7 @@ document.addEventListener('space:projector-change', () => {
 });
 refreshSightings();
 updateViewButtons(); syncBaseDate(); update();
-document.fonts?.ready.then(drawing.invalidate);
+document.fonts?.ready.then(() => drawing.invalidate());
 
 function targetAt(event) {
   if (viewMode !== 'horizon') return null;

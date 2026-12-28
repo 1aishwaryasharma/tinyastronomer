@@ -60,8 +60,8 @@ html { scroll-padding-top: 0; }
   position: sticky; top: calc(132px + env(safe-area-inset-top, 0px));
   width: min(400px, 100%); pointer-events: auto;
   padding: 22px 24px 20px;
-  background: rgba(8, 12, 22, 0.82);
-  backdrop-filter: blur(18px) saturate(140%); -webkit-backdrop-filter: blur(18px) saturate(140%);
+  background: rgba(8, 12, 22, 0.84);
+  backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
   border: 1px solid var(--line); border-radius: 3px;
 }
 .chapter.right .card { margin-left: auto; }
@@ -160,13 +160,13 @@ html { scroll-padding-top: 0; }
   left: 50%; transform: translateX(-50%); bottom: calc(28px + env(safe-area-inset-bottom, 0px));
   text-align: center; white-space: nowrap; font-family: 'Fragment Mono', monospace; font-size: 11px;
   letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-dim); line-height: 1.7;
-  opacity: 0; transition: opacity 0.4s;
+  opacity: 0; transition: opacity 0.4s; contain: layout style;
 }
 .mission-clock.is-on { opacity: 1; }
 .mission-clock .clock-date { font-family: 'Newsreader', Georgia, serif; font-size: 30px; font-style: italic; letter-spacing: 0; text-transform: none; color: var(--ink); line-height: 1.1; font-variant-numeric: tabular-nums; }
 .mission-clock b { font-weight: 400; color: var(--accent); font-variant-numeric: tabular-nums; }
 
-.scene-labels { position: fixed; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
+.scene-labels { position: fixed; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; contain: layout style; }
 .scene-label {
   position: absolute; left: 0; top: 0; white-space: nowrap; will-change: transform;
   font-family: 'Fragment Mono', monospace; font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase;

@@ -1,5 +1,5 @@
 import { reducedMotion } from './motion.js?v=20261211-3';
-import { createFrameLoop } from './frame-loop.js?v=20260910-1';
+import { createFrameLoop } from './frame-loop.js?v=20261227-1';
 /* ─────────────────────────────────────────────────────────
    Chrome helpers shared by every page — navigation, mobile
    drawers, hints, and tiny DOM utilities. No Three.js here so

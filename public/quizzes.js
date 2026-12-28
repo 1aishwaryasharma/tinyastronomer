@@ -1,4 +1,4 @@
-import { SPACE } from './chrome.js?v=20261212-4';
+import { SPACE } from './chrome.js?v=20261227-1';
 import { questions, topics, exploreLink } from './quiz-bank.js?v=20261212-1';
 import { localDay, round } from './quiz-round.js?v=20261212-1';
 import { passport, complete, resetPassport } from './quiz-passport.js?v=20261213-1';

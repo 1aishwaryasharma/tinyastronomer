@@ -121,3 +121,18 @@ test('a live motion preference change pauses playback and leaves manual play ava
   button.dispatchEvent(new Event('click'));
   expect(sim.playing).toBe(true);
 });
+
+test('orbit damping is frame-rate independent and dt = 0 leaves angles unchanged', () => {
+  const { SPACE, THREE } = loadSpace();
+  const canvas = new EventTarget();
+  const cam60 = SPACE.createOrbitControls(new THREE.PerspectiveCamera(), canvas, { azimuth: 0, damping: 0.12 });
+  const cam120 = SPACE.createOrbitControls(new THREE.PerspectiveCamera(), canvas, { azimuth: 0, damping: 0.12 });
+  cam60.azimuthTarget = cam120.azimuthTarget = 2;
+
+  cam60.update(0);
+  expect(cam60.azimuth).toBe(0);
+
+  for (let i = 0; i < 10; i++) cam60.update(1 / 60);
+  for (let i = 0; i < 20; i++) cam120.update(1 / 120);
+  expect(cam120.azimuth).toBeCloseTo(cam60.azimuth, 8);
+});

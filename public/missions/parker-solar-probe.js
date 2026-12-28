@@ -13,10 +13,10 @@
    position the spacecraft takes comes from trajectory.json (JPL Horizons).
    The Sun's surface, its corona, the corona's edge and the field lines are
    illustrations, and the page says so. */
-import { SPACE } from '/common.bundle.js?v=20261212-4';
+import { SPACE } from '/common.bundle.js?v=20261227-1';
 import { clockTime, equatorialToEcliptic, formatDate, lerp, sampleRows, smooth } from '/mission-orbits.js?v=20261121-2';
-import { createMissionKit } from '/mission-scene.js?v=20261211-3';
-import { createChart, createPartPicker } from '/mission-story.js?v=20261201-2';
+import { createMissionKit } from '/mission-scene.js?v=20261227-1';
+import { createChart, createPartPicker } from '/mission-story.js?v=20261227-1';
 import { CORONA_EDGE_RADII, INNER, PARTS, SUN, VENUS, createFlight, threeFigures } from '/missions/parker-solar-probe-mission.js?v=20261201-2';
 
 const ASSETS = '/assets/missions/parker-solar-probe/';
@@ -300,6 +300,7 @@ function buildSun(kit) {
       void main() {
         vec2 q = (vUv - 0.5) * 2.0 * uReach;
         float r = length(q);
+        if (r < 0.98 || r > uReach) discard;
         vec2 dir = q / max(r, 0.001);
         // 0 at the poles, 1 at the equator.
         float equator = 1.0 - abs(dot(dir, uNorth));

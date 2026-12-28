@@ -17,12 +17,12 @@
    flight is trajectory.json, rebuilt from NASA's published record; the
    ground is terrain.bin, tranquility.jpg and approach.webp (Lunar Reconnaissance
    Orbiter). */
-import { SPACE } from '/common.bundle.js?v=20261212-4';
+import { SPACE } from '/common.bundle.js?v=20261227-1';
 import { clockTime, formatDate, lerp, sampleRows, smooth } from '/mission-orbits.js?v=20261121-2';
 import { createEarthAtmosphere, createEarthClouds, createEarthSurface, EARTH_SHAPE, loadEarthTextureSet } from '/earth-visuals.js?v=20261212-1';
-import { createMissionKit } from '/mission-scene.js?v=20261211-3';
-import { mountMissionSound } from '/mission-audio.js?v=20261201-2';
-import { createPartPicker } from '/mission-story.js?v=20261201-2';
+import { createMissionKit } from '/mission-scene.js?v=20261227-1';
+import { mountMissionSound } from '/mission-audio.js?v=20261227-1';
+import { createPartPicker } from '/mission-story.js?v=20261227-1';
 import {
   EARTH_RADIUS_KM, FARTHEST_WALK_M, LEFT_BEHIND, LIVE_KM_STEP, MOON_RADIUS_KM, PARTS, PLACES, RECORDINGS, TERRAIN,
   createFlight, groundAt, terrainGrids,
@@ -143,6 +143,7 @@ function deferredMap(kit, url, apply) {
     new kit.THREE.TextureLoader().load(url, (map) => {
       map.anisotropy = kit.renderer.capabilities.getMaxAnisotropy();
       apply(map);
+      kit.warmTexture(map);
       kit.invalidate();
     }, undefined, () => { requested = false; });
   };
@@ -156,6 +157,7 @@ function globe(kit, radius, url, color) {
     mesh.material.map = map;
     mesh.material.color.set(0xffffff);
     mesh.material.needsUpdate = true;
+    kit.warmObject(mesh);
   });
   return mesh;
 }
@@ -181,7 +183,10 @@ function buildEarth(kit) {
   function load() {
     if (!skyLoaded) {
       skyLoaded = true;
-      const textures = loadEarthTextureSet(kit.renderer, undefined, ['specular', 'clouds'], { compact, onLoad: kit.invalidate });
+      const textures = loadEarthTextureSet(kit.renderer, undefined, ['specular', 'clouds'], {
+        compact,
+        onLoad: (_key, map) => { kit.warmTexture(map); kit.invalidate(); },
+      });
       earth.material = createEarthSurface(textures, sunDir);
       earth.material.color.set(0x2a4a7a);
       earth.add(createEarthClouds(radius, textures.clouds, sunDir));
@@ -690,6 +695,7 @@ function buildBase(kit, photos) {
         if (!LEFT_BEHIND.includes(node.name)) cabin.push(node);
       });
       sunlight.needsUpdate = true;
+      kit.warmObject(group, { shadow: true });
     },
     chapters: {
       surface: {
@@ -841,7 +847,6 @@ function startScene(kit) {
     onChapter(chapter) {
       photos.uniforms.showSoil.value = chapter.id !== 'today';
       kit.sunLight.castShadow = chapter.id === 'surface';
-      if (kit.sunLight.castShadow) kit.sunLight.shadow.needsUpdate = true;
       // Labels and the clock get a dark backing over the bright ground.
       document.body.classList.toggle('on-ground', chapter.stage === 'tranquility' || chapter.stage === 'base');
       for (const world of AHEAD[chapter.id] ?? []) world.load();
