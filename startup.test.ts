@@ -196,14 +196,13 @@ test('Saturn upgrades its overview silhouette and tracks the deferred import thr
     const fallbackMesh = { visible: true }, fallbackRing = { visible: true };
     const w = { key: 'saturn', mesh: { add: () => events.push('model added') }, loadDetail: () => {} };
     new Function('w', 'hasScientificModel', 'loadingManager', 'planetModels',
-      'fallbackMesh', 'fallbackRing', 'console', 'renderer', 'composer', 'camera', 'scene', source)(
+      'fallbackMesh', 'fallbackRing', 'console', 'setup', source)(
       w, true,
       { itemStart: () => events.push('start'), itemEnd: () => events.push('end') },
       { load: (_key: string, onLoad: typeof complete, onError: typeof complete) => {
         events.push('request'); complete = fail ? onError : onLoad;
       } }, fallbackMesh, fallbackRing, { warn: () => {} },
-      { getRenderTarget: () => null, setRenderTarget: () => {}, compileAsync: () => Promise.resolve() },
-      null, {}, {}
+      { compile: () => Promise.resolve() }
     );
     expect(html).toContain("WORLDS.find(w => w.key === 'saturn').loadDetail();");
     w.loadDetail();

@@ -267,11 +267,8 @@ export function createMissionKit(sceneOptions = {}) {
       try { renderer.initTexture(texture); } catch {}
     }
   }
-  const warmed = new WeakSet();
-  async function compileObject(object, { shadow = false, force = false } = {}) {
+  async function compileObject(object, { shadow = false } = {}) {
     if (!object) return;
-    if (!shadow && !force && warmed.has(object)) return;
-    if (!shadow) warmed.add(object);
     object.traverse((node) => {
       if (!node.isMesh) return;
       const mats = Array.isArray(node.material) ? node.material : [node.material];
@@ -296,7 +293,7 @@ export function createMissionKit(sceneOptions = {}) {
   // Serialized background warmup queue: compiles hidden sets and deferred
   // meshes without competing with active drags or hidden tabs.
   const warmQueue = [];
-  let warmTimer = 0, warming = false;
+  let warmTimer = 0, warming = false, warmStarted = false;
   function scheduleWarm(delay = 120) {
     if (warmTimer || warming || !warmQueue.length || document.hidden) return;
     warmTimer = setTimeout(() => {
@@ -304,17 +301,18 @@ export function createMissionKit(sceneOptions = {}) {
       if (!warmQueue.length || document.hidden) return;
       if (kit.drag.active) { scheduleWarm(200); return; }
       warming = true;
+      warmStarted = true;
       const job = warmQueue.shift();
-      compileObject(job.object, job.opts).finally(() => {
+      compileObject(job.object, job).finally(() => {
         warming = false;
         if (warmQueue.length) scheduleWarm(120);
       });
     }, delay);
   }
-  function warmObject(object, opts = {}) {
+  function warmObject(object, { shadow = false } = {}) {
     if (!object) return;
-    warmQueue.push({ object, opts });
-    scheduleWarm(opts.delay ?? 120);
+    warmQueue.push({ object, shadow });
+    scheduleWarm(warmStarted ? 120 : 450);
   }
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && warmQueue.length) scheduleWarm(120);
@@ -588,7 +586,7 @@ export function createMissionKit(sceneOptions = {}) {
     // Pre-compile hidden 3D sets asynchronously after initial frames settle.
     const initialSet = sets[story.state().stage] ?? [];
     for (const object of members) {
-      if (!initialSet.includes(object)) warmObject(object, { delay: 450 });
+      if (!initialSet.includes(object)) warmObject(object);
     }
 
     function step(now, dt) {

@@ -157,7 +157,7 @@ function globe(kit, radius, url, color) {
     mesh.material.map = map;
     mesh.material.color.set(0xffffff);
     mesh.material.needsUpdate = true;
-    kit.warmObject(mesh, { force: true });
+    kit.warmObject(mesh);
   });
   return mesh;
 }
@@ -695,7 +695,7 @@ function buildBase(kit, photos) {
         if (!LEFT_BEHIND.includes(node.name)) cabin.push(node);
       });
       sunlight.needsUpdate = true;
-      kit.warmObject(group, { shadow: true, delay: 600 });
+      kit.warmObject(group, { shadow: true });
     },
     chapters: {
       surface: {
@@ -847,7 +847,6 @@ function startScene(kit) {
     onChapter(chapter) {
       photos.uniforms.showSoil.value = chapter.id !== 'today';
       kit.sunLight.castShadow = chapter.id === 'surface';
-      if (kit.sunLight.castShadow) kit.sunLight.shadow.needsUpdate = true;
       // Labels and the clock get a dark backing over the bright ground.
       document.body.classList.toggle('on-ground', chapter.stage === 'tranquility' || chapter.stage === 'base');
       for (const world of AHEAD[chapter.id] ?? []) world.load();

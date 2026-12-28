@@ -37,14 +37,13 @@ export function createFrameLoop(draw, {
     if (isMoving() && !globalThis.taVisualBaselines) schedule();
   }
   function invalidate(force = false) {
-    if (drawing && !force) return;
-    // When an animated loop is already scheduled on cadence, avoid setting
+    const forced = force === true;
+    const onCadence = isMoving() && !globalThis.taVisualBaselines && (frame !== null || drawing);
+    // When an animated loop is already running on cadence, avoid setting
     // `dirty` so input events (pointermove, playback ticks) cannot break
     // frame pacing. Always mark dirty when idle, paused, or forced (resize).
-    if (force || frame === null || !isMoving() || globalThis.taVisualBaselines) {
-      dirty = true;
-    }
-    schedule();
+    if (forced || !onCadence) dirty = true;
+    if (!drawing || forced || !isMoving()) schedule();
   }
   function visibilityChanged() {
     if (frame !== null) cancelAnimationFrame(frame);

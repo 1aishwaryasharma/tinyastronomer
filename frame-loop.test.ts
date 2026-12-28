@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 
-function harness(options = {}, visualBaselines = false) {
+function harness(options = {}, visualBaselines = false, onDraw?: (now: number, dt: number, loop: any) => void) {
   const pending = new Map<number, FrameRequestCallback>();
   const document = Object.assign(new EventTarget(), { hidden: false });
   const window = new EventTarget();
@@ -17,7 +17,11 @@ function harness(options = {}, visualBaselines = false) {
     class { constructor(fn: typeof intersection) { intersection = fn; } observe() {} disconnect() {} },
     { taVisualBaselines: visualBaselines },
   );
-  const loop = create((now: number, dt: number) => frames.push({ now, dt }), options);
+  let loop: any;
+  loop = create((now: number, dt: number) => {
+    frames.push({ now, dt });
+    onDraw?.(now, dt, loop);
+  }, options);
   return {
     document, window, frames, pending, loop,
     visibility(visible: boolean) { intersection([{ isIntersecting: visible }]); },
@@ -129,31 +133,21 @@ test('invalidate during an active capped loop preserves steady frame cadence', (
   h.loop.dispose();
 });
 
-test('re-entrant invalidate inside draw does not break frame cadence', () => {
-  const pending = new Map<number, FrameRequestCallback>();
-  const document = Object.assign(new EventTarget(), { hidden: false });
-  const window = new EventTarget();
-  let id = 0;
-  const frames: number[] = [];
-  const source = readFileSync(new URL('./public/frame-loop.js', import.meta.url), 'utf8');
-  const create = new Function('document', 'window', 'requestAnimationFrame', 'cancelAnimationFrame', 'IntersectionObserver', 'globalThis',
-    source.replace('export function', 'function') + '; return createFrameLoop;')(
-    document, window,
-    (fn: FrameRequestCallback) => { pending.set(++id, fn); return id; },
-    (key: number) => pending.delete(key),
-    undefined,
-    { taVisualBaselines: false },
-  );
-  let loop: { invalidate: (force?: boolean) => void; dispose: () => void };
-  loop = create((now: number) => {
-    frames.push(now);
-    loop?.invalidate();
-  }, { fps: 60 });
-  for (let i = 0; i < 120; i++) {
-    const cbs = [...pending.values()];
-    pending.clear();
-    cbs.forEach((fn) => fn(i * 1000 / 120));
-  }
-  expect(frames.length).toBe(60);
-  loop.dispose();
+test('re-entrant invalidate inside draw preserves cadence when animated and reschedules when static', () => {
+  const capped = harness({ fps: 60 }, false, (_now, _dt, loop) => loop.invalidate());
+  for (let i = 0; i < 120; i++) capped.tick(i * 1000 / 120);
+  expect(capped.frames.length).toBe(60);
+  capped.loop.dispose();
+
+  let once = true;
+  const staticLoop = harness({ animated: false }, false, (_now, _dt, loop) => {
+    if (once) { once = false; loop.invalidate(); }
+  });
+  staticLoop.tick(0);
+  expect(staticLoop.frames.length).toBe(1);
+  expect(staticLoop.pending.size).toBe(1);
+  staticLoop.tick(10);
+  expect(staticLoop.frames.length).toBe(2);
+  expect(staticLoop.pending.size).toBe(0);
+  staticLoop.loop.dispose();
 });

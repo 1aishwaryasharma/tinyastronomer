@@ -563,19 +563,8 @@ WORLDS.forEach((w, i) => {
     loadingManager.itemStart(item);
     planetModels.load(w.key, async model => {
       // Warm the new material against the live lighting without putting an
-      // uncompiled model into the animation loop. Restore the target before
-      // awaiting, because other frames continue rendering in the meantime.
-      const previousTarget = renderer.getRenderTarget();
-      let ready;
-      try {
-        if (composer) renderer.setRenderTarget(composer.readBuffer);
-        ready = renderer.compileAsync(model, camera, scene);
-      } catch (error) {
-        console.warn('Planet shader warmup unavailable.', error);
-      } finally {
-        renderer.setRenderTarget(previousTarget);
-      }
-      try { await ready; } catch (error) {
+      // uncompiled model into the animation loop.
+      try { await setup.compile(model); } catch (error) {
         console.warn('Planet shader warmup unavailable.', error);
       }
       w.mesh.add(model);
@@ -1260,14 +1249,10 @@ if (quizRequested) {
 
 SPACE.buildNav('tour');
 // Match the composer's render target so the first frame reuses these programs.
-const previousTarget = renderer.getRenderTarget();
 try {
-  if (composer) renderer.setRenderTarget(composer.readBuffer);
-  await renderer.compileAsync(scene, camera);
+  await setup.compile();
 } catch (error) {
   console.warn('Shader warmup unavailable; compiling during rendering.', error);
-} finally {
-  renderer.setRenderTarget(previousTarget);
 }
 animate(performance.now(), 0);
 loadingManager.itemEnd('scene-startup');
